@@ -145,15 +145,46 @@ For different programs and varying reward types, set up multiple Reward Bank ext
 
 By default, every Reward Bank answers the same zone, `bankable_rewards`, and that's the zone the Extole-hosted Redemption Center asks for. If two banks are live, a link doesn't say which bank it wants, and the member hasn't visited either bank before, Extole can pick either one for that member. If it picks the bank that doesn't hold the member's rewards, the Redemption Center still loads, but it shows an empty balance.
 
-Changing one bank's zone name doesn't keep the banks apart, because the Redemption Center always asks for `bankable_rewards`.
+To send members to the right bank, add `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` to every link and request that leads to a Reward Bank. Each Reward Bank has its own campaign ID. With one Reward Bank live, you don't need the parameter.
 
-To send members to the right bank, add `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` to every link that leads to a Reward Bank. The **Redemption Center URL** setting defaults to `redemption_center_microsite`, the zone of the Extole-hosted Redemption Center. A link to that zone with the parameter looks like this:  
+### Find the Campaign ID of a Reward Bank
+
+The ID in the URL of a Reward Bank's page in My Extole is a component ID, not the campaign ID. For example, in `https://my.extole.com/integrations/<COMPONENT_ID>`, the last part of the path is the component ID. To get the campaign ID from it:
+
+1. Navigate to **Partners** > **Extensions** and open the Reward Bank.
+2. Copy the component ID, the part of the URL after `/integrations/`.
+3. Call [Get a Component](/api-reference/components/get-a-component) with that ID, using an access token from the [Security Center](https://my.extole.com/security-center). See [Authentication](/api-reference/getting-started/authentication-overview).
+
+   ```bash
+   curl https://api.extole.io/v1/components/<COMPONENT_ID> \
+     -H "Authorization: Bearer <ACCESS_TOKEN>"
+   ```
+
+4. Copy the `campaign_id` value from the response. That's the Reward Bank's campaign ID.
+
+Repeat these steps for each Reward Bank.
+
+### Where to Add the Campaign ID
+
+Add the campaign ID everywhere a member can reach a Reward Bank:
+
+| Where members reach the bank | What to do |
+| --- | --- |
+| A link to the Extole-hosted Redemption Center, such as one on your site, in your app, or in an email you build | Add `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` to the link's query string. |
+| The Redemption Center embedded on your own page with `extole.createZone` | Add `"target": "campaign_id:<REWARD_BANK_CAMPAIGN_ID>"` to the zone's `data`. |
+| The **Reward Bank Redemption Center Panel** on a program's page | Enter the campaign ID in the panel's **Reward Bank Campaign ID** setting. The panel adds `target=campaign_id:` for you. See **Show the Right Bank on a Program's Page** below. |
+| A headless request to the `bankable_rewards` zone | Add `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` to the request. See [Headless Integration](#headless-integration). |
+| The Redemption Center link in a reward email | The extension builds this link and doesn't add the parameter. See below. |
+
+The **Redemption Center URL** setting defaults to `redemption_center_microsite`, the zone of the Extole-hosted Redemption Center. A link to that zone with the parameter looks like this:  
 `https://test.extole.io/zone/redemption_center_microsite?target=campaign_id:<CAMPAIGN_ID>&jwt=<JWT_TOKEN>`
 
-Reward emails don't add this parameter. The extension builds the Redemption Center link in a reward email from the **Redemption Center URL** setting:
+The extension builds the Redemption Center link in a reward email from the **Redemption Center URL** setting:
 
-* If the setting is a zone name, the link is `https://<Program_Domain>/zones/<ZONE_NAME>?jwt=<JWT_TOKEN>`.
-* If the setting is a full URL that starts with `https://`, the email uses that URL exactly as you entered it, without a JWT.
+* If the setting is a zone name, the link is `https://<Program_Domain>/zones/<ZONE_NAME>?jwt=<JWT_TOKEN>`, with no `target=campaign_id:`.
+* If the setting is a full URL that starts with `https://`, the email uses that URL exactly as you entered it, without a JWT. A `target=campaign_id:` parameter you include in that URL stays in the link.
+
+To point reward email links at the right bank while they keep their JWT, **contact the Extole Support Team**, as described in step 11, **Update Earned Reward Emails**.
 
 ### Show the Right Bank on a Program's Page
 
@@ -161,7 +192,7 @@ To show a Reward Bank inside one of your program's pages, use the **Reward Bank 
 
 The **Microsite V2 with Authentication and Enrollment** page already includes the panel. In My Extole, it's listed on that page as **Reward Bank Redemption Center**, in the **Right Content** area that enrolled members see.
 
-The panel opens the bank whose campaign ID you enter in its **Reward Bank Campaign ID** setting. Copy the ID from the URL of the Reward Bank campaign in My Extole. If the setting is empty, the panel shows "Reward Bank Campaign ID is required" instead of a balance.
+The panel opens the bank whose campaign ID you enter in its **Reward Bank Campaign ID** setting. To get the ID, see [Find the Campaign ID of a Reward Bank](#find-the-campaign-id-of-a-reward-bank). If the setting is empty, the panel shows "Reward Bank Campaign ID is required" instead of a balance.
 
 Each program's panel has its own **Reward Bank Campaign ID**, and it doesn't change when you move rewards.
 
