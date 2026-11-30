@@ -1009,17 +1009,19 @@ count_converted=person_collection(person(event.personId).id, collection:"steps",
 
 ## People With More Than One Reward
 
-List every reward paid to a person whose profile carries more than one sent reward of the same name, then count those rewards by month. Both reports use the same filter, so the monthly count covers exactly the people the list shows. Replace `<reward name>` with the reward's name on the profile.
+List the rewards sent to people whose profile carries more than one sent reward of the same name, then count the rewards sent to those people by month. This example uses a reward named `friend_reward`. Replace it with the reward's name on the profile.
 
-In a **Rewards** report, one row per reward sent:
+In a **Rewards** report, one row per reward that has a reward event in the report's time range. The filter keeps the rewards whose current state is sent:
 
-- `mappings`: `Reward ID=event.rewardId; Sent Date=date_format(event.eventTime); Month=date_format(event.eventTime, format:"yyyy-MM"); Person ID=person(event.personId).id; Email=person(event.personId).email; Sent Rewards On Profile=count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="<reward name>"));`
-- `filters`: `event.type=="reward_sent";count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="<reward name>"))>"1"`
+- `mappings`: `Reward ID=event.rewardId; Sent Date=event.rewardSentDate; Person ID=person(event.personId).id; Email=person(event.personId).email; Sent Rewards On Profile=count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="friend_reward"));`
+- `filters`: `event.currentState=="reward_sent";count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="friend_reward"))>"1"`
 
-In a **Reward Metrics** report, one row per month:
+In a **Reward Metrics** report, one row per month, counting the `reward_sent` events in the report's time range:
 
 - `mappings`: `Month=date_format(event.eventTime, format:"yyyy-MM"); Rewards Sent=group_count_distinct(event.rewardId); People=group_count_distinct(person(event.personId).id);`
-- `filters`: `event.type=="reward_sent";count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="<reward name>"))>"1"`
+- `filters`: `event.type=="reward_sent";count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="friend_reward"))>"1"`
+
+The two reports read distinct records, so their totals can differ. The **Rewards** report reads each reward's current state: it leaves out a reward that has moved on from sent, for example to redeemed, and it includes a reward sent before the time range when that reward has a later event inside it. The **Reward Metrics** report counts each `reward_sent` event in the month it happened.
 
 The count reads every reward on the profile, including rewards earned outside the report's time range.
 
