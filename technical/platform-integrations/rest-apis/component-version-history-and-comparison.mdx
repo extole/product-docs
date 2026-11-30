@@ -9,7 +9,7 @@ A Flow Builder campaign keeps a numbered version for each change saved to it, an
 
 Every read on this page uses your own access token and changes nothing.
 
-# Versions
+## Versions
 
 Three version numbers describe a component:
 
@@ -24,9 +24,9 @@ A component read at a campaign version shows the component as it was in that cam
 | 172 | 7 | 8 |
 | 207 | 8 | 8 |
 
-The component changed once between campaign versions 172 and 207. Its origin did not change.
+The component changed once between campaign versions 172 and 207. Its origin did not change. The two numbers count different things: the component's `version` counts changes to this component, and `origin.component_version` is the template's own version when this component took its origin, so either one can be higher.
 
-# See Versions in My Extole
+## See Versions in My Extole
 
 The **Component Diff** in My Extole compares a component at two campaign versions, setting by setting. [Compare a Component Across Campaign Versions](/guides/programs-and-campaigns/managing-campaigns/compare-a-component-across-campaign-versions) has the steps to open it, read it, and bring settings from one version into your draft.
 
@@ -38,13 +38,13 @@ Each side of the Component Diff has a version picker. It offers **Published**, *
 
 The **Settings** tab lists only the settings that differ between the two versions.
 
-<Frame caption="The Settings tab comparing the published version, v207, with v172.">
+<Frame caption="The Settings tab comparing version 207, the published version, with version 172.">
   <img src="/images/extole/component-diff-settings-tab.png" alt="Component Diff Settings tab comparing Friend Landing Experience at Published (v207) with v172. One setting is modified: Success Panel Button URL ends in #ref=1 in v207 and in ?ref=1 in v172. Each side has Reject and Accept buttons." />
 </Frame>
 
-# Read Version History Over REST
+## Read Version History Over REST
 
-## List a Campaign's Versions
+### List a Campaign's Versions
 
 `GET /v2/campaigns/{campaignId}/versions` ([Get Campaign Version History](/api-reference/campaigns/get-campaign-version-history)) lists the campaign's versions from the most recent to the oldest. Use `limit` and `offset` to page through them. A `limit` above 1000 is rejected.
 
@@ -66,33 +66,33 @@ Each entry describes one version:
 - `published_date`: when the version was published. It is empty for a version that was never published.
 - `message`: a note saved with the version. It is often empty.
 
-## Read a Campaign or Component at a Version
+### Read a Campaign or Component at a Version
 
 - `GET /v2/campaigns/{campaignId}/version/{version}` ([Get a Campaign by Version](/api-reference/campaigns/get-a-campaign-by-version)) returns the whole campaign at a version. `version` is a version number, `latest`, or `published`.
 - `GET /v1/components/{component_id}/version/{version}` ([Get a Component by Version](/api-reference/components/get-a-component-by-version)) returns one component at a version of its campaign. `version` is a campaign version number. Any other value reads the latest version of a component in your own campaign, or the published version of a component that another account shares.
 
 The component's `version` and `origin` in the response are the values it had at that campaign version.
 
-# Compare Two Versions Over REST
+## Compare Two Versions Over REST
 
 `GET /v1/components/{component_id}/diff/{other_component_id}` ([Diff Two Components](/api-reference/components/diff-two-components)) compares the settings of two components. To compare one component at two campaign versions, give the same component ID twice, and the two versions as `component_version` and `other_component_version`:
 
 ```bash
 curl -H "Authorization: Bearer $ACCESS_TOKEN" \
-  "https://api.extole.com/v1/components/{component_id}/diff/{component_id}?component_version=207&other_component_version=172"
+  "https://api.extole.io/v1/components/{component_id}/diff/{component_id}?component_version=207&other_component_version=172"
 ```
 
 The response lists one entry in `settings_diff` for each setting that was added, removed, or changed. Each entry has the `setting_name`, the `current_setting` read at `component_version`, and the `other_setting` read at `other_component_version`. The diff leaves out image settings, the settings that hold child components, and any variable that both components inherit. Without a version, each side is read at the latest version of a component in your own campaign, or the published version of a component that another account shares.
 
 The diff compares settings only. It does not compare a creative's code.
 
-# Compare a Creative With Its Library Template
+## Compare a Creative With Its Library Template
 
 Use this section when you need to know whether a Flow Builder campaign's creative was changed by hand, or is still the library template.
 
 Your account can read the library templates that Extole's own accounts hold. It can read a component in any other account only if it subscribes to that account.
 
-## What You Compare
+### What You Compare
 
 A participant sees the result of three things. Only one of them can hold a hand-made code change.
 
@@ -102,7 +102,7 @@ A participant sees the result of three things. Only one of them can hold a hand-
 
 Compare the campaign's creative archive with the template's creative archive, file by file. Compare the settings separately, and report the two results separately. Compare the archives, not the page a zone serves.
 
-## Find the Template
+### Find the Template
 
 A Flow Builder component can record its **origin**: a component, the account that owns that component, and that component's version. Read it in the component's `origin`, with [Get a Component by Version](/api-reference/components/get-a-component-by-version). Copying a component sets its origin, as step 2 describes. Connecting a component to a template, or upgrading it, sets the origin to the template at the template's version at that time.
 
@@ -118,7 +118,7 @@ There is no template to compare against when:
 
 A library component with the same name is a different template. Compare only with the component the origin names.
 
-## Find the Template as It Was Copied
+### Find the Template as It Was Copied
 
 If the library has changed since the copy, the template's current archive mixes two kinds of difference: changes made in the campaign, and changes the library made afterwards. A version of the campaign, or of the template's own campaign, holds the template as it was copied, and comparing against it separates the two.
 
@@ -135,7 +135,7 @@ Then compare twice:
 
 If the library has not changed since the copy, compare the template's current archive with the campaign's archive. Every difference is a customization.
 
-## Read Each Difference
+### Read Each Difference
 
 The archive download puts every file under a folder named for the creative action's ID. Remove that first folder from every path in both archives before you compare, so the two action IDs do not show up as a difference.
 
@@ -152,7 +152,7 @@ When you compare with the template's current archive, read each difference with 
 
 A library change after the copy is common. When the campaign lacks code the template has, that difference is usually the library moving on, not a hand-made removal.
 
-## Read the Setting Differences
+### Read the Setting Differences
 
 Compare the campaign's component with the template's component with [Diff Two Components](/api-reference/components/diff-two-components), as in [Compare Two Versions Over REST](#compare-two-versions-over-rest). Name the campaign's component and the template's component, each with the campaign version to read it at.
 
@@ -160,7 +160,7 @@ A setting that points at another component can differ because each side points a
 
 The rest are configuration: copy, colors, and options someone set in the campaign editor.
 
-## What a Clean Result Proves
+### What a Clean Result Proves
 
 Identical archives prove that the creative's code is the template it was compared with: the template as copied, or the template at its current version.
 
