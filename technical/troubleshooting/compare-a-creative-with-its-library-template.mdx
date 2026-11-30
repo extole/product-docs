@@ -42,7 +42,7 @@ Do not substitute a library component with the same name. It is a different temp
 If the library has changed since the copy, the template's current archive mixes two kinds of difference: changes made in the campaign, and changes the library made afterwards. A version of the campaign, or of the template's own campaign, holds the template as it was copied, and comparing against it separates the two.
 
 1. Read the campaign's version history. Count back from the latest version to the last one where the component holds its current origin, with the same component and version. That version took the origin. Read its message to see how. These steps cover a version that duplicated a campaign, restored an older version of this campaign, upgraded the component, or connected the component to its origin. If the version took the origin some other way, compare with the template's current archive and report each difference that the library could have made as unresolved.
-2. If that version restored an older version of this campaign, repeat step 1 from the restored version.
+2. If that version restored an older version of this campaign, and that older version holds the same origin, repeat step 1 from the restored version. A version restored an older one when its `parent_version` is older than the version just before it.
 3. If that version duplicated another campaign, and its message reads `Campaign duplicated: sourceCampaignId=…, sourceCampaignVersion=…`, the message names the source campaign and version. If the message does not name them, compare with the template's current archive as in step 1. If the source is the template's campaign, the copying version holds the template as copied. Otherwise, find the same component in the source at that version, and repeat step 1 in the source.
 4. If that version upgraded the component or connected it to its origin, the template's own campaign holds the template as it was taken. When the template is in another account, that is the newest published version of the template's campaign at or before the time the origin was taken. When it is in your own account, it is the newest version saved at or before that time. Download the template's archive at that version.
 5. Otherwise, download the creative archive of the copying version.
@@ -73,11 +73,11 @@ A library change after the copy is common. When the campaign lacks code the temp
 
 ## Read the Setting Differences
 
-[Diff two components](/api-reference/components/diff-two-components) compares the settings of two components and lists each setting that was added, removed, or changed. Name the campaign's component and the template's component. Each one is read at the campaign version you give. Without a version, the endpoint reads the latest version of a component in your own campaign, and the published version of a component that another account shares. It compares settings only, not the creative archive.
+[Diff two components](/api-reference/components/diff-two-components) compares the settings of two components and lists each setting that was added, removed, or changed, except image settings and the settings that hold child components. Name the campaign's component and the template's component. Each one is read at the campaign version you give. Without a version, the endpoint reads the latest version of a component in your own campaign, and the published version of a component that another account shares. It compares settings only, not the creative archive.
 
 Two kinds of difference say nothing about customization:
 
-- A setting that points at another component, such as the component that creates the share link.
+- A setting that points at another component. The platform rewrites it when it copies the component.
 - The zone name.
 
 The rest are configuration: copy, colors, and options someone set in the campaign editor.
