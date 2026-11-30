@@ -36,7 +36,24 @@ If the event time is earlier in every unattributed case, and later in the attrib
 
 ## What to Do
 
+Fix the time the event carries, or hold the event until the friend's referral exists.
+
+### Send the Actual Event Time
+
 The file's sender can fix it: send the actual time of the event in `event_time`. If only the date is known, send the end of that day, `23:59:59`, rather than its start.
+
+### Hold the Event With a Delayed Event
+
+When the file comes through a Flow Builder file integration, a **Delayed Event** can hold each row and send it after the friend's referral exists. A held row is sent as an event Extole raises itself, dated to the time it is sent, so this check does not apply to it. Use this when the sender can't change the time in the file.
+
+1. Open [Partners](https://my.extole.com/integrations) in My Extole, select the **Extensions** tab, and open **File Integration**.
+2. On **Configuration**, open the job that processes the file, then its **Create Events** task.
+3. Under **Trigger Events**, rename **Delayed Event** to the event name the rows use. Leave **Enabled** on.
+4. Keep **Delay** above zero. The default is 1 hour. With a **Delay** of zero, no row is held.
+5. Set **Lookback Window** to cover the oldest date the file sends. The default is 365 days. A row dated before the window is not sent.
+6. In the campaign, select this **Delayed Event** in the business event's [Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by). In a campaign without **Triggered By**, add the rule **Published event matches event names** to the business event instead.
+
+A row whose date has passed then waits for **Delay** and is sent when the wait ends. Only one held event is pending per person and event name, so a second row for the same person and event is ignored until the first is sent. For every setting, see [Delay a File Event](/technical/platform-integrations/extensions/file-integration#delay-a-file-event).
 
 ## Related
 
