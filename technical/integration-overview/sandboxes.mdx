@@ -51,16 +51,38 @@ Keys and values are case-insensitive. `VERSION=1;Container=Test` is the same san
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
-| `candidates` | `published`, `latest`, or one campaign: `7709@published`, `7709@latest` | `published` | Chooses the campaigns that can handle the event, and their version. `published` runs the published version of your campaigns. `latest` runs the latest version, including unpublished changes. A campaign id limits the event to that one campaign. |
+| `candidates` | `published`, `latest`, or one campaign: `7709@published`, `7709@latest` | `published`, or `latest` with `preview=true` | Chooses the campaigns that can handle the event, and their version. `published` runs the published version of your campaigns. `latest` runs the latest version, including unpublished changes. A campaign id limits the event to that one campaign. |
 | `targeting_listeners` | `enabled`, `disabled` | `enabled` | `disabled` stops every business event, reward, and call-to-action from matching the event by its triggers. The event is recorded and triggers none of them. |
 | `actions` | `run`, `none` | `run` | `none` records the business events, rewards, and calls-to-action that the event triggers, and those that listen to them, and runs none of their actions, such as earning a reward or sending an email. A zone request renders no creative. |
-| `preview` | `true`, `false` | `false` | `true` does what a campaign preview does: it turns off the campaign's quality rules, runs the parts of the campaign that are turned off, lets a person enter a journey without its entry rules, gives journey keys the value `test`, and lets a person enter a journey without a referral. |
-| `container` | A container name: letters, digits, and `.` `_` `:` `/` `-` | `production` | The container that records the event. |
-| `journey` | A journey name, such as `friend` | No journey | Gives that journey the highest priority, as the journey name in a campaign or campaign preview value does. |
+| `preview` | `true`, `false` | `false` | `true` does what a campaign preview does: it turns off the campaign's quality rules, runs the parts of the campaign that are turned off, lets a person enter a journey without its entry rules, gives journey keys the value `test`, and lets a person enter a journey without a referral. It also changes the defaults of `candidates` and `container`, as [Preview](#preview) describes. |
+| `container` | A container name, bare or in double quotes | `production`, or `test` with `preview=true` | The container that records the event. |
+| `journey` | A journey name, such as `friend`, bare or in double quotes | No journey | Prefers that journey for each business event, as [Journey](#journey) describes. |
 
 A sandbox applies to the event and to every event that follows from it, such as the business events it triggers and the rewards that listen to them. With `actions=none`, a reward that listens to a recorded business event is recorded and earns nothing.
 
-`journey` is valid only with the latest version of a campaign: `candidates=latest` or a campaign's `@latest`. `preview=true` is valid only with the latest version and `container=test`. Otherwise the value is invalid, as [Invalid Version 1 Values](#invalid-version-1-values) describes. The campaign preview value already runs in the `test` container.
+### Preview
+
+`preview=true` changes two defaults: `candidates` is `latest` and `container` is `test`. A key that you send wins over the default:
+
+| Sandbox | What it previews |
+|---|---|
+| `version=1;preview=true` | The latest version of every campaign |
+| `version=1;preview=true;candidates=7709@latest` | The latest version of campaign `7709` |
+| `version=1;preview=true;candidates=published` | The published version of every campaign |
+
+A preview runs only in the `test` container. `version=1;preview=true;container=production` is invalid.
+
+### Journey
+
+A campaign can have one business event that serves several journeys. With `journey`, each business event runs in the journey you name when it qualifies there. When it does not qualify in that journey, it runs in one of its other journeys, as it does with no `journey`. `journey` works with every value of `candidates`, `published` included.
+
+### Container and Journey Names
+
+A container or journey name can be bare when it has only letters, digits, and `.` `/` `_` `:` `-`, such as `container=pending-review`. Write any other name in double quotes, such as `container="my container"`. Inside the quotes, `\"` is a quote and `\\` is a backslash. Every other character stands for itself, and a control character, such as a newline, is invalid.
+
+```text
+version=1;container="my container";journey="a;b"
+```
 
 ### Each Sandbox Value as a Version 1 Sandbox
 
@@ -95,7 +117,7 @@ This value needs a token with the **Client Admin** access level, as [Values That
 
 A `version=1` value that has the same keys and values as one of the values in [Sandbox Values](#sandbox-values), such as each one in [Each Sandbox Value as a Version 1 Sandbox](#each-sandbox-value-as-a-version-1-sandbox), works with any token that can send that value.
 
-Every other `version=1` value needs a token with the **Client Admin** access level. That includes `actions=none`, `targeting_listeners=disabled`, `candidates=latest` without a campaign id, one campaign's published version, such as `candidates=7709@published`, and a campaign preview value with `targeting_listeners=disabled` or `actions=none` added. Without that access level, Extole refuses the request:
+Every other `version=1` value needs a token with the **Client Admin** access level. That includes `actions=none`, `targeting_listeners=disabled`, `candidates=latest` without a campaign id, one campaign's published version, such as `candidates=7709@published`, `journey` or `preview=true` with published candidates, and a campaign preview value with `targeting_listeners=disabled` or `actions=none` added. Without that access level, Extole refuses the request:
 
 - Server events, `POST https://api.extole.io/v6/events` with a server access token, and `POST /v4/events` answer `403` with the code `access_denied`.
 - The consumer API's `/v6/events` and `/v6/zones` answer `403` with the code `access_denied`. A consumer access token never has the **Client Admin** access level.
@@ -110,8 +132,8 @@ Extole reads a value as the `version=1` form when its first part is `version`. S
 - a part is not `key=value`, or has an empty key or value, as a trailing `;` does;
 - it names a key twice, or names a key that is not in [Keys](#keys);
 - a value is not one that its key allows;
-- it sets `journey` with published candidates;
-- it sets `preview=true` with published candidates, or in a container other than `test`;
+- it sets `preview=true` with a container other than `test`;
+- a quoted name has a control character, such as a newline;
 - the sandbox id that Extole records for it, described below, is longer than 255 characters.
 
 Extole never runs a request with an invalid `version=1` value:
@@ -136,7 +158,7 @@ Every other `version=1` value records a `version=1` id. Read a recorded `version
 
 - **Consumer API**: the `X-Extole-Sandbox` header. See [Send an Event to a Sandbox](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#send-an-event-to-a-sandbox).
 - **Server events**: `sandbox` in the event's data. See [Send an Event to a Sandbox](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#send-an-event-to-a-sandbox).
-- **Draft pages and emails**: the `sandbox` parameter of a `/zones/` address. See [View Draft Pages and Emails](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails). URL-encode a `version=1` value in a query parameter, so `;` is `%3B`, `=` is `%3D`, and `@` is `%40`.
+- **Draft pages and emails**: the `sandbox` parameter of a `/zones/` address. See [View Draft Pages and Emails](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails). URL-encode a `version=1` value in a query parameter, so `;` is `%3B`, `=` is `%3D`, `@` is `%40`, and a double quote is `%22`.
 - **My Extole**: **Execution Mode** on a component's **Operations** tab. **Preview** is the campaign preview sandbox, **Campaign** is the campaign sandbox in the `test` container, and **Production** is `production-production`. You can also type any other value from [Sandbox Values](#sandbox-values). See [Test a Change Before You Publish](/guides/programs-and-campaigns/managing-campaigns/test-a-change-before-you-publish).
 
 What a test event does in a sandbox, such as where its rewards come from and which emails it sends, is in [What a Test Event Does](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#what-a-test-event-does).
