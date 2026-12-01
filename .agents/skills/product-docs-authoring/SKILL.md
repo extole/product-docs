@@ -105,7 +105,7 @@ publishes docs.extole.com.
    with reading neighbouring pages in the **chosen** group, and match their structure.
 3. **Write to the standard as you go.** Everything in `.mintlify/AGENTS.md` applies while
    you write — terminology, imperative how-to, Title Case, de-hedging, navigation bolding,
-   number rules, callout components, expert variables. Do not leave these for the reviewer.
+   number rules, callout components, expert settings. Do not leave these for the reviewer.
 4. **Place in nav.** Add the chosen path to that group in `docs.json`, then run
    `python3 scripts/check_navigation.py` — it reports a page absent from the navigation
    and a path that does not mirror its group chain, neither of which `validate` catches.
@@ -114,7 +114,43 @@ publishes docs.extole.com.
    a warning as a failure. `npx mint@latest dev` renders it locally at
    http://localhost:3000. CI runs the same command on every PR as the required
    **`validate`** check, so this is a gate you clear before review, not after.
-6. **Self-review** against the checklist below, then open the PR.
+6. **Check the claims against source before you push**, when your session can run the
+   check (see **Checking claims before you push** below).
+7. **Self-review** against the checklist below, then open the PR.
+
+## Checking claims before you push
+
+After the push, the source check in `extole/tech` reads each product claim on a page from
+pluribus, showtime, creative and consumed, and comments a status for each one. The wording the
+source supports, and where the source settles it, stay in a private run record, because this
+repository is public. A session that runs from a tech checkout, with
+`DOCS_CLAIM_VERIFIER_ANTHROPIC_API_KEY` set and read access to those four repositories, runs the
+same check on the committed branch before it pushes:
+
+```bash
+$E_HOME/bin/lib/e-docs-claim-verify clone --source-root <scratch>/sources
+$E_HOME/bin/lib/e-docs-claim-verify check --source-root <scratch>/sources --docs-checkout . --base origin/main
+```
+
+It prints each claim with its `status`, its `supported_sentence` and its `receipt`, and posts
+nothing. Exit 3 means a claim is `contradicted` or `partly`: rewrite that sentence from its
+`supported_sentence` to the standard in `.mintlify/AGENTS.md`, commit, and run `check` again
+until it exits 0. A `not-in-source` claim is about data, configuration or process, so confirm it
+another way or say in the PR body that no source settles it.
+
+When the source check has already commented on a PR, read its private record instead of guessing
+why a claim was flagged:
+
+```bash
+$E_HOME/bin/lib/e-docs-claim-verify record <pull request number>
+```
+
+`record` needs read access to the Actions artifacts of `extole/tech`. The tool is
+[`bin/lib/e-docs-claim-verify`](../../../../../bin/lib/e-docs-claim-verify) in tech.
+
+Use the `supported_sentence` as page text. Keep the `receipt` out of everything this repository
+shows: a source path, a class or method name, or a quote from source in a page, a commit
+message, the PR body or a comment publishes private code.
 
 ## Replacing a live page with a supplied draft
 
@@ -161,6 +197,10 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
 - [ ] **Terminology** matches the glossary, and is consistent throughout — the same concept
       is never spelled or cased two ways on one page.
 - [ ] **No hedging or filler** — swept against the de-hedge list.
+- [ ] **Written from the behavior, not the failure** — no pitfall framing ("confident wrong
+      answer", "unless you know", "nothing tells you", "silently", "answers `200` and"), per
+      **Write how it works, never how it fails** in `.mintlify/AGENTS.md`. Text promoted from an
+      internal source is rewritten sentence by sentence before placement.
 - [ ] **Title and headings** in Title Case; real `##` headings, not bold lines.
 - [ ] **Imperative** how-to steps; reader addressed as "you".
 - [ ] **Navigation paths and UI elements** bolded, not quoted.
@@ -170,13 +210,17 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
       `display_name`, not from memory — see **Naming a My Extole setting** above.
 - [ ] **Placement** — a new page sits in the tab the actor test chose, not in
       Guides by default. Mechanism, diagnosis, tags, domains, and request
-      parameters belong in Technical Docs even when the symptom is a campaign.
+      parameters belong in Technical Docs even when the symptom is a campaign. Each
+      rule, setting, and event the change names was searched in the corpus, and a
+      name another page already covers links there instead of being described again.
+      See **Do not duplicate across tabs** in `product-docs-placement`.
 - [ ] **Frontmatter** present (`title`, `description`); **page path added to `docs.json`**.
 - [ ] **Links and images resolve** — internal links are site paths, images are
       root-relative repo assets, no `doc:slug` and no remote `expires=` URL.
 - [ ] **Literals** — event names, schema fields, and API identifiers left verbatim.
-- [ ] **Expert variables** — employee-only settings and the **Show Expert** filter are not
-      described. See **Expert variables** in `.mintlify/AGENTS.md`.
+- [ ] **Expert settings** — an expert setting is named only where the page's task needs it,
+      and there the page tells the reader to turn on **Show Expert**. See **Expert
+      settings** in `.mintlify/AGENTS.md`.
 - [ ] **Open decisions** matched to the surrounding page, not silently standardized.
 - [ ] **`npx mint@latest validate` is clean** (0 errors, 0 warnings).
 
@@ -232,6 +276,10 @@ To read and resolve inline PR comments — the common "apply the reviewer's sugg
 - Doc changes end with an **open PR** (`gh pr create`), which is what produces the
   reviewable Mintlify preview. A docs-standards or terminology PR is a good candidate for
   **draft**, so the docs team can ratify wording before merge.
+- The PR body carries a **Preview** section with a working Mintlify link to every page the
+  PR adds or changes. Build and check the links as
+  [`mintlify-branch-preview`](../mintlify-branch-preview/SKILL.md) » **Put a preview link
+  to every changed page in the PR body** says.
 - Keep the PR scoped to docs. Don't touch `api-reference/` specs, `scripts/`, or
   `url-map.json` unless that is the task.
 
