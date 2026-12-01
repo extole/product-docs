@@ -235,6 +235,40 @@ def render_context(pull, floor: FloorResult):
     return "\n".join(lines), truncated
 
 
+VERDICT_STATUS_CONTEXT = "docs judge verdict"
+HOLDING_VERDICTS = ("send-back", "consolidate", "close", "route-elsewhere")
+
+
+def verdict_status(verdict: dict) -> tuple[str, str]:
+    """The commit status for a verdict: (state, description)."""
+    if verdict.get("failed_closed"):
+        return "error", "The judge could not run on this commit. Read its comment before merging."
+    if verdict.get("source_check_pending"):
+        return "pending", "Waiting for the source check. The judge runs again when it finishes."
+    label = verdict["verdict"]
+    if label in HOLDING_VERDICTS:
+        return "failure", f"{label}: the judge comment says what must change before merging."
+    if label == "needs-human":
+        return "success", "needs-human: answer the judge's question before merging."
+    return "success", f"{label}: the floor passed and every claim was settled from source."
+
+
+def workflow_run_url(repo: str) -> str | None:
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    if not run_id:
+        return None
+    return f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions/runs/{run_id}"
+
+
+def post_status(repo: str, sha: str, state: str, description: str) -> None:
+    run_url = workflow_run_url(repo)
+    run([
+        "gh", "api", "--method", "POST", f"repos/{repo}/statuses/{sha}",
+        "-f", f"state={state}", "-f", f"context={VERDICT_STATUS_CONTEXT}", "-f", f"description={description}",
+        *(["-f", f"target_url={run_url}"] if run_url else []), "--silent",
+    ], check=False)
+
+
 def fallback(one_line, reasons):
     return {
         "verdict": "needs-human",
@@ -696,10 +730,14 @@ def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
             "gh", "pr", "review", number, "--repo", repo, "--comment", "--body",
             send_back_review_body(pull, verdict),
         ], check=False)
+    if head:
+        post_status(repo, head, *verdict_status(verdict))
 
 
 def judge_one(args, rubric, standards, number):
     pull = pull_request(args.repo, number)
+    if not args.dry_run and pull.get("headRefOid"):
+        post_status(args.repo, pull["headRefOid"], "pending", "The judge is reading this commit.")
     root = Path(args.root)
     base_sha = pull.get("baseRefOid") or "origin/main"
     head_sha = pull.get("headRefOid") or "HEAD"
