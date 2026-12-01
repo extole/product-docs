@@ -20,14 +20,14 @@ Every request for a share link goes to the campaign's `share_destination` zone, 
 
 A preview request is a request for the share link, so Extole records it as it records a click. The `share_destination` zone runs, and the friend journey records a `share_clicked` step. Extole does not drop the request. Instead, it records the request in a container, and the container decides where the click counts.
 
-Extole puts the request in the `bot` container when the request names no container, sends no `Origin` header, and one of these is true:
+Extole puts the request in the `bot` container when the request names no sandbox or container, sends no `Origin` header, and one of these is true:
 
 - **Its user agent is on a blocked user agents list.** Extole checks your account's own user-agent rules first, then Extole's global list. A rule matches when its value appears anywhere in the user agent, ignoring case, and the first rule that matches wins. The global list holds several thousand entries, including `bot`, `crawler`, `facebookexternalhit`, `whatsapp`, `pinterest`, and `linkedinbot`. The `bot` entry matches any user agent that contains it, such as `Slackbot`, `Twitterbot`, `Discordbot`, and `TelegramBot`. A user agent shorter than five characters also counts as blocked.
 - **It sends the header `x-purpose: preview`.** Extole checks only this header. It does not check the browser prefetch headers `Purpose` and `Sec-Purpose`.
 
-Any other request goes to `production` and counts as a person's click, even when an app sent it to build a preview. Your campaign's quality rules then score it like any other click.
+A request that names no sandbox or container, sends no `Origin` header, and meets neither condition goes to `production`, unless a prehandler on your account sets another container. It counts as a person's click, even when an app sent it to build a preview. Your campaign's quality rules then score it like any other click.
 
-A click in `bot` stays in `bot`. Extole keeps journeys and referrals separately for each container, so a click in `bot` does not start or continue the friend's journey in `production` and does not credit the advocate there. Your program dashboard shows the `production` container unless you select another one, such as `bot`. See [Exclude Test Data from Analytics](/technical/operational-tasks/program-testing/exclude-test-data-from-analytics) for the full order Extole uses to pick a container, and [Sandboxes](/technical/integration-overview/sandboxes) for the sandbox each container runs in.
+A click in `bot` stays in `bot`. Extole keeps journeys and referrals separately for each container, so a click in `bot` does not start or continue the friend's journey in `production` and does not credit the advocate there. Your program dashboard reports the `production` container, or `test` when My Extole is in test mode, so it does not count clicks in `bot`. See [Exclude Test Data from Analytics](/technical/operational-tasks/program-testing/exclude-test-data-from-analytics) for the full order Extole uses to pick a container, and [Sandboxes](/technical/integration-overview/sandboxes) for the sandbox each container runs in.
 
 The recognized crawlers in the list above decide which page the zone returns. They do not decide the container. A crawler can get the preview page and still be recorded in `production` if its user agent matches no blocked user-agent rule.
 
