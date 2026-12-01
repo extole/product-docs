@@ -7,7 +7,7 @@ description: "Fire one business event of a campaign for one person with a reserv
 
 A business event normally fires when an event matches its triggers. To fire one business event for one person directly, send an event whose name names the campaign and the business event. Use it to record a business event that the platform missed, or to check one business event on its own.
 
-The event name is `extole.fire_step.`, then the campaign id, a dot, and the business event's controller id. For campaign `7709` and controller `7710`, the name is `extole.fire_step.7709.7710`.
+The event name is `extole.fire_step.`, then the campaign id, a dot, and the business event's name. For campaign `7709` and the business event `converted`, the name is `extole.fire_step.7709.converted`.
 
 ## Send the Event
 
@@ -17,7 +17,7 @@ Send the event to server events with a token that has the **Client Admin** acces
 curl -X POST "https://api.extole.io/v6/events" \
      -H "Authorization: Bearer <client admin access token>" \
      -H "Content-Type: application/json" \
-     -d '{"event_name": "extole.fire_step.7709.7710",
+     -d '{"event_name": "extole.fire_step.7709.converted",
           "data": {"email": "friend@example.com",
                    "advocate_code": "jsmith42",
                    "partner_conversion_id": "ORD-88123"}}'
@@ -26,18 +26,20 @@ curl -X POST "https://api.extole.io/v6/events" \
 The response is the one any server event returns. Extole fires the business event after it answers, so the response does not say whether it fired. To check, read the person's steps.
 
 - The campaign id is in the campaign's address in My Extole, after `/campaigns/`.
-- The controller id is the `id` of the business event in `GET /v2/campaigns/{campaign_id}/controllers/built`.
-- The name is lowercase, and both ids are digits. Every event name that starts with `extole.fire_step.`, in any case, is reserved for firing a business event.
+- The business event's name is its `name` in `GET /v2/campaigns/{campaign_id}/controllers/built`. Extole matches it in any case.
+- The prefix is lowercase, and the campaign id is digits. The business event's name may hold only letters, digits, `_`, `-`, and `.`. You cannot fire a business event whose name holds any other character. Every event name that starts with `extole.fire_step.`, in any case, is reserved for firing a business event.
 - `/v4/events` and `/v5/zones` accept the same name. Server events is the usual way to send it.
 
 ## What Runs
 
-Extole loads the one business event that the name points to, and fires it for the person:
+Extole loads the business event that the name points to, and fires it for the person:
 
 - The business event's own matching rules and its journey's entry rules count as passed.
 - Every other rule still runs, including its qualification and quality rules. If one of them does not pass, the business event does not fire, and the person's steps show it with no campaign, as for any event that matched and did not qualify.
 - The event's data still counts for the rules that read it. An `advocate_code` or a `share_id` finds the advocate for a friend's business event.
 - The business event's actions run, and the rewards and calls-to-action that listen to it run, unless a sandbox turns them off.
+
+A campaign can have two business events with the same name only when they run in different journeys. Then Extole fires one of them, in the journey it ranks first, as it does when one event matches business events in several journeys.
 
 A sandbox applies to a fired business event as it does to any event. With a sandbox that names one campaign, such as `campaign-7709-test`, the fired business event must belong to that campaign.
 
@@ -49,7 +51,7 @@ To record a conversion that the platform missed, so that the person's steps show
 curl -X POST "https://api.extole.io/v6/events" \
      -H "Authorization: Bearer <client admin access token>" \
      -H "Content-Type: application/json" \
-     -d '{"event_name": "extole.fire_step.7709.7710",
+     -d '{"event_name": "extole.fire_step.7709.converted",
           "data": {"email": "friend@example.com",
                    "advocate_code": "jsmith42",
                    "partner_conversion_id": "ORD-88123",
@@ -74,7 +76,7 @@ Server events, `/v4/events`, and `/v5/zones` answer a malformed request with `40
 
 | Code | Cause |
 |---|---|
-| `fire_step_event_name_invalid` | The name starts with `extole.fire_step.` and is not `extole.fire_step.`, a campaign id, a dot, and a controller id. |
+| `fire_step_event_name_invalid` | The name starts with `extole.fire_step.` and is not `extole.fire_step.`, a campaign id, a dot, and a business event name made of letters, digits, `_`, `-`, and `.`. |
 | `fire_step_target_not_allowed` | The event's data carries a `target` key. The name already names the campaign. |
 
 When Extole processes an event after it has answered the request, such as a batch row, it drops a malformed one and records a `fire_step_failure` client event with the reason `event_name_invalid` or `target_not_allowed`.
@@ -85,10 +87,10 @@ When Extole cannot find the business event to fire, nothing fires, and Extole re
 
 | Reason | Cause |
 |---|---|
-| `event_name_invalid` | The name is not `extole.fire_step.`, a campaign id, a dot, and a controller id. |
+| `event_name_invalid` | The name is not `extole.fire_step.`, a campaign id, a dot, and a business event name made of letters, digits, `_`, `-`, and `.`. |
 | `sandbox_candidate_is_another_campaign` | The event's sandbox names one campaign, and the name names another. |
 | `campaign_has_no_running_controllers` | The campaign runs no business events in the event's sandbox. |
-| `controller_is_not_running_in_campaign` | The campaign runs no business event with that controller id in the event's sandbox. |
+| `controller_is_not_running_in_campaign` | The campaign runs no business event with that name in the event's sandbox. |
 
 ## Related Documentation
 
