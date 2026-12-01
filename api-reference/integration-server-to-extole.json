@@ -301,6 +301,16 @@
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
       },
+      "file_asset_locked" : {
+        "summary" : "file_asset_locked",
+        "value" : {
+          "code" : "file_asset_locked",
+          "http_status_code" : 423,
+          "message" : "File Asset is locked by another process. Please try again later.",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "file_asset_not_found" : {
         "summary" : "file_asset_not_found",
         "value" : {
@@ -1030,7 +1040,7 @@
             "description" : "Subset of the calling identity's scopes to grant on the new token. Must be a strict subset; requesting a privilege the caller does not hold returns `403 scopes_denied` with the offending scopes in `denied_scopes`. Omit to mirror the caller's scopes.",
             "items" : {
               "description" : "Subset of the calling identity's scopes to grant on the new token. Must be a strict subset; requesting a privilege the caller does not hold returns `403 scopes_denied` with the offending scopes in `denied_scopes`. Omit to mirror the caller's scopes.",
-              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "ONE_TIME", "PASSWORD_RESET", "USER_SUPPORT" ],
+              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "ONE_TIME", "PASSWORD_RESET", "USER_SUPPORT", "VIEWER" ],
               "type" : "string"
             },
             "nullable" : true,
@@ -1070,7 +1080,7 @@
             "description" : "Authorization scopes granted to this token. Determines which API operations the token may invoke.",
             "items" : {
               "description" : "Authorization scopes granted to this token. Determines which API operations the token may invoke.",
-              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "ONE_TIME", "PASSWORD_RESET", "USER_SUPPORT" ],
+              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "ONE_TIME", "PASSWORD_RESET", "USER_SUPPORT", "VIEWER" ],
               "type" : "string"
             },
             "type" : "array",
@@ -2437,8 +2447,8 @@
         "description" : "Named data parameters attached to this step.",
         "properties" : {
           "key_type" : {
-            "description" : "What the campaign uses this data parameter for. `VALUE` is the monetary value of the step, such as a cart value, `UNIQUE_PARTNER_EVENT_KEY` is the partner's identifier for the event that created the step, `PARTNER_EVENT_KEY` and `PARTNER_PROFILE_KEY` are other partner identifiers, and `NONE` is plain data.",
-            "enum" : [ "NONE", "PARTNER_EVENT_KEY", "PARTNER_PROFILE_KEY", "UNIQUE_PARTNER_EVENT_KEY", "VALUE" ],
+            "description" : "What the campaign uses this data parameter for. `NONE` is plain data. `VALUE` is the monetary value of the step, such as a cart value. `PARTNER_PROFILE_KEY` means the data entry can be used for looking up the person that did the related step. `PARTNER_EVENT_KEY` - similar to `PARTNER_PROFILE_KEY`, and the step data entry is also a targeting hint. In targeting, if the cause event has this data entry, then the related step is found, and its campaign and program attributes can be used in order to find a suitable candidate. `UNIQUE_PARTNER_EVENT_KEY` - similar to `PARTNER_EVENT_KEY`, and the step data entry will be used to de-duplicate the step. `UNIQUE_EVENT` means the step data entry is a targeting hint and de-duplicates the step, but is not used for person lookup.",
+            "enum" : [ "NONE", "PARTNER_EVENT_KEY", "PARTNER_PROFILE_KEY", "UNIQUE_EVENT", "UNIQUE_PARTNER_EVENT_KEY", "VALUE" ],
             "type" : "string"
           },
           "name" : {
@@ -11388,7 +11398,7 @@
     },
     "/v5/zones/{zone_name}" : {
       "get" : {
-        "description" : "Renders the named zone with no targeting data and returns its configured content. Useful for fetching static or anonymous zones from a server-rendered page or backend service. Identity (`email`, `partner_user_id`, `person_id`) and additional targeting fields are not accepted on this GET form - use `POST /v5/zones/{zone_name}` to pass them. Authenticated with a USER_SUPPORT scope access token.",
+        "description" : "Renders the named zone with no targeting data and returns its configured content. Useful for fetching static or anonymous zones from a server-rendered page or backend service. Identity (`email`, `partner_user_id`, `person_id`) and additional targeting fields are not accepted on this GET form - use `POST /v5/zones/{zone_name}` to pass them. Authenticated with a VIEWER scope access token.",
         "parameters" : [ {
           "in" : "path",
           "name" : "zone_name",
@@ -12129,6 +12139,21 @@
             },
             "description" : "Unsupported Media Type"
           },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
+          },
           "429" : {
             "content" : {
               "application/json" : {
@@ -12304,6 +12329,21 @@
             },
             "description" : "Unsupported Media Type"
           },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
+          },
           "429" : {
             "content" : {
               "application/json" : {
@@ -12444,6 +12484,21 @@
               }
             },
             "description" : "Unsupported Media Type"
+          },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
           },
           "429" : {
             "content" : {
@@ -12613,6 +12668,21 @@
               }
             },
             "description" : "Unsupported Media Type"
+          },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
           },
           "429" : {
             "content" : {
@@ -15519,6 +15589,21 @@
               }
             },
             "description" : "Unsupported Media Type"
+          },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
           },
           "429" : {
             "content" : {
