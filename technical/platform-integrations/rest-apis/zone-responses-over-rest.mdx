@@ -6,20 +6,28 @@ description: "Change the JSON a zone returns, such as the content a headless or 
 # Overview
 
 A zone request, such as `POST /api/v6/zones` from a [headless or mobile integration](/technical/platform-integrations/rest-apis/mobile-api),
-is answered by a frontend controller in the campaign. The controller's trigger matches the zone's
-name, and its display action builds the response. The action's `response` field holds a
-`javascript@runtime` script that assembles the payload and returns it through the response
-builder, with its status, headers, and body.
+is answered by the frontend controller in the campaign whose triggers pass for that request.
+An `EVENT` trigger passes for a zone request when its event names include the zone's name, ignoring
+case.
 
-This page covers how to find that action, change the JSON it returns, and put the change live.
+The controller answers with the first of its actions whose `quality` is `ALWAYS`, or matches the
+quality the request was targeted at. That action is either a creative action, which renders a
+creative, or a display action, with `action_type` `DISPLAY`. When it is a display action, its
+`response` field holds a `javascript@runtime` script that assembles the payload and returns it
+through the response builder, with its status, headers, and body.
+
+This page covers zones answered by a display action: how to find that action, change the JSON it
+returns, and put the change live.
 
 ## Find the Display Action
 
-1. List the campaign's frontend controllers with `GET /v2/campaigns/{campaign_id}/controllers/built`,
-   and find the controller whose trigger targets the zone's name as its event name.
+1. List the campaign's frontend controllers with
+   `GET /v2/campaigns/{campaign_id}/controllers/built?type=FRONTEND_CONTROLLER`. The built form shows
+   each trigger's event names resolved. Find the controller with a trigger whose `trigger_type` is
+   `EVENT` and whose `event_names` include the zone's name.
 2. Read that controller with `GET /v2/campaigns/{campaign_id}/controllers/{controller_id}`. Its
-   `actions` list holds the display action, with `action_type` `DISPLAY`, its `action_id`, and the
-   current `response` script.
+   `actions` list holds the display action, with `action_type` `DISPLAY`, its `action_id`, its
+   `component_references`, and the current `response` script.
 
 The controller read returns the script as it is stored, before the campaign is built. Edit that
 form, not the built one.
@@ -50,6 +58,19 @@ updated action.
 To make sure nobody changed the campaign since you read it, put the version you read in the path:
 `/v2/campaigns/{campaign_id}/version/{version}/controllers/{controller_id}/actions/displays/{action_id}`.
 If the campaign has changed since then, the update returns `campaign_stale_version`.
+
+### Display Actions That Belong to a Component
+
+A display action or controller that comes from a component, as on a Flow Builder experience, names
+that component in its `component_references`. A component upgrade treats your edit this way:
+
+- **The display action names the component.** Your edit is a change to that component, so the
+  component loses its `origin` and is offered no further upgrades.
+- **Only the controller names the component.** Your edit leaves the origin in place. The
+  component's next upgrade removes the controller and installs the origin's version of it, so your
+  edit is lost.
+
+See [Component Upgrades Over REST](/technical/platform-integrations/rest-apis/component-upgrades-over-rest).
 
 ## Publish and Check the Response
 
