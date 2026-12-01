@@ -21,7 +21,7 @@ A Flow Builder file integration can include a **Delayed Event**, which holds the
 
 ## Why Another Event Can Still Attribute
 
-A business event with an eligibility window holds each event for the length of the window, 24 hours unless the campaign sets another length, and then sends it again as an event Extole raises itself. The resent event keeps its original date, but this check applies only to events sent into Extole, so the friend's referral counts if it exists by the time the window ends.
+A business event with an eligibility window holds each event until the window, 24 hours unless the campaign sets another length, has passed since the time the event carries, and then sends it again as an event Extole raises itself. An event dated in the past is held for less than the full window. The resent event keeps its original date, but this check applies only to events sent into Extole, so the friend's referral counts if it exists by the time the window ends.
 
 A business event without an eligibility window takes the uploaded event as it arrives, so the check applies. So the same person's account opening, with the same date, can be attributed while their qualification is not. An attributed event for the same person does not rule this cause out. Check which business events in the campaign have an eligibility window.
 
@@ -49,11 +49,11 @@ When the file comes through a Flow Builder file integration, a **Delayed Event**
 1. Open [Partners](https://my.extole.com/integrations) in My Extole, select the **Extensions** tab, and open **File Integration**.
 2. On **Configuration**, open the job that processes the file, then its **Create Events** task.
 3. Under **Trigger Events**, rename **Delayed Event** to the event name the rows use. Leave **Enabled** on.
-4. Keep **Delay** above zero. The default is 1 hour. With a **Delay** of zero, no row is held.
+4. Keep **Delay** above zero. The default is 1 hour. With a **Delay** of zero, a row with no date, or with a date that has passed, is not held. A row dated in the future still waits until its date.
 5. Set **Lookback Window** to cover the oldest date the file sends. The default is 365 days. A row dated before the window is not sent.
 6. In the campaign, select this **Delayed Event** in the business event's [Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by). In a campaign without **Triggered By**, add the rule **Published event matches event names** to the business event instead.
 
-A row whose date has passed then waits for **Delay** and is sent when the wait ends. Only one held event is pending per person and event name, so a second row for the same person and event is ignored until the first is sent. For every setting, see [Delay a File Event](/technical/platform-integrations/extensions/file-integration#delay-a-file-event).
+A row whose date has passed then waits for **Delay** and is sent when the wait ends. Only one held event is pending per person and event name, so a second row for the same person and event replaces the one still waiting. For every setting, see [Delay a File Event](/technical/platform-integrations/extensions/file-integration#delay-a-file-event).
 
 ## Related
 
