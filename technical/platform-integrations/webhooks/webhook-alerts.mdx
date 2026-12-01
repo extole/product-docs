@@ -66,7 +66,9 @@ The list shows the 50 most recent results by default. The same results are avail
 
 ### Finding the Attempt an Alert Reports
 
-Every alert in the table except `webhook_filter_expression_failed` carries the `webhook_event_id`, `cause_event_id` and `root_event_id` of the attempt it reports, in the notification's `data`. To find that attempt, match the notification's `data.webhook_event_id` to the `webhook_event_id` of a dispatch result. The notification's own `event_id` identifies the notification, so it matches no field of a dispatch result. `webhook_filter_expression_failed` fires before any attempt, so it carries none of these ids.
+Every alert in the table except `webhook_filter_expression_failed` carries the `webhook_event_id`, `cause_event_id` and `root_event_id` of the attempt it reports, in the notification's `data`. Each of those attempts records a dispatch result, including an attempt that sent no request: a result for `webhook_request_url_internal_or_local` or `webhook_request_expression_failed` has an empty `url` and no `response_status_code`, and appears under **No Response**.
+
+To find the attempt, match the notification's `data.webhook_event_id` to the `webhook_event_id` of the dispatch results. Every attempt at one event shares that id, so the match returns one row per attempt made so far. `webhook_invalid_status_failure`, `webhook_missing_status_failure`, `webhook_response_handler_retrying_request` and `webhook_response_handler_invalid_status_failure` also carry `data.attempt`, which equals the `attempt_count` of the row they report. For the other alerts, take the row whose time is closest to the notification's. The list holds only recent results, so an alert whose attempt has no row is older than the results the list holds, not an alert without an attempt. The notification's own `event_id` identifies the notification, so it matches no field of a dispatch result. `webhook_filter_expression_failed` fires before any attempt, so it carries none of these ids.
 
 ## What the Log Messages Mean
 
