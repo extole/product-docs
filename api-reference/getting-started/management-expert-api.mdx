@@ -1,20 +1,27 @@
 ---
-title: "Management Expert API"
-description: "Configure the parts of a campaign the Management API does not cover, such as controllers, triggers, and actions."
+title: "Component Building Blocks API"
+description: "Read and change what sits beneath a component's settings: campaign controllers with their triggers and actions, and the account-level configuration that components and reports build on."
 tag: "EXPERT"
 ---
 
 <Warning>
-  **Advanced use only.** Many of these endpoints change campaign logic directly. Use them only when you know how the configuration you change works, because a wrong call can change how a live program behaves. For day-to-day configuration, use the [Management API](/api-reference/getting-started/api-overview#management-api) or My Extole.
+  **Change a component through its settings whenever you can.** These endpoints change a component beneath its settings, in the elements that carry out its behavior. An upgrade does not keep a change made there, so you make it again after each upgrade, and some changes stop the component from taking upgrades at all. [Component Upgrades Over REST](/technical/platform-integrations/rest-apis/component-upgrades-over-rest) lists which changes clear a component's origin and which elements make an upgrade refuse. For day-to-day configuration, use the [Management API](/api-reference/getting-started/api-overview#management-api) or My Extole.
 </Warning>
 
-The Management API covers the configuration most programs need. The Management Expert API covers more advanced configuration, such as campaign controllers with their triggers and actions, advanced component types, and event prehandlers.
+A component's settings supply the values its elements use. The Management API covers components and their settings. The Component Building Blocks API covers what sits beneath them:
+
+- **The elements of a component**: campaign controllers, with the triggers that decide whether an event qualifies and the actions that run when it does.
+- **Account-level configuration that components and reports build on**: component types, client domain patterns, event prehandlers, JavaScript SDK core extensions, report types, report schedules, and reports.
+
+[The Underlying Configuration Model](/technical/configuring-extole/underlying-configuration-model) explains elements and how a component's settings drive them.
 
 ## Before You Call It
 
+- **Look for a setting first.** When a component has no setting for what you need, look for another component that offers it before you change an element. See [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components).
+- **Some building blocks block upgrades.** A component that uses a client domain pattern or a prehandler is refused an upgrade with `component_upgrade_restricted_external_elements`.
 - **Authenticate as you do for the Management API.** See [Authentication](/api-reference/getting-started/authentication-overview).
 - **`PUT` merges.** A field you leave out of the body keeps its stored value, except a field the operation's request schema marks required, which every request must send. A field that holds a list or a map is replaced when you send it, so send every member you want to keep.
 
 ## Available Operations
 
-See the **Management Expert API** section in the navigation. For example, [Create a campaign controller](/api-reference/expert/campaign-controllers/create-a-campaign-controller) adds a controller to a campaign, and the Campaign Controllers Triggers and Campaign Controllers Actions groups configure what it does.
+See the **Component Building Blocks API** section in the navigation. For example, [Create a campaign controller](/api-reference/expert/campaign-controllers/create-a-campaign-controller) adds a controller to a campaign, and the Campaign Controllers Triggers and Campaign Controllers Actions groups configure what it does.
