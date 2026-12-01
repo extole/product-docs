@@ -1049,7 +1049,7 @@ ACH_Event_Date=event.eventTime; hidden(45_Days_Offset)=DATE_FORMAT(replace(conca
 
 ## Compare an Aggregated Date Against a Rolling Window
 
-One row for each person who has a `signup` or `converted` step in the report's time range. The **Status** column has three values: converted, signed up in the 90 days before the end of the time range, or signed up earlier. The cutoff is built from `REPORT_PARAMETERS` and wrapped in `GROUP_LAST`, so the status compares two aggregation columns. See [Columns Calculated From Aggregation Columns](#columns-calculated-from-aggregation-columns).
+The report reads only the steps that its `GROUP_*` columns name in `step_name`, here `signup` and `converted`. So it has one row for each person with one of those steps in the time range that the report's own parameters, such as `unattributed_events`, let through. The **Status** column has three values: converted, signed up in the 90 days before the end of the time range, or signed up earlier. The cutoff is built from `REPORT_PARAMETERS` and wrapped in `GROUP_LAST`, so the status compares two aggregation columns. See [Columns Calculated From Aggregation Columns](#columns-calculated-from-aggregation-columns).
 
 ```
 Person Id=event.personId; Signed Up=GROUP_MIN(event.eventTime, step_name:"signup"); Conversions=GROUP_COUNT(event.id, step_name:"converted"); hidden(Cutoff)=GROUP_LAST(date_format(replace(concatenate("", number_format(sum(date_format(report_parameters().timeRange.endTime, format:"epoch"), "-7776000000"))), search:".00", replacement:""), format:"yyyy-MM-dd HH:mm:ss", timezone:"UTC"), step_name:"signup"); Status=BOOLEAN_FORMAT(Conversions > "0", "Converted", BOOLEAN_FORMAT(Signed Up >= Cutoff, "Signed up in the last 90 days", "Signed up earlier"));
