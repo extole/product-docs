@@ -1,0 +1,48 @@
+---
+title: "Why a Referral Earned No Reward"
+description: "How a reward rule reads a person when the reward evaluates, why a reward whose Rule Group requires every rule can never evaluate, and what revoking a reward does at the reward supplier."
+---
+
+# Overview
+
+A referral is captured when the friend arrives, and each reward is evaluated later, when the event that starts that reward arrives. In a two-sided program, the advocate's reward and the friend's reward are two distinct rewards. Each has its own **Triggered By** setting and its own reward rules, so one side can pay while the other does not.
+
+This page covers two configurations that stop one reward while the referral itself is healthy, and what revoking a reward changes. For the My Extole investigation workflow, see [Investigating Missing Rewards and Attribution](/guides/rewards-management/reward-fulfillment/how-to-investigate-a-wismr-request).
+
+## A Reward Rule Reads the Person When the Reward Evaluates
+
+Reward rules run when the reward evaluates, not when the friend was referred. A **Member of Audience** or **Is Not Part Of Audience** rule checks the audiences the person belongs to at that moment.
+
+When an audience is kept up to date from your own customer or member data, a referred friend can join it between the referral and the qualifying event. For example, a friend opens an account, your next data load adds them to a customers audience, and the friend funds the account a week later. An **Is Not Part Of Audience** rule on that customers audience then fails for the friend's reward, because the friend is a member by the time it evaluates.
+
+The failed rule is listed in the reward's rule results on the person's profile. See [How to Approve Failed Rewards](/guides/flow-campaigns/how-to-approve-failed-rewards).
+
+To test an audience rule, use a test person who is a member of the audience when the reward evaluates. If the rule is meant to exclude people who were customers before they were referred, review it with your Extole Customer Success Manager.
+
+## A Reward That Never Evaluates
+
+A rule that matches an event by name, such as **Triggered by Business Event** or **Triggered by Input Event**, matches only the event being processed. One event has one name.
+
+A **Rule Group** has an **All rules must match** setting, and it is on by default. With it on, every rule in the group must pass. A Rule Group that holds two or more rules matching different event names can then never pass, so the reward it starts is never evaluated. The person's profile shows no reward and no failed rule for it, while a reward that starts from one of those events alone keeps paying.
+
+To start a reward from any one of several events, turn **All rules must match** off on the Rule Group. See [Rule Group](/guides/flow-campaigns/common-trigger-rules#rule-group).
+
+## Evidence That Settles It
+
+On a person whose counterpart was rewarded for the same referral, open the unpaid side's reward rule results:
+
+- **A rule failed**: the rule is named in the results. An audience rule that failed after the person joined the audience is the first case above.
+- **No reward and no rule results at all**: nothing evaluated. Check what starts the reward, including any Rule Group in it.
+
+## Revoking a Reward
+
+**Mark as Revoked** records the **Revoked** state on the reward in Extole. Extole does not ask the reward supplier to cancel the card or code. To stop a recipient from redeeming a gift card, cancel it with the reward supplier as well.
+
+A reward webhook that subscribes to the **Revoked** state receives the `reward_revoked` event, so your own system can reverse a reward it fulfills. See [Reward Webhooks](/technical/platform-integrations/webhooks/reward-webhooks).
+
+## Related
+
+- [Investigating Missing Rewards and Attribution](/guides/rewards-management/reward-fulfillment/how-to-investigate-a-wismr-request)
+- [How to Set Up Reward Rules](/guides/flow-campaigns/how-to-set-up-reward-rules)
+- [How to Approve Failed Rewards](/guides/flow-campaigns/how-to-approve-failed-rewards)
+- [Gift Card Reward Fails With a Partner Error](/technical/troubleshooting/gift-card-reward-fails-with-a-partner-error)
