@@ -170,10 +170,10 @@ Guard every call on `getCandidatePerson()`: it returns null on anonymous and fir
 
 ### Use a Platform Service, Not a Java Class
 
-The script runtime offers no general Java interop. `Java.type(...)` resolves against a fixed internal list of host classes and refuses everything else, and a refused lookup fails when the event arrives, not when you save the prehandler. That list is internal to the platform, so a script that names a class outside it creates cleanly and then fails on live traffic. A class that looks adjacent to one that works is refused on its own name: a date formatter is not covered by the date classes beside it.
+The script runtime offers no general Java interop. Reshape values through `context.getGlobalServices()`. `Java.type(...)` resolves only against a fixed internal list of host classes, and a class outside that list is refused at event time. Each class is checked on its own name, so a date formatter is refused even though the date classes beside it resolve.
 
 <Warning>
-Reshape values through `context.getGlobalServices()` rather than a Java class. Nothing in a prehandler needs `Java.type(...)`, and a prehandler that uses it is validated by neither the create call nor the update call.
+Reshape values through `context.getGlobalServices()` rather than a Java class. Nothing in a prehandler needs `Java.type(...)`.
 </Warning>
 
 Dates are where this comes up most, because the platform's own handling of them is the part a Java class cannot reproduce: `getDateService()` already knows your account's time zone, which a hardcoded zone identifier only guesses at. Its calls name that zone the client time zone, which is the same thing.
@@ -183,14 +183,14 @@ Dates are where this comes up most, because the platform's own handling of them 
 | `now()` | The current time in your account's time zone. |
 | `parse(date)` / `parse(format, date)` | The value parsed with the default date format, or with a format pattern you supply. |
 | `toClientTimezone(dateTime)` | The same instant, expressed in your account's time zone. |
-| `toClientTimezone(dateTime, sameLocal)` | With `sameLocal` true, the same wall-clock reading relabelled into your account's time zone instead of converted into it. |
+| `toClientTimezone(dateTime, sameLocal)` | With `sameLocal` true, the same wall-clock reading relabeled into your account's time zone instead of converted into it. |
 | `toClientTimezone(dateTime, format)` | The same instant in your account's time zone, rendered with a format pattern. |
 | `toTimezone(dateTime, timezone)` / `toTimezone(dateTime, timezone, sameLocal)` | The same two conversions, for a named zone such as `America/New_York`. |
 | `toTimezone(dateTime, format, timezone)` | The same instant in a named zone, rendered with a format pattern. |
 
 Every `dateTime` argument is read as ISO 8601 — `2026-10-06`, `2026-10-06T23:59`, `2026-10-06T23:59:59`, each with an optional offset or zone — and a value carrying no zone is read in your account's time zone. A partner's own format is not one of these: `10/06/2026` raises `InvalidDateException`, and so does `10/06/2026 23:59:59`. Reorder the parts into ISO 8601 first, then hand the result to the service.
 
-Setting a `MM/dd/yyyy` value as the event time at the end of that day, in your account's time zone. `date` is the key the partner's payload carries, so name your own; a value the three-part check rejects raises `prehandler_action_execution_failure` rather than stamping the event with a wrong time:
+The example below reads a `MM/dd/yyyy` value from the key `date` and sets the event time to the end of that day, in your account's time zone. Replace `date` with the key your partner sends. A value that the three-part check rejects raises `prehandler_action_execution_failure` rather than stamping the event with a wrong time:
 
 ```javascript
 javascript@runtime:(function () {
