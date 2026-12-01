@@ -32,7 +32,7 @@ only when no source can answer it. The reserved questions below list those cases
 | Verdict | Claim | What happens next |
 |---|---|---|
 | `merge-floor` | Every floor check passes. The judge settled every product claim from source at the scope the page states. No reserved question applies | The docs owner approves it from a weekly digest. The one thing she reads in the digest is the `claims` list, for scope, because a source read can pass on a claim that is too wide (#107). Nothing merges without her until the owners decide otherwise (plan §11.2) |
-| `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. Ada and Garry act on that marker on their own pull requests, and each stops after two such rounds until a person comments. No person reads it first |
+| `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. It repeats each earlier ask that is still open (see "Earlier asks"), and it carries only suggested wording the source check verified (see "Suggested wording"). Ada and Garry act on that marker on their own pull requests, and each stops after two such rounds until a person comments. No person reads it first |
 | `needs-human` | A reserved question applies, and the comment states it in one sentence | The docs owner answers that question, not the whole diff |
 | `consolidate` | Another open pull request changes the same section, or the same fact on another page | Held. Both fold into one change, and the older pull request closes with a link |
 | `route-elsewhere` | The content belongs somewhere other than customer docs | The change goes to its home, and this pull request closes with the link |
@@ -211,12 +211,38 @@ comment lists every finding, not only the one that decided.
 6. Any of these is `send-back`, with every item listed:
    - a failure in F1 to F6, F9, F11 or F12
    - a V status of `contradicted` or `partly`
+   - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
 7. Any reserved question from R1 to R5: `needs-human`, with the one question.
 8. Everything else: `merge-floor`.
 
 A `send-back` is the verdict that removes the most work from a person. A defect that a machine can
 name and the author can fix never waits for the docs owner.
+
+### Earlier asks
+
+Each round reads the judge's last send-back review on an earlier commit. Account for every ask in
+it in `earlier_asks`:
+
+- `done`: the current diff makes the edit.
+- `open`: it still applies. The judge repeats it in the review, so do not write it again in
+  `send_back`.
+- `withdrawn`: it was wrong. Give the reason, which goes in the comment.
+
+An ask left out stays open. Do not ask for the opposite of an open ask without withdrawing it. An
+author's agent stops after two rounds, so an ask that changes or vanishes between rounds costs a
+round. The source check settles its own claim lines again on every commit, so they are not carried.
+
+### Suggested wording
+
+A sentence the judge hands the author to paste is a product claim the judge wrote, and the judge
+reads no source. Put each one in `suggestions`, with the page and the sentence it replaces. A
+quoted sentence in `send_back` that is not in the diff counts as a suggestion too.
+
+The source check reads the suggestions once per commit, and the review waits for it. The review
+then carries only wording the check marked `verified`. It withholds every other suggested sentence,
+and any new wording written after the check read that commit. Where no wording is verified, name
+the defect and the cases the source covers, and leave the sentence to the author.
 
 ## The safe class (shadow)
 
@@ -284,6 +310,10 @@ The judge returns one object:
 - `reach`: the F12 result, and each F13 phrasing with the ranks on each host.
 - `reasons`: each reason names the file, the line or section, and the check that raised it.
 - `related_open`: the other open pull requests on the same pages.
+- `earlier_asks`: each ask from the last send-back review (`E1`, `E2`, ...), with `done`, `open` or
+  `withdrawn` and the reason.
+- `suggestions`: each sentence the judge suggests the author paste, with its page and the sentence
+  it replaces.
 
 Group any measurement on `verdict` and on the claim statuses, never on the reason set. Version 1
 found that the reason set changes between two runs on the same pull request while the verdict stays
