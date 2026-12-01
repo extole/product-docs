@@ -19746,6 +19746,7 @@
       "CampaignDuplicateRequest" : {
         "properties" : {
           "description" : {
+            "description" : "Description of the new campaign. Omit it to keep the source campaign's description.",
             "nullable" : true,
             "type" : "string"
           },
@@ -19756,10 +19757,12 @@
             "type" : "string"
           },
           "name" : {
+            "description" : "Name of the new campaign. Omit it to have one generated from the source campaign's name.",
             "nullable" : true,
             "type" : "string"
           },
           "program_label" : {
+            "description" : "Program label of the new campaign. Omit it to keep the source campaign's program label.",
             "nullable" : true,
             "type" : "string"
           }
@@ -73084,7 +73087,7 @@
         "x-extole-visibility" : "visible"
       },
       "put" : {
-        "description" : "Applies a partial update to the campaign. Only the fields present in the body are changed; omitted fields are left intact. Returns `400 campaign_concurrent_update` if the campaign has changed since the caller last read it. To replace from a ZIP archive, use `PUT /v2/campaigns/{campaignId}/upload-bundle`.",
+        "description" : "Applies a partial update to the campaign. Only the fields present in the body are changed; omitted fields are left intact. Returns `400 campaign_concurrent_update` if the campaign has changed since the caller last read it. To replace from a ZIP archive, use `PUT /v2/campaigns/{campaignId}/upload-bundle`. The program label is not editable here: to put a campaign under a different program label, duplicate it with `program_label` in the body of `POST /v2/campaigns/{campaignId}/duplicate`.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -108927,7 +108930,7 @@
     },
     "/v2/campaigns/program/{programLabel}/rename" : {
       "post" : {
-        "description" : "Renames the specified program label across all campaigns that use it.",
+        "description" : "Renames the program label on every campaign that uses it, live campaigns included, in their published version and their draft. To give one campaign a different program label, duplicate it with `program_label` in the body of `POST /v2/campaigns/{campaignId}/duplicate` instead.",
         "parameters" : [ {
           "in" : "path",
           "name" : "programLabel",
@@ -110475,7 +110478,7 @@
     },
     "/v2/campaigns/{campaignId}/duplicate" : {
       "post" : {
-        "description" : "Creates a new draft campaign by deep-copying the campaign. The copy inherits all components, settings, and labels; the optional request body lets callers override the new campaign's name and label list. The new campaign is created in DRAFT state regardless of the source's state.",
+        "description" : "Creates a new draft campaign by deep-copying the campaign. The copy inherits all components, settings, and labels, including the program label. The optional request body sets the new campaign's `name`, `description`, `program_label` and version `message`. Duplicating with a `program_label` is how to put a campaign under a different program label, because `PUT /v2/campaigns/{campaignId}` does not change it. The new campaign is created in DRAFT state regardless of the source's state.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -111305,7 +111308,7 @@
     },
     "/v2/campaigns/{campaignId}/end" : {
       "post" : {
-        "description" : "Transitions the campaign to ended state, permanently closing it to new participants. Ended campaigns are retained for reporting and audit; use `POST /v2/campaigns/{id}/archive` to hide them from active lists. Supports an optional schedule request body to defer the end to a future time.",
+        "description" : "Transitions the campaign to ended state, permanently closing it to new participants. Ended campaigns are retained for reporting and audit; use `POST /v2/campaigns/{id}/archive` to hide them from active lists. Send no body to end the campaign now. Send `{\"date\": \"<ISO 8601>\"}` to schedule the end, or `{\"date\": null}` to cancel a scheduled end. A body without `date`, such as `{}`, sets no end date and leaves the campaign in its current state.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -111565,7 +111568,7 @@
     },
     "/v2/campaigns/{campaignId}/launch-burst" : {
       "post" : {
-        "description" : "Transitions the campaign into burst mode, which is a high-throughput live state designed for time-limited promotional surges. Validates all campaign components and reward rules before the transition. Returns the updated campaign on success.",
+        "description" : "Publishes the campaign and sets it live in place of the other live campaigns that share its program label, for a time-limited promotion. Each of those campaigns gets a pause date equal to this campaign's start date. To run the campaign alongside them as a test instead, use `POST /v2/campaigns/{campaignId}/launch-test`. Validates all campaign components and reward rules before the transition. Returns the updated campaign on success.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -112061,7 +112064,7 @@
     },
     "/v2/campaigns/{campaignId}/launch-test" : {
       "post" : {
-        "description" : "Transitions the campaign into test mode, enabling a limited rollout to test participants without affecting production traffic. Validates all campaign components, controllers, and reward rules before the transition. Returns the updated campaign on success.",
+        "description" : "Publishes the campaign and sets it live as a test against the other live campaigns that share its program label. Those campaigns stay live, so new participants are split between them and this campaign, and people already on a journey stay in their campaign. The campaign starts at `start_date`, or now when the body has none, and stops at `stop_date` when one is set. To end the test, use `POST /v2/campaigns/{campaignId}/stop`. To replace the live campaigns instead of testing against them, use `POST /v2/campaigns/{campaignId}/launch-burst`. Only a `MARKETING` campaign that is not already `LIVE` can be launched. Validates all campaign components, controllers, and reward rules before the transition. Returns the updated campaign on success.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -114649,7 +114652,7 @@
     },
     "/v2/campaigns/{campaignId}/pause" : {
       "post" : {
-        "description" : "Transitions the campaign to paused state, temporarily halting participant eligibility and reward processing. The campaign can be resumed by publishing it again. Supports an optional schedule request body to defer the pause to a future time.",
+        "description" : "Transitions the campaign to paused state, temporarily halting participant eligibility and reward processing. The campaign can be resumed by publishing it again. Send no body, or a body without `date` such as `{}`, to pause it now. Send `{\"date\": \"<ISO 8601>\"}` to schedule the pause, or `{\"date\": null}` to cancel a scheduled pause.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -115370,7 +115373,7 @@
     },
     "/v2/campaigns/{campaignId}/stop" : {
       "post" : {
-        "description" : "Immediately stops the campaign, halting all active processing and participant eligibility. Unlike pause, a stopped campaign must be republished to resume. Supports an optional schedule request body to defer the stop to a future time.",
+        "description" : "Immediately stops the campaign, halting all active processing and participant eligibility. Unlike pause, a stopped campaign must be republished to resume. Send no body to stop the campaign now. Send `{\"date\": \"<ISO 8601>\"}` to schedule the stop, or `{\"date\": null}` to cancel a scheduled stop. A body without `date`, such as `{}`, sets no stop date and leaves the campaign in its current state.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -121748,7 +121751,7 @@
     },
     "/v2/campaigns/program/{program_label}/update" : {
       "put" : {
-        "description" : "Applies the specified update to all campaigns associated with the given program label.\n\nFields omitted from the body are left unchanged, except `program_type`, which the request schema marks required and which every request must send.",
+        "description" : "Sets `program_type` on the latest version of every campaign that has this program label, not only one campaign. A request with an empty `program_type` changes nothing.\n\nFields omitted from the body are left unchanged, except `program_type`, which the request schema marks required and which every request must send.",
         "parameters" : [ {
           "in" : "path",
           "name" : "program_label",
