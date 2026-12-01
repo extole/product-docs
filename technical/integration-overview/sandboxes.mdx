@@ -120,7 +120,7 @@ A `version=1` value that has the same keys and values as one of the values in [S
 Every other `version=1` value needs a token with the **Client Admin** access level. That includes `actions=none`, `targeting_listeners=disabled`, `candidates=latest` without a campaign id, one campaign's published version, such as `candidates=7709@published`, `journey` or `preview=true` with published candidates, and a campaign preview value with `targeting_listeners=disabled` or `actions=none` added. Without that access level, Extole refuses the request:
 
 - Server events, `POST https://api.extole.io/v6/events` with a server access token, and `POST /v4/events` answer `403` with the code `access_denied`.
-- The consumer API's `/v6/events` and `/v6/zones` answer `403` with the code `access_denied`. A consumer access token never has the **Client Admin** access level.
+- Every consumer API endpoint answers `403` with the code `access_denied`, such as `/v6/events`, `/v6/zones`, and the `/me` endpoints. A consumer access token never has the **Client Admin** access level.
 - The browser endpoints `/events`, `/zone`, and `/zones` answer `200`, handle no event, and render nothing. Extole reports the refusal as a `sandbox_refused` client event.
 - Any other request that carries such a value fails, and no campaign handles the event.
 
@@ -138,7 +138,8 @@ Extole reads a value as the `version=1` form when its first part is `version`. S
 
 Extole never runs a request with an invalid `version=1` value:
 
-- The events and zones API endpoints answer `400` with the code `invalid_sandbox`. They are server events (`/v6/events`), `/v4/events`, `/v5/zones`, and the consumer API's `/v6/events` and `/v6/zones`. The consumer API endpoints that take event data answer the same way, such as the share endpoints and the `/me` endpoints for data, email, and shareables. On server events, the error's parameters name the `event_name`; on `/v5/zones`, the `zone_name`.
+- Server events (`/v6/events`), `/v4/events`, and `/v5/zones` answer `400` with the code `invalid_sandbox`. On server events, the error's parameters name the `event_name`; on `/v5/zones`, the `zone_name`.
+- Every consumer API endpoint answers `400` with the code `invalid_sandbox`, such as `/v6/events`, `/v6/zones`, the share endpoints, and the `/me` endpoints.
 - The browser endpoints `/events`, `/zone`, and `/zones` answer `200`, handle no event, and render nothing. `/events` answers with no event id. Extole reports the value as a `sandbox_refused` client event at the `WARN` level.
 - Any other request that carries an invalid value fails.
 
