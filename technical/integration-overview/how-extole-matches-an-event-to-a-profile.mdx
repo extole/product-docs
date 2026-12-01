@@ -39,11 +39,11 @@ Email is your account's identity key unless Extole sets up your account with ano
 - **`partner_user_id`**: the identifier your own system uses for the person.
 - **A field you name**, such as `member_id` or `account_number`. The name uses letters, numbers, hyphens, and underscores, up to 50 characters.
 
-Extole reads the identity key value from the field of that name. On an account whose identity key is `member_id`, an event or file row that carries `member_id` identifies the person by that value, and an audience file uses `member_id` as its required column.
+Extole reads the identity key value from the field of that name. On an account whose identity key is `member_id`, an event or file row that carries `member_id` identifies the person by that value. An audience file identifies its members by a `member_id` column, or by an `identity_key_value` column.
 
 Choose a field that your system gives every person, that is unique to each person, and that never changes for them. One identity key value belongs to exactly one profile, so a value that two people share puts both of them on one profile.
 
-Sending a partner user ID on your events does not make it the identity key, and neither does declaring a person key. When the identity key is another field, Extole uses the partner user ID and person keys only to look a profile up, at steps 4 and 5 of the order above. When email is not the identity key, Extole still checks the email address on an event at step 3.
+Sending a partner user ID on your events does not make it the identity key, and neither does declaring a person key. When the identity key is another field, Extole uses the partner user ID and person keys to look a profile up, at steps 4 and 5 of the order above. On some accounts, Extole also writes the event's identity key value onto a profile it found by partner user ID or person key, when that profile has no identity key value yet. When email is not the identity key, Extole still checks the email address on an event at step 3.
 
 ### Who Sets the Identity Key
 
@@ -54,10 +54,10 @@ Extole Support sets the identity key for your account. To use a field other than
 Extole Support can change the identity key after programs and profiles exist. Plan these points with them before the change:
 
 - **Remove rewards on every (N)th friend first.** Extole rejects a change from `email` to another field while any campaign, published or in draft, has a reward rule that rewards every (N)th qualifying transaction. That rule depends on email as the identity key. See [Configuring the Rules of Your Program](/guides/rewards-management/rules-configuration/configuring-the-rules-of-your-program).
-- **Load the new field onto existing profiles first.** Extole does not rewrite every profile when the key changes. Each profile moves to the new key the next time Extole updates it, and takes its new identity key value from its own value for the new field. Before the change, upload your existing members with both their current identifier and the new field, as described in [Audience Files](/technical/platform-integrations/files/audience-files), so each profile already carries its new value.
+- **Load the new field onto existing profiles first.** Extole does not rewrite every profile when the key changes. Each profile moves to the new key the next time Extole reads it, and takes its new identity key value from its own value for the new field. A profile that has no value for the new field does not move. Before the change, upload your existing members with both their current identifier and the new field, as described in [Audience Files](/technical/platform-integrations/files/audience-files), so each profile already carries its new value.
 - **Profiles that share a new value become one person.** When two existing profiles carry the same value for the new field, Extole merges them into one identity as they move to the new key. Check that the new field is unique to each person before the change.
 
-A profile that moves to the new key keeps its id, so its referrals and rewards stay on it.
+A profile that moves to the new key keeps its id, so its referrals and rewards stay on it. The exception is a profile whose new value another profile already owns. Extole merges it into that profile, and the merged profile carries its referrals and rewards.
 
 ## When Two People Share One Identifier
 
