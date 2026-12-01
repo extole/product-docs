@@ -1,0 +1,82 @@
+---
+title: "Prehandler Alerts"
+description: "What each prehandler alert means, what happens to the event that raised it, and what the alert carries, including alerts your own prehandler code sends."
+---
+
+# Overview
+
+A prehandler is a rule that runs on an arriving event before Extole decides what the event is. When a prehandler's code fails on an event, Extole sends a notification in the **Technical** category. A prehandler can also send a notification of its own on purpose. This page explains each prehandler alert, what happens to the event that raised it, and what the alert carries.
+
+For how to write a prehandler, see [Normalize Partner Events with a Prehandler](/technical/building-partner-integrations/integration-types/partner-events-prehandlers).
+
+## How Prehandlers Run on an Event
+
+Extole runs your enabled prehandlers on each arriving event, in ascending `order`. For each prehandler:
+
+1. **Conditions.** Extole evaluates the conditions in turn. When one is false, the prehandler's actions are skipped.
+2. **Actions.** When every condition is true, Extole runs the actions in turn. Each action receives the event as the previous action left it.
+
+A failure in one prehandler doesn't stop the others. The event goes on to the next prehandler, and then on through the rest of processing:
+
+- **A condition fails.** The prehandler's actions don't run, so this prehandler leaves the event as it arrived.
+- **An action fails.** The changes that action was making are dropped. Changes made by earlier actions stay, and later actions in the same prehandler still run.
+
+The event is not rejected. When it goes on without the name or data a prehandler was meant to give it, the usual symptom is an event that arrives and produces no business event.
+
+## The Alerts
+
+| Alert | When it fires | Level |
+|---|---|---|
+| `prehandler_condition_execution_failure` | A condition's code threw an error on the event. | Error |
+| `prehandler_action_execution_failure` | An action's code threw an error on the event. | Error |
+| `prehandler_execution_failure` | One of Extole's own processing steps, which run before and around your prehandlers, failed on the event. Processing of that event stops with an error. | Error, or Warning when `prehandler_name` is `BatchJobApprovalEventPrehandler` |
+
+The condition and action alerts carry the message: "We couldn't understand *event name* event from *app type*. Please check the *event name* event you're sending has the required data attributes." They carry the tags `technical` and `prehandler:` followed by the prehandler's id.
+
+`prehandler_execution_failure` carries the message "Error executing prehandler: *step name* for client: *client id* for rawEventId: *raw event id*". Its `prehandler_name` names Extole's processing step, not one of your prehandlers. `GeneralizedPrehandler` is the step that runs your prehandlers. This alert has no fix in your prehandler code. Send the `raw_event_id` to Extole Support.
+
+## What an Alert Carries
+
+Open the notification's details to read its data:
+
+| Data | Meaning |
+|---|---|
+| `raw_event_id` | The arriving event, before any prehandler changed it. Use it to look the event up. |
+| `prehandler_name` | The prehandler's name. |
+| `prehandler_id` | The prehandler's id. The condition and action alerts carry it; `prehandler_execution_failure` does not. |
+| `context` | A text snapshot of the prehandler's context when the failure happened. |
+
+The underlying error text and stack trace are kept for Extole Support and do not appear in your notification. Extole Support can read the error for a `raw_event_id`.
+
+The most common cause of `prehandler_action_execution_failure` is a call on `context.getCandidatePerson()` without a null check. It returns null when no person matched the event yet, such as anonymous and first-touch traffic. See [What the Scripts Can Reach](/technical/building-partner-integrations/integration-types/partner-events-prehandlers#what-the-scripts-can-reach).
+
+## Alerts Your Prehandler Sends
+
+A prehandler's code can send its own notification through `context.getGlobalServices().getNotificationService().createNotification()`. The builder sets the name, message, level, and tags, adds parameters, and sends.
+
+When the code sets nothing, the notification has:
+
+- the name `prehandler:` followed by the prehandler's id,
+- the level Error,
+- the message "No message provided",
+- a `notification.source` value of `prehandler:` followed by the prehandler's id.
+
+A notification your prehandler sends carries only the tags its code adds. Add `technical` to place it in the **Technical** category. Its name and message are whatever your code wrote, so you recognize one by a name that matches no alert on this page and a `notification.source` that names the prehandler.
+
+Such a notification fires every time the code reaches it. A prehandler that reads a file or a feed sends it again for every delivery that contains the same value.
+
+## Repeated Alerts
+
+Each subscription delivers one notification per alert name and tags per day, however many times the alert fired, and a snooze silences every alert with the same name and tags. A prehandler's tag names the prehandler, so one notification can stand for many events. See [Repeated Alerts and Snoozes](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications#repeated-alerts-and-snoozes).
+
+## What to Do
+
+- **`prehandler_action_execution_failure` or `prehandler_condition_execution_failure`:** read the prehandler's built form, find the condition or action that reads data the event did not carry, and guard it. Then send a copy of the event and confirm the business event appears with no new alert. See [How to Test](/technical/building-partner-integrations/integration-types/partner-events-prehandlers#how-to-test).
+- **`prehandler_execution_failure`:** send the `raw_event_id` and the time to Extole Support.
+- **A notification with a name of your own:** your prehandler sent it on purpose. Read the branch of its code that sends it to learn which value triggered it.
+
+## Related
+
+- [Normalize Partner Events with a Prehandler](/technical/building-partner-integrations/integration-types/partner-events-prehandlers)
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
+- [Subscribing to My Extole Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications)

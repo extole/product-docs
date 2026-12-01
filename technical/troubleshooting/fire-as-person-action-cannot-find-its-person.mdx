@@ -1,0 +1,65 @@
+---
+title: "Fire As Person Action Can't Find Its Person"
+description: "Why a fire-as-person action raises controller_action_execution_failure when its person identifier is blank, how Extole resolves that identifier, and how to stop the alert."
+---
+
+# Overview
+
+A fire-as-person action raises an event as somebody other than the person whose event ran it, usually the other side of a referral. When the action can't find or create that person, it fails and Extole sends a `controller_action_execution_failure` notification in the **Technical** category.
+
+This page explains how the action finds its person, why a blank identifier fails the same way as a missing one, and what to change in the campaign so the action runs only when it has a person.
+
+## How the Action Finds Its Person
+
+A fire-as-person action names its person in one of two ways.
+
+**A person identification** is a type and a value. The value is a template, with expressions written between `{{` and `}}`, such as `{{stepEvent.data['captured_friend']}}`.
+
+| Type | What the action does with the value |
+|---|---|
+| `EMAIL` | Finds the person with that email address. If there is none, creates one, as long as the address is valid. |
+| `PARTNER_USER_ID` | Finds the person with that partner user ID. Creates no one. |
+| `PERSON_ID` | Finds the person with that Extole person ID. Creates no one. |
+| `PARTNER_EVENT_ID` | Evaluates a second template for the key name, finds the person with that key and value, and creates one if there is none. |
+
+**A person ID expression** returns an Extole person ID. When it returns nothing, the action fails with "Person ID evaluated to nothing".
+
+## Blank Values Count as Empty
+
+When a person identification's value template evaluates to a blank string — empty, or only spaces — Extole treats the result as no value. The action records "person identifier evaluated to empty", looks up no one, and fails with "Was unable to find or create person for new event."
+
+A trigger written in JavaScript does not treat a blank string that way. A check such as `value != null` is true for `""`, so the trigger lets the event through and the action then fails on the blank. A trigger that should run the action only when the other person is known checks that the value is neither null nor blank.
+
+A blank value usually comes from earlier in the campaign: data copied from one event to the next, where the first event wrote an empty string because the value it looked up was never captured, such as a friend's email address.
+
+## What the Alert Carries
+
+The notification's message reads: "We couldn't execute the fire_as_person action for the *event name* event in campaign *campaign name*. Please check the *event name* event you're sending has the required data attributes." Its level is Error, and its tags are `technical` and `step_action:` followed by the action's id.
+
+| Data | Meaning |
+|---|---|
+| `error_message` | Why the action failed. For a blank identifier it starts "Was unable to find or create person for new event" and includes "person identifier evaluated to empty". |
+| `step_action_type` | `FIRE_AS_PERSON`. |
+| `step_action_id` | The action's id. |
+| `step_id`, `step_name`, `journey_name` | The part of the campaign the action belongs to, and its journey. |
+| `campaign_id`, `campaign_name`, `campaign_version` | The campaign, and the published version that ran. |
+| `event_id`, `step_event_id` | The event that arrived, and the event the campaign recorded from it. |
+| `person_id` | The person whose event ran the action, not the person the action was looking for. |
+
+The other actions on the same event still run. Only the fire-as-person action fails.
+
+The tag names the action, so each copy of the action in a campaign sends its own notifications, and your subscription delivers one per copy per day. See [Repeated Alerts and Snoozes](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications#repeated-alerts-and-snoozes).
+
+## What to Do
+
+1. Open the person from `person_id` under **Support** > **Person Search**, choose **Show Steps**, and read the data on the event the alert names and on the events before it. Find the first one where the identifier's field is blank. See [A Person's Steps: Follow One Person](/technical/troubleshooting/debug-an-inbound-integration#a-persons-steps-follow-one-person).
+2. Decide whether the field should have had a value. If the other person exists and was never captured, fix the capture upstream.
+3. Change the campaign so the action runs only with a person:
+   - Stop writing a blank where the field is first set, so the field is absent instead, **and**
+   - Make the action's trigger reject both null and blank values. An action handed no value at all fails the same way as one handed a blank, so the trigger is what stops the alert.
+4. Publish the campaign, and watch for new `controller_action_execution_failure` alerts with this `step_action_id`.
+
+## Related
+
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
+- [Subscribing to My Extole Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications)
