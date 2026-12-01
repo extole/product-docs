@@ -7,6 +7,12 @@ check before opening one. `scripts/pr_judge.py` reads this file with `.mintlify/
 a green `validate` and one approving review, and nothing here changes branch protection. A merge to
 `main` publishes docs.extole.com.
 
+The judge also sets a commit status, `docs judge verdict`, on the commit it judged. It is pending
+while the judge reads the commit and while the source check has not run for it. It is a failure for
+`send-back`, `consolidate`, `close` and `route-elsewhere`, an error when the judge could not run, and
+a success for `merge-floor` and `needs-human`. No branch rule requires it, so it shows the verdict
+next to the merge button and blocks nothing.
+
 ## Why version 1 is being replaced
 
 Version 1 has two labels, `minor` and `needs-human-review`. It labelled 78 of 79 content pull
