@@ -699,8 +699,6 @@ def posts_send_back_review(verdict: dict, head: str, reviewed_heads: str) -> boo
 
 def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
     number = str(pull["number"])
-    if pull.get("headRefOid"):
-        post_status(repo, pull["headRefOid"], *verdict_status(verdict))
     wanted = {verdict["verdict"]} | ({SHADOW_SAFE_LABEL[0]} if safe.would_merge else set())
     for name in [*LABELS, SHADOW_SAFE_LABEL[0], *VERSION_ONE_LABELS]:
         action = "--add-label" if name in wanted else "--remove-label"
@@ -732,6 +730,8 @@ def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
             "gh", "pr", "review", number, "--repo", repo, "--comment", "--body",
             send_back_review_body(pull, verdict),
         ], check=False)
+    if head:
+        post_status(repo, head, *verdict_status(verdict))
 
 
 def judge_one(args, rubric, standards, number):
