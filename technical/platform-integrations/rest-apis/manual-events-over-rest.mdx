@@ -14,7 +14,8 @@ campaign, for a friend, and with the advocate who referred them.
 ## The Request the Form Sends
 
 The form sends `event_name`, an optional `event_time`, and a `data` object. Send the same body to
-`POST /v6/events` with a Server to Extole access token:
+`POST /v6/events` with a client access token that has the `USER_SUPPORT` scope. See
+[Authentication](/api-reference/getting-started/authentication-overview) for how to create one:
 
 ```json
 {
@@ -34,9 +35,10 @@ The form sends `event_name`, an optional `event_time`, and a `data` object. Send
 | `data` key | Form field | What it does |
 | --- | --- | --- |
 | `target` | **Campaign** | `campaign_id:<campaign id>` limits the event to that campaign. Only that campaign can take the event. |
-| `journey.campaign_id` | **Campaign** | The same campaign ID. The event enters that campaign's journey. |
+| `journey.campaign_id` | **Campaign** | The same campaign ID. When that campaign is a candidate for the event, it points the event at that campaign's journey. |
 | `email` | **User: Email** | The person the event belongs to. For a referred event, such as an account opening, this is the friend. |
-| `first_name`, `last_name`, `partner_user_id` | **User** fields | The same person's name and your own identifier for them. |
+| `first_name`, `last_name` | **User: First Name**, **User: Last Name** | The same person's name. |
+| `partner_user_id` | **User: Partner User ID** | Your own identifier for the same person. If your account's identity key is not email, the form sends this field under the identity key's name instead. |
 | `advocate.email` | **Advocate: Email** | The advocate who referred the friend. |
 | `advocate.first_name`, `advocate.last_name` | **Advocate** fields | The advocate's name. |
 | `channel` | Set by the form | `MANUAL`, which marks the event as created by hand. |
@@ -59,8 +61,9 @@ selected campaign has.
 
 ## Record the Referral
 
-An event that names the friend in `email` and the advocate in `advocate.email` records the
-referral between them. Copy any value that the campaign's rules read, such as an account type, as
+When the event names the advocate in `advocate.email`, Extole looks up that advocate, creates the
+person if none exists, and records a referral from the friend in `email` to that advocate. If the
+friend's referral already credits a different advocate, that referral stays beside the new one. Copy any value that the campaign's rules read, such as an account type, as
 a key in `data`.
 
 To check the result, read the friend's events with `GET /v5/persons/{person_id}/steps` and the
