@@ -19,7 +19,7 @@ Set up your domain so that links generated and shared are branded with your iden
 There are two places where branded links are important:
 
 * Promotion Links: These are the links you create to promote your program through outbound promotions via email, social media, and other marketing channels (e.g., `refer.mycompany.com/newsletter`).
-* Share Links: These are the links your advocates share with their friends (e.g., `refer.mycompany.com/s/lbarnett`).
+* Share Links: These are the links your advocates share with their friends (e.g., `refer.mycompany.com/s/janedoe`).
 
 The most common option is to use subdomains of your main brand domain. For example, If your company website is at `mycompany.com` then the most common branded domains are:
 
@@ -31,6 +31,8 @@ The most common option is to use subdomains of your main brand domain. For examp
 
 
 Your branded domain must be a domain that points to the Extole servers directly, such as `share.mycompany.com`. It cannot be a path like `www.mycompany.com/share`.
+
+Use a subdomain, such as `refer.mycompany.com`, not your main domain, `mycompany.com`. Your main domain already has records for your website and email, and DNS doesn't allow a CNAME record next to them.
 </Warning>
 
 [//]: ___
@@ -39,13 +41,15 @@ Your branded domain must be a domain that points to the Extole servers directly,
 
 [//]: # "How do I create CNAMEs for my domains?"
 
-Setting up a branded domain will require your IT organization to create CNAMEs for your domains and generate certificates.
+To set up a branded domain, your IT organization creates a CNAME record for each domain. Extole creates the certificates, as described below.
 
 To set up your CNAME, complete the following steps:
 
 1. Get your current Extole Program Domain. You can find this in the [My Extole Tech Center](https://my.extole.com/tech-center). It will be listed in the Program Domains section. Typically your unbranded domain will look like "mycompany.extole.io". If you cannot locate your domain, contact your CSM.
 2. Log into your domain registrar's control panel and create a CNAME record from your Branded Program URL to the Extole Program Domain. The UI and terminology may vary depending on your registrar. You will point `refer.mycompany.com` to `mycompany.extole.io`.
-3. Once you have created your branded domains, go back into Tech Center and create a New Domain. 
+3. Once you have created your branded domains, go back into Tech Center and create a New Domain.
+
+A new DNS record can take up to a day to start working everywhere. Until then, your program keeps using your Extole Program Domain.
 
 **Example DNS update**:
 
@@ -140,7 +144,7 @@ Extole validates the DKIM records saved on the email domain, so add the records 
 3. If you have Client Admin access, click **Edit email domain**. Remove any existing DKIM pairs, then click **+ New DKIM pair** for each of the three pairs and enter the value in **Extole DKIM CNAME** and the host in **Client DKIM CNAME**. Click **Save**. If you don't have Client Admin access, ask your CSM or Extole Support to save the pairs on the domain.
 4. Give the same three pairs to your DNS administrator to publish.
 
-Once the records are saved and resolve, Extole validates and approves them, and the domain's **DKIM Status** changes to Pass. The domain's **CNAME records** table lists the saved pairs, so you can copy them again from there. The **Generate DKIM records** control appears while a domain has no DKIM records yet, or while one of them is failing.
+Once the records are saved and resolve, Extole validates and approves them, and the domain's **DKIM Status** changes to Pass. New records can take up to a day to start working. Until the domain passes, program emails keep sending from `email.referral-mail.com`. The domain's **CNAME records** table lists the saved pairs, so you can copy them again from there. The **Generate DKIM records** control appears while a domain has no DKIM records yet, or while one of them is failing.
 
 **Example DNS update**:
 
@@ -183,7 +187,7 @@ The **Email Domains** table carries one column per DNS check — **SPF Status**,
 | **Overridden** | **Force Send From Email Domain** is on for this domain, so the checks are bypassed. See below. |
 | **Checking** | Extole is still reading your DNS. |
 
-Validation requires a passing DMARC record and either a resolving A record or a resolving MX record. **SPF Status** is reported alongside them and does not by itself change the overall status, but a failing SPF record still costs you deliverability — add `spf.extole.io` to your existing SPF record rather than publishing a second one.
+Validation requires a passing DMARC record and either a resolving A record or a resolving MX record. **SPF Status** is reported alongside them and does not by itself change the overall status, but a failing SPF record still costs you deliverability — add `spf.extole.io` to your existing SPF record rather than publishing a second one. A domain can have only one SPF record. If it has two, mail servers fail the SPF check.
 
 <Info>
 **Adding a domain to the list**
