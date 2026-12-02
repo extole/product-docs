@@ -775,7 +775,30 @@ def checks_line(pull, floor: FloorResult) -> str:
     return f"**Checks:** {validate_status(floor)}{preview}"
 
 
+def render_waiting(pull, floor: FloorResult) -> str:
+    head = (pull.get("headRefOid") or "")[:12]
+    notes = before_review(floor)
+    lines = [
+        "<!-- pr-judge -->",
+        "### Docs PR judge (v2): waiting for the source check",
+        "",
+        f"The source check has not posted for `{head}` yet, so the judge has not decided. The source check runs "
+        "within about 15 minutes, and then the judge runs again and decides. The `docs judge verdict` status stays "
+        "pending until then.",
+        "",
+        "**A person needs to:** Nothing yet.",
+        "",
+        checks_line(pull, floor),
+        "",
+    ]
+    if notes:
+        lines += ["**Before you review**", ""] + [f"- {note}" for note in notes] + [""]
+    return "\n".join(lines + ["🤖 _Posted by an AI agent._"])
+
+
 def render(pull, verdict, floor: FloorResult, safe: pr_safe.SafeClass):
+    if verdict.get("source_check_pending") and not verdict.get("failed_closed"):
+        return render_waiting(pull, floor)
     label = verdict["verdict"]
     claims = verdict.get("claims") or []
     lines = [
@@ -941,9 +964,15 @@ def posts_send_back_review(verdict: dict, head: str, reviewed_heads: str) -> boo
     return send_back_review_marker(head) not in reviewed_heads
 
 
+def wanted_labels(verdict: dict, safe: pr_safe.SafeClass) -> set[str]:
+    if verdict.get("source_check_pending") and not verdict.get("failed_closed"):
+        return set()
+    return {verdict["verdict"]} | ({SHADOW_SAFE_LABEL[0]} if safe.would_merge else set())
+
+
 def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
     number = str(pull["number"])
-    wanted = {verdict["verdict"]} | ({SHADOW_SAFE_LABEL[0]} if safe.would_merge else set())
+    wanted = wanted_labels(verdict, safe)
     for name in [*LABELS, SHADOW_SAFE_LABEL[0], *VERSION_ONE_LABELS]:
         action = "--add-label" if name in wanted else "--remove-label"
         run(["gh", "pr", "edit", number, "--repo", repo, action, name], check=False)

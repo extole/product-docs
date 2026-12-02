@@ -13,6 +13,11 @@ while the judge reads the commit and while the source check has not run for it. 
 a success for `merge-floor` and `needs-human`. No branch rule requires it, so it shows the verdict
 next to the merge button and blocks nothing.
 
+The judge does not decide before its inputs exist. While the source check has not run for the head
+of a pull request it checks, the comment says the judge is waiting, the judge sets no verdict label,
+and the status stays pending. The source check runs the judge again when it posts. The judge also
+runs again when the title or the body is edited, because F6, F11 and F17 read them.
+
 ## Why version 1 is being replaced
 
 Version 1 has two labels, `minor` and `needs-human-review`. It labelled 78 of 79 content pull

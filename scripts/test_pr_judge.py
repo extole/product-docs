@@ -170,5 +170,31 @@ class ReservedQuestionOnSendBackTests(unittest.TestCase):
         self.assertIn("**A person needs to:** Nothing yet.", rendered(verdict))
 
 
+class WaitingForInputsTests(unittest.TestCase):
+    PREVIEW_500 = FloorResult(preview_unreachable=True, tool_failures=["F12 preview extole-eng-35837.mintlify.site: HTTP Error 500"])
+    SAFE = pr_safe.SafeClass(would_merge=False, reasons=["too long"])
+
+    def test_a_preview_failure_before_the_source_check_posts_waits_instead_of_deciding(self):
+        verdict = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, self.PREVIEW_500)
+        verdict["source_check_pending"] = True
+        body = pr_judge.render({"number": 309, "headRefOid": "839e66f192ea343eebfd15937250a12bfdb1cae6"}, verdict, self.PREVIEW_500, self.SAFE)
+        self.assertIn("### Docs PR judge (v2): waiting for the source check", body)
+        self.assertIn("The source check has not posted for `839e66f192ea` yet, so the judge has not decided.", body)
+        self.assertNotIn("needs-human", body)
+        self.assertEqual(pr_judge.wanted_labels(verdict, self.SAFE), set())
+        self.assertEqual(verdict_status(verdict)[0], "pending")
+
+    def test_once_the_source_check_has_posted_the_judge_decides(self):
+        verdict = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, self.PREVIEW_500)
+        verdict["source_check_pending"] = False
+        body = pr_judge.render({"number": 309}, verdict, self.PREVIEW_500, self.SAFE)
+        self.assertIn("### Docs PR judge (v2): `needs-human`", body)
+        self.assertEqual(pr_judge.wanted_labels(verdict, self.SAFE), {"needs-human"})
+
+    def test_a_body_edit_runs_the_judge_again(self):
+        workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text()
+        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited]", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
