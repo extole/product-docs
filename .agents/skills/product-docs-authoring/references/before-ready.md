@@ -101,9 +101,9 @@ probe did not run.
 
 ## Proving a conversation fix before you mark it ready
 
-The judge skips a draft, and it sends a ready PR back at most twice before it stops and waits for
-a person. So run its checks yourself while the PR is a draft, and mark the PR ready only when the
-body states their results.
+The judge skips a draft. Once the PR is ready, an agent author acts on a send-back at most twice,
+and then the PR waits for a person. So run the judge's checks yourself while the PR is a draft,
+and mark the PR ready only when the body states their results.
 
 Tech's [`testing-a-conversation-fix`](../../../../../../.agents/skills/testing-a-conversation-fix/SKILL.md)
 skill owns the rounds: how many, what a round may change, and what to do when they run out. One
