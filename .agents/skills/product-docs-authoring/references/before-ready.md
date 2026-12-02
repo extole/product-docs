@@ -91,8 +91,6 @@ python3 scripts/replay_probe.py --branch <preview name> \
 - An HTTP `404` means the preview is not built yet. If the search does not return a section
   you added, the index can still be catching up: wait a few minutes and run the probe again
   before you change the page.
-- The probe matches each string as a pattern, and the judge matches it as fixed text. Check a
-  string that carries `.`, `(` or `$` by eye.
 
 On the `Replay:` line, write the F12 page counts and the F13 ranks on each host, or why the
 probe did not run.
