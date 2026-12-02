@@ -845,22 +845,40 @@ def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
         post_status(repo, head, *verdict_status(verdict))
 
 
+def floor_of(args, pull) -> FloorResult:
+    return compute_floor(
+        pull,
+        repo=args.repo,
+        root=Path(args.root),
+        base_sha=pull.get("baseRefOid") or "origin/main",
+        head_sha=pull.get("headRefOid") or "HEAD",
+        diff_truncated=False,
+        skip_preview=args.skip_preview,
+    )
+
+
+def floor_only_report(pull, floor: FloorResult) -> str:
+    forced = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, floor)
+    lines = [f"#{pull['number']} {pull.get('title')}", render_floor_context(floor), ""]
+    if forced["verdict"] == "merge-floor":
+        lines.append("No floor check blocks `merge-floor`. The model's reading of the claims and the rubric did not run.")
+        return "\n".join(lines)
+    lines.append(f"The floor forces `{forced['verdict']}`, whatever the model reads:")
+    findings = [*forced.get("reasons", []), *forced.get("send_back", [])]
+    question = forced.get("human_question") if forced["verdict"] == "needs-human" else None
+    if question and not any(finding.endswith(question) for finding in findings):
+        findings.insert(0, question)
+    lines.extend(f"- {finding}" for finding in findings)
+    return "\n".join(lines)
+
+
 def judge_one(args, rubric, standards, number):
     pull = pull_request(args.repo, number)
     if not args.dry_run and pull.get("headRefOid"):
         post_status(args.repo, pull["headRefOid"], "pending", "The judge is reading this commit.")
     root = Path(args.root)
-    base_sha = pull.get("baseRefOid") or "origin/main"
     head_sha = pull.get("headRefOid") or "HEAD"
-    floor = compute_floor(
-        pull,
-        repo=args.repo,
-        root=root,
-        base_sha=base_sha,
-        head_sha=head_sha,
-        diff_truncated=False,
-        skip_preview=args.skip_preview,
-    )
+    floor = floor_of(args, pull)
     _, truncated = render_context(pull, floor)
     if truncated:
         floor.diff_truncated = True
@@ -878,9 +896,9 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="classify and print; label nothing")
     parser.add_argument("--skip-preview", action="store_true", help="skip F12/F13 preview probes")
     parser.add_argument("--workers", type=int, default=1, help="parallel workers for all-open backfill")
+    parser.add_argument("--floor-only", action="store_true",
+                        help="print the floor checks and the verdict they force; call no model, label and post nothing")
     args = parser.parse_args()
-
-    rubric, standards = read_standards(args.root)
 
     if args.pr == "all-open":
         numbers = [p["number"] for p in gh_json([
@@ -889,6 +907,14 @@ def main():
         numbers.sort()
     else:
         numbers = [int(args.pr)]
+
+    if args.floor_only:
+        for number in numbers:
+            pull = pull_request(args.repo, number)
+            print(floor_only_report(pull, floor_of(args, pull)))
+        return
+
+    rubric, standards = read_standards(args.root)
 
     if not args.dry_run:
         ensure_labels(args.repo)

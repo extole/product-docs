@@ -1,11 +1,13 @@
 # Before you mark a docs pull request ready
 
-The author's check, the pull request body lines, and the replay on the preview. The
-[authoring workflow](../SKILL.md#authoring-workflow) sends you here at steps 7 and 8.
+The author's check, the pull request body lines, the replay on the preview, and the rounds that
+prove a conversation fix. The [authoring workflow](../SKILL.md#authoring-workflow) sends you here
+at steps 7 and 8.
 
 - [The author's check](#the-authors-check)
 - [The pull request body](#the-pull-request-body)
 - [Replaying the question on the preview](#replaying-the-question-on-the-preview)
+- [Proving a conversation fix before you mark it ready](#proving-a-conversation-fix-before-you-mark-it-ready)
 
 ## The author's check
 
@@ -41,7 +43,9 @@ Do steps 1 to 6 before you open the PR as a draft. Do steps 7 and 8 after its pr
    `validate` and `check_navigation.py` again.
 8. Run the replay in [Replaying the question on the preview](#replaying-the-question-on-the-preview)
    below, and write the result on the `Replay:` line. Then mark the PR ready with
-   `gh pr ready`.
+   `gh pr ready`. A PR whose body carries a `## Hypothesis` block is a conversation fix: do
+   [Proving a conversation fix before you mark it ready](#proving-a-conversation-fix-before-you-mark-it-ready)
+   first.
 
 ## The pull request body
 
@@ -94,3 +98,33 @@ python3 scripts/replay_probe.py --branch <preview name> \
 
 On the `Replay:` line, write the F12 page counts and the F13 ranks on each host, or why the
 probe did not run.
+
+## Proving a conversation fix before you mark it ready
+
+The judge skips a draft, and it sends a ready PR back at most twice before it stops and waits for
+a person. So run its checks yourself while the PR is a draft, and mark the PR ready only when the
+body states their results.
+
+Tech's [`testing-a-conversation-fix`](../../../../../../.agents/skills/testing-a-conversation-fix/SKILL.md)
+skill owns the rounds: how many, what a round may change, and what to do when they run out. One
+round in this repository is steps 7 and 8 of the author's check, and then these two, on the
+draft's head commit. If a step makes you change a file, push and start the round again. The A/B
+costs the most, so it runs last.
+
+1. Run the judge's floor from a checkout that holds the head commit. It calls no model, and it
+   labels and posts nothing:
+
+   ```bash
+   python3 scripts/pr_judge.py --pr <number> --floor-only
+   ```
+
+   Clear every finding it prints, except F17 while no A/B result is posted. With
+   `ANTHROPIC_API_KEY` set and the `anthropic` package installed, `--dry-run` in place of
+   `--floor-only` also prints the model's verdict on the claims and the rubric.
+2. Run the blind A/B on the draft without `--post`, as the tech skill says. It builds its own
+   previews, so it needs `MINTLIFY_API_KEY` and `MINTLIFY_PROJECT_ID`.
+
+When a round ends with the floor clear and the A/B at `improved`, post that run's result with
+`bin/e-reason-ab report <output directory> --post` from tech. Write the number of rounds and each
+round's outcome in the body's **Proof** section. Then mark the PR ready, and push nothing after
+it.
