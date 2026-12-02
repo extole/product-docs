@@ -92,6 +92,7 @@ of the model's context.
 | F14 | The change touches a mechanism path (R4) | `needs-human` (R4). The other checks still run and report | Version 1 trigger 7 |
 | F15 | The judge's input was truncated, a tool failed, the preview did not answer, or the pull request comes from a fork | `needs-human` (the judge is unsure). This fails closed. A fork pull request gets the label and no comment | Version 1 trigger 8. 37 of 38 open content previews answer today ([`evidence/preview_census.txt`](evidence/preview_census.txt)) |
 | F16 | Every file the pull request changes is already the same on `main` | `close` | Checked |
+| F17 | Reason A/B: the newest comment that carries `<!-- garry-reason-ab -->`. The floor gives its outcome, the criteria each arm met, the agreed pairs, who posted it, and whether it was posted after the head commit. Today the pull request's author runs and posts it, so weigh it as a test the author ran, and give a result posted before the head commit no weight. `improved` is evidence that the change answers the rated question better, but it replaces no floor check and no source read of a claim. `no-gain`, `partial-gain` and `not-reproduced` are a reason to read what the change actually moves, not a verdict, and `reason-mismatch` means the criteria test the transcript's defect, not the rater's stated reason | Informs only. It forces, raises and lowers no verdict: the A/B outcome is report-only until a person has reviewed 10 `merge-floor` verdicts | New |
 
 ## Claim verification
 

@@ -28,6 +28,7 @@ if str(_SCRIPT_DIR) not in sys.path:
 from closing_references import armed_references
 import earlier_asks
 import pr_safe
+import reason_ab
 import source_check
 import suggested_wording
 from pr_floor import (
@@ -170,11 +171,18 @@ def pull_request(repo, number):
     pull["files"] = files or []
     comments = gh_json(["api", "--paginate", f"repos/{repo}/issues/{number}/comments?per_page=100"])
     pull["source_check"] = source_check.from_comments(comments or [], pull.get("headRefOid") or "")
+    pull["reason_ab"] = reason_ab.from_comments(
+        comments or [], (pull.get("author") or {}).get("login", ""), head_commit_time(repo, pull["headRefOid"]),
+    )
     review_comments = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/comments?per_page=100"])
     pull["codex_findings"] = codex_findings(review_comments or [])
     reviews = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/reviews?per_page=100"])
     pull["earlier_asks"] = earlier_asks.from_reviews(reviews or [], pull.get("headRefOid") or "")
     return pull
+
+
+def head_commit_time(repo: str, head_sha: str) -> str:
+    return run(["gh", "api", f"repos/{repo}/commits/{head_sha}", "--jq", ".commit.committer.date"]).stdout.strip()
 
 
 CODEX_LOGIN = "chatgpt-codex-connector[bot]"
@@ -444,6 +452,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     context += "\n\n" + suggested_wording.render_context(check)
     earlier = pull.get("earlier_asks")
     context += "\n\n" + earlier_asks.render_context(earlier)
+    context += "\n\n" + reason_ab.render_context(pull.get("reason_ab"))
 
     try:
         import anthropic
@@ -670,6 +679,9 @@ def render(pull, verdict, floor: FloorResult, safe: pr_safe.SafeClass):
         checks_line(pull, floor),
         "",
     ]
+    reason_ab_line = reason_ab.comment_line(pull.get("reason_ab"))
+    if reason_ab_line:
+        lines += [reason_ab_line, ""]
     notes = before_review(floor)
     if verdict.get("wording_pending"):
         notes.append(
