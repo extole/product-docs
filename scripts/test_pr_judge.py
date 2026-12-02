@@ -154,18 +154,25 @@ class AuthorStoppedTests(unittest.TestCase):
         self.assertTrue(pr_judge.posts_send_back_review(verdict, "a" * 40, ""))
         self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body({"number": 309, "headRefOid": "a" * 40}, verdict))
 
-    def test_garry_stops_only_on_his_pause_and_a_person_never_stops_by_round_count(self):
-        self.assertFalse(pr_judge.stops_by_round_count("app/extole-garry"))
-        self.assertFalse(pr_judge.stops_by_round_count("josmolets"))
+    def test_ada_pauses_with_her_own_marker_from_either_of_her_accounts(self):
+        ada_paused = {"user": {"login": "extole-ada"}, "created_at": "2026-12-02T10:00:00Z",
+                      "body": "I'm stopping here.\n\n<!-- ada-automated-review-paused -->"}
+        self.assertTrue(pr_judge.author_paused([ada_paused], "app/extole-ada-lovelace", ""))
+        self.assertFalse(pr_judge.author_paused([ada_paused], GARRY_LOGIN, ""))
+        self.assertFalse(pr_judge.author_paused([PAUSED], "app/extole-ada-lovelace", ""))
+
+    def test_only_an_agent_author_stops_by_round_count(self):
+        self.assertTrue(pr_judge.stops_by_round_count("app/extole-garry"))
         self.assertTrue(pr_judge.stops_by_round_count("app/extole-ada-lovelace"))
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=3, author_stops_by_round_count=False))
+        self.assertFalse(pr_judge.stops_by_round_count("josmolets"))
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=9, author_stops_by_round_count=False))
         self.assertEqual(verdict["verdict"], "send-back")
 
-    def test_two_send_back_rounds_without_a_person_stop_the_author(self):
-        self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=1))["verdict"], "send-back")
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=2))
+    def test_rounds_short_of_the_agents_total_cap_do_not_stop_the_author(self):
+        self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=3))["verdict"], "send-back")
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=4))
         self.assertEqual(verdict["verdict"], "needs-human")
-        self.assertIn("it has had 2 send-back rounds since a person last commented", verdict["human_question"])
+        self.assertIn("it has had 4 send-back rounds since a person last commented", verdict["human_question"])
 
 
 class ReservedQuestionOnSendBackTests(unittest.TestCase):

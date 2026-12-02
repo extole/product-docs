@@ -188,10 +188,10 @@ class DecisionTests(unittest.TestCase):
                 self.assertIn(f"Run the reason A/B on the head commit `{HEAD_SHA[:12]}` and post the result", verdict["send_back"][0])
 
     def test_after_the_agents_send_back_rounds_a_missing_result_waits_for_a_person(self):
-        self.assertEqual(steps(decide(), send_back_rounds=1)["verdict"], "send-back")
-        verdict = steps(decide(), send_back_rounds=2)
+        self.assertEqual(steps(decide(), send_back_rounds=3)["verdict"], "send-back")
+        verdict = steps(decide(), send_back_rounds=4)
         self.assertEqual(verdict["verdict"], "needs-human")
-        self.assertIn("has had 2 send-back rounds since a person last commented", verdict["human_question"])
+        self.assertIn("has had 4 send-back rounds since a person last commented", verdict["human_question"])
         self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
 
 
