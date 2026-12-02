@@ -15141,6 +15141,11 @@
           "$ref" : "#/components/schemas/BuiltTaskResponseBase"
         }, {
           "properties" : {
+            "null_value_action" : {
+              "description" : "What happens to a row whose script returns null: KEEP_ROW or DROP_ROW.",
+              "enum" : [ "DROP_ROW", "KEEP_ROW" ],
+              "type" : "string"
+            },
             "script" : {
               "$ref" : "#/components/schemas/ScriptInBuiltTransformColumnValuesTaskResponse"
             },
@@ -15155,7 +15160,7 @@
           },
           "type" : "object"
         } ],
-        "required" : [ "component_ids", "enabled", "id", "job_id", "order", "script", "target_column", "task_type" ],
+        "required" : [ "component_ids", "enabled", "id", "job_id", "null_value_action", "order", "script", "target_column", "task_type" ],
         "title" : "TRANSFORM_COLUMN_VALUES",
         "type" : "object"
       },
@@ -38137,6 +38142,72 @@
         "required" : [ "cause_event_id", "cause_user_id", "channels", "client_id", "client_version", "data", "event_id", "event_time", "level", "message", "name", "snooze_id", "subscription_dedupe_duration_ms", "subscription_id", "tags", "user_id" ],
         "type" : "object"
       },
+      "NullValueActionInTransformColumnValuesTaskRequest" : {
+        "description" : "What happens to a row whose script returns null. KEEP_ROW keeps the row, and its target column keeps its value, or is empty when the task adds the column. DROP_ROW drops the row. Defaults to KEEP_ROW when omitted on create. Omit on update to keep the existing value. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "JobBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "description" : "Static null value action",
+          "enum" : [ "DROP_ROW", "KEEP_ROW" ],
+          "title" : "Static Value",
+          "type" : "string"
+        }, {
+          "description" : "Handlebars expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{nullValueAction}}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('nullValueAction');}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
+      },
+      "NullValueActionInTransformColumnValuesTaskResponse" : {
+        "description" : "What happens to a row whose script returns null: KEEP_ROW or DROP_ROW. A literal value or a buildtime expression resolved from component references when the task is saved. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "JobBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "description" : "Literal null value action",
+          "enum" : [ "DROP_ROW", "KEEP_ROW" ],
+          "title" : "Static Value",
+          "type" : "string"
+        }, {
+          "description" : "Handlebars expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{nullValueAction}}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('nullValueAction');}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
+      },
       "OAuthClientKeyCreateRequest" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/StringBasedClientKeyCreateRequestBase"
@@ -47056,28 +47127,15 @@
         } ]
       },
       "ScriptInBuiltTransformColumnValuesTaskResponse" : {
-        "description" : "JavaScript expression evaluated once per file row with `context` (RowScriptContext) in scope. It returns the new value of the target column. When it returns null, the task drops the row. Runtime expressions use [RowScriptContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts).",
+        "description" : "JavaScript expression evaluated once per file row with `context` (RowScriptContext) in scope. It returns the new value of the target column, or null when the row has no new value, and null_value_action decides what happens to that row. Runtime expressions use [RowScriptContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts).",
         "externalDocs" : {
           "description" : "RowScriptContext",
           "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts"
         },
         "oneOf" : [ {
-          "allOf" : [ {
-            "type" : "string"
-          }, {
-            "not" : {
-              "anyOf" : [ {
-                "pattern" : "^handlebars@runtime:.*",
-                "type" : "string"
-              }, {
-                "pattern" : "^javascript@runtime:.*",
-                "type" : "string"
-              } ]
-            },
-            "type" : "string"
-          } ],
           "description" : "Literal script",
-          "title" : "Static Value"
+          "title" : "Static Value",
+          "type" : "object"
         }, {
           "description" : "Handlebars expression with [RowScriptContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts).",
           "example" : "handlebars@runtime:{{script}}",
@@ -47197,30 +47255,11 @@
         } ]
       },
       "ScriptInTransformColumnValuesTaskRequest" : {
-        "description" : "Expression evaluated when the task is built, resolving to a JavaScript expression evaluated once per file row with `context` (RowScriptContext) in scope. The row expression returns the new value of the target column: text, a number, true or false. When it returns null, the task drops the row. Use `context.getRow()` to read column values, an object keyed by column header. `context.getClientContext()` returns the client id, short name and time zone. `context.getCommonServices()` returns helper services such as `getStringService()`. For example `({ placed: 'order_placed' })[context.getRow().status] || null`. Required on create. Omit on update to keep the existing script. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts). Runtime expressions use [RowScriptContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts).",
+        "description" : "Expression evaluated when the task is built, resolving to a JavaScript expression evaluated once per file row with `context` (RowScriptContext) in scope. The row expression returns the new value of the target column: text, a number, true or false. Null means the row has no new value, and null_value_action decides what happens to it. Use `context.getRow()` to read column values, an object keyed by column header. `context.getClientContext()` returns the client id, short name and time zone. `context.getCommonServices()` returns helper services such as `getStringService()`. For example `({ placed: 'order_placed' })[context.getRow().status] || null`. Required on create. Omit on update to keep the existing script. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts). Runtime expressions use [RowScriptContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts).",
         "oneOf" : [ {
-          "allOf" : [ {
-            "type" : "string"
-          }, {
-            "not" : {
-              "anyOf" : [ {
-                "pattern" : "^handlebars@buildtime:.*",
-                "type" : "string"
-              }, {
-                "pattern" : "^javascript@buildtime:.*",
-                "type" : "string"
-              }, {
-                "pattern" : "^handlebars@runtime:.*",
-                "type" : "string"
-              }, {
-                "pattern" : "^javascript@runtime:.*",
-                "type" : "string"
-              } ]
-            },
-            "type" : "string"
-          } ],
           "description" : "Static script",
-          "title" : "Static Value"
+          "title" : "Static Value",
+          "type" : "object"
         }, {
           "description" : "Handlebars expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
           "example" : "handlebars@buildtime:{{script}}",
@@ -47264,30 +47303,11 @@
         } ]
       },
       "ScriptInTransformColumnValuesTaskResponse" : {
-        "description" : "Expression evaluated when the task is built, resolving to a JavaScript expression evaluated once per file row with `context` (RowScriptContext) in scope. The row expression returns the new value of the target column. When it returns null, the task drops the row. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts). Runtime expressions use [RowScriptContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts).",
+        "description" : "Expression evaluated when the task is built, resolving to a JavaScript expression evaluated once per file row with `context` (RowScriptContext) in scope. The row expression returns the new value of the target column, or null when the row has no new value, and null_value_action decides what happens to that row. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts). Runtime expressions use [RowScriptContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/RowScriptContext.d.ts).",
         "oneOf" : [ {
-          "allOf" : [ {
-            "type" : "string"
-          }, {
-            "not" : {
-              "anyOf" : [ {
-                "pattern" : "^handlebars@buildtime:.*",
-                "type" : "string"
-              }, {
-                "pattern" : "^javascript@buildtime:.*",
-                "type" : "string"
-              }, {
-                "pattern" : "^handlebars@runtime:.*",
-                "type" : "string"
-              }, {
-                "pattern" : "^javascript@runtime:.*",
-                "type" : "string"
-              } ]
-            },
-            "type" : "string"
-          } ],
           "description" : "Literal script",
-          "title" : "Static Value"
+          "title" : "Static Value",
+          "type" : "object"
         }, {
           "description" : "Handlebars expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
           "example" : "handlebars@buildtime:{{script}}",
@@ -50592,6 +50612,9 @@
           "$ref" : "#/components/schemas/TaskRequestBase"
         }, {
           "properties" : {
+            "null_value_action" : {
+              "$ref" : "#/components/schemas/NullValueActionInTransformColumnValuesTaskRequest"
+            },
             "script" : {
               "$ref" : "#/components/schemas/ScriptInTransformColumnValuesTaskRequest"
             },
@@ -50614,6 +50637,9 @@
           "$ref" : "#/components/schemas/TaskResponseBase"
         }, {
           "properties" : {
+            "null_value_action" : {
+              "$ref" : "#/components/schemas/NullValueActionInTransformColumnValuesTaskResponse"
+            },
             "script" : {
               "$ref" : "#/components/schemas/ScriptInTransformColumnValuesTaskResponse"
             },
@@ -50627,8 +50653,8 @@
           },
           "type" : "object"
         } ],
-        "description" : "Stored transform column values task definition. Fields `order`, `target_column`, `script`, and `enabled` are unevaluated and appear in buildtime-evaluatable form.",
-        "required" : [ "component_ids", "component_references", "enabled", "id", "order", "parent_job_id", "script", "target_column", "task_type" ],
+        "description" : "Stored transform column values task definition. Fields `order`, `target_column`, `script`, `null_value_action`, and `enabled` are unevaluated and appear in buildtime-evaluatable form.",
+        "required" : [ "component_ids", "component_references", "enabled", "id", "null_value_action", "order", "parent_job_id", "script", "target_column", "task_type" ],
         "title" : "TRANSFORM_COLUMN_VALUES",
         "type" : "object"
       },
