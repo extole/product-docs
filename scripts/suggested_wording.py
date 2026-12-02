@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import source_check
@@ -104,8 +105,8 @@ def settle(
     send_back: list[str],
     pull: dict,
     check: source_check.SourceCheck | None,
-    carried: list[str] = (),
-    known_sentences: list[str] = (),
+    carried: Sequence[str] = (),
+    known_sentences: Sequence[str] = (),
 ) -> Settled:
     in_diff = "\n".join([diff_text(pull), *(normalized(sentence) for sentence in known_sentences)])
     new_items = [item for item in send_back if item not in carried]
