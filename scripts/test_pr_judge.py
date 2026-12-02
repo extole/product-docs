@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from pr_judge import unparsed_reply
+from pr_judge import verdict_status, unparsed_reply
 
 
 def response(stop_reason, output_tokens):
@@ -43,6 +43,32 @@ class UnparsedReplyTest(unittest.TestCase):
         verdict = unparsed_reply(response("refusal", 0), "")
 
         self.assertEqual(verdict["reasons"][1], "(empty response)")
+
+
+class VerdictStatusTests(unittest.TestCase):
+    def test_send_back_is_a_failure(self):
+        self.assertEqual(verdict_status({"verdict": "send-back"})[0], "failure")
+
+    def test_every_holding_verdict_is_a_failure(self):
+        for label in ("consolidate", "close", "route-elsewhere"):
+            self.assertEqual(verdict_status({"verdict": label})[0], "failure", label)
+
+    def test_merge_floor_and_needs_human_are_success(self):
+        self.assertEqual(verdict_status({"verdict": "merge-floor"})[0], "success")
+        self.assertEqual(verdict_status({"verdict": "needs-human"})[0], "success")
+
+    def test_waiting_for_the_source_check_stays_pending_whatever_the_verdict(self):
+        state, description = verdict_status({"verdict": "send-back", "source_check_pending": True})
+        self.assertEqual(state, "pending")
+        self.assertIn("source check", description)
+
+    def test_a_judge_that_could_not_run_is_an_error(self):
+        self.assertEqual(verdict_status({"verdict": "needs-human", "failed_closed": True})[0], "error")
+
+    def test_every_description_fits_a_commit_status(self):
+        for verdict in ({"verdict": label} for label in
+                        ("merge-floor", "send-back", "needs-human", "consolidate", "close", "route-elsewhere")):
+            self.assertLessEqual(len(verdict_status(verdict)[1]), 140)
 
 
 if __name__ == "__main__":
