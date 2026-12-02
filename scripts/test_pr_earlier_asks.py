@@ -199,9 +199,6 @@ MODEL_REPLY = {"verdict": "merge-floor", "one_line": "Both earlier asks are now 
 
 
 class ClassifyTests(unittest.TestCase):
-    """The shape of #309 on `cd6467439bf3` and #470 on `e57c5425d47e`: the author made every ask, the model's
-    `earlier_asks` named no entry the judge could match, and every ask came back as "Still open"."""
-
     def classify(self, reviews, pull, *replies):
         client = mock.Mock()
         client.messages.create.side_effect = [reply(payload) for payload in replies]

@@ -99,9 +99,17 @@ def results_by_wording(check: source_check.SourceCheck | None) -> dict[str, dict
     return {normalized(result["wording"]): result for result in check.suggestions}
 
 
-def settle(model_suggestions: list[dict], send_back: list[str], pull: dict, check: source_check.SourceCheck | None) -> Settled:
-    in_diff = diff_text(pull)
-    suggestions = collect(model_suggestions, send_back, in_diff)
+def settle(
+    model_suggestions: list[dict],
+    send_back: list[str],
+    pull: dict,
+    check: source_check.SourceCheck | None,
+    carried: list[str] = (),
+    known_sentences: list[str] = (),
+) -> Settled:
+    in_diff = "\n".join([diff_text(pull), *(normalized(sentence) for sentence in known_sentences)])
+    new_items = [item for item in send_back if item not in carried]
+    suggestions = collect(model_suggestions, new_items, in_diff)
     results = results_by_wording(check)
     if results is None and check is not None and not check.failed and suggestions:
         return Settled(send_back=send_back, verified=[], pending=suggestions, withheld=0)
@@ -114,6 +122,8 @@ def settle(model_suggestions: list[dict], send_back: list[str], pull: dict, chec
     verified_keys = {normalized(entry["wording"]) for entry in verified}
 
     def keep_verified_only(item: str) -> str:
+        if item in carried:
+            return item
         for wording in quoted_wording(item, in_diff):
             if normalized(wording) not in verified_keys:
                 item = item.replace(f"\"{wording}\"", WITHHELD).replace(f"“{wording}”", WITHHELD)

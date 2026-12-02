@@ -575,7 +575,10 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
     verdict["verified_wording"] = []
     if verdict["verdict"] != "send-back":
         return
-    settled = suggested_wording.settle(model_suggestions, verdict["send_back"], pull, check)
+    settled = suggested_wording.settle(
+        model_suggestions, verdict["send_back"], pull, check,
+        carried=verdict.get("carried_send_back") or [], known_sentences=verdict.get("known_sentences") or [],
+    )
     rewritten = dict(zip(verdict["send_back"], settled.send_back))
     verdict["send_back"] = settled.send_back
     verdict["send_back_findings"] = [rewritten.get(item, item) for item in verdict.get("send_back_findings") or []]

@@ -255,6 +255,11 @@ A sentence the judge hands the author to paste is a product claim the judge wrot
 reads no source. Put each one in `suggestions`, with the page and the sentence it replaces. A
 quoted sentence in `send_back` that is not in the diff counts as a suggestion too.
 
+A quote of a sentence that an earlier ask recorded is not a suggestion, even when the author has
+removed it, because it was page text when the judge quoted it. A carried ask is not read again
+either: the judge settled its wording in the round that first wrote it. So the judge never withholds
+the old sentence that shows an ask is done.
+
 The source check reads the suggestions once per commit, and the review waits for it. The review
 then carries only wording the check marked `verified`. It withholds every other suggested sentence,
 and any new wording written after the check read that commit. Where no wording is verified, name
