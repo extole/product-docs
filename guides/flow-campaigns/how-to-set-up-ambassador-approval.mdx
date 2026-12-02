@@ -9,7 +9,7 @@ An Ambassador campaign built from the **Ambassador with Auto Approval** or **Amb
 
 This guide explains what decides approval in the campaign, what each starter configures, and how to switch a Manual Approval campaign to auto approval.
 
-# What Approves an Applicant
+## What Approves an Applicant
 
 Two parts of the campaign decide what happens when a person submits an application.
 
@@ -18,7 +18,7 @@ Two parts of the campaign decide what happens when a person submits an applicati
 
 An auto approval campaign needs both: an action on `application_submitted` that adds the applicant to the ambassadors audience, and `autoApprove` set to `true`.
 
-# What Each Starter Configures
+## What Each Starter Configures
 
 | | Ambassador with Auto Approval | Ambassador with Manual Approval |
 |---|---|---|
@@ -27,13 +27,13 @@ An auto approval campaign needs both: an action on `application_submitted` that 
 | Ambassador Welcome email | Sent on `application_submitted` | Sent on `application_reviewed` when the applicant is approved |
 | `application_reviewed` event | Not included | Approves the applicant when `application_status` contains `approved`: adds them to the ambassadors audience and removes them from the pending audience. Otherwise removes them from the pending audience and sends the `ambassador_denial_email` email |
 
-# Switch a Manual Approval Campaign to Auto Approval
+## Switch a Manual Approval Campaign to Auto Approval
 
-Make these changes to the campaign in Flow Builder, then publish it. Applicants who submit after you publish are approved on submit. Applicants already in the pending audience stay there until you approve them on the **Ambassadors** tab.
+Make these changes to the campaign in Flow Builder, then publish it. Applicants who submit after you publish are approved on submit. Applicants already in the pending audience stay there until you approve or decline them on the **Ambassadors** tab. Both remove the applicant from the pending audience.
 
 Leave the `application_reviewed` event in place. The **Ambassadors** tab sends it when you approve or decline a pending applicant, so its actions still run for the applicants who were pending before the switch.
 
-1. On the `application_submitted` event, set the existing audience action's **Audience** to the ambassadors audience.
+1. On the `application_submitted` event, remove the `add_to_pending_audience` action and add an `add_to_audience` action with its **Audience** set to the ambassadors audience. This matches the Auto Approval starter, which has an `add_to_audience` action named `add_to_ambassador_audience` on `application_submitted` and no pending audience action.
 2. On the `application_submitted` event, set the default value of the `autoApprove` data item to `true`.
 3. Send the Ambassador Welcome email on `application_submitted`, so that applicants receive it when they are approved.
 4. Publish the campaign.
