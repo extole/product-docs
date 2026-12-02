@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import pr_judge
 import pr_safe
 import reason_ab
 from pr_floor import FloorResult
@@ -279,6 +283,49 @@ class CommentTests(unittest.TestCase):
 
     def test_the_judge_comment_leaves_the_line_out_when_nothing_applies(self):
         self.assertNotIn("Reason A/B", self.rendered(decide(body="Question: none"), None))
+
+
+def commit(sha, date):
+    return {"sha": sha, "commit": {"committer": {"date": date}}}
+
+
+PAGE = "technical/platform-integrations/javascript-sdk/advanced-concepts.mdx"
+GRADED = "a65ac5eaf1aba525a2a5c6dea4cbbd8502d25f17"
+MERGE = "226ec7de110b73e546615547777917dbaeb967cc"
+COMMITS = [commit("0ef7946de68f" + "0" * 28, "2026-11-12T21:47:59Z"), commit(GRADED, "2026-12-01T22:13:29Z"),
+           commit(MERGE, "2026-12-02T21:04:18Z")]
+POSTED_AT = "2026-12-01T22:26:17Z"
+
+
+class CurrentAcrossAMergeTests(unittest.TestCase):
+    def unchanged_since(self, compared_files, returncode=0):
+        completed = SimpleNamespace(returncode=returncode, stdout=json.dumps({"files": compared_files}))
+        with mock.patch.object(pr_judge, "run", return_value=completed) as run:
+            graded = pr_judge.files_unchanged_since("extole/product-docs", COMMITS, POSTED_AT, MERGE, {PAGE})
+        return graded, run
+
+    def test_the_newest_commit_when_the_result_was_posted_is_the_graded_one(self):
+        self.assertEqual(reason_ab.commit_when_posted(COMMITS, POSTED_AT), GRADED)
+        self.assertIsNone(reason_ab.commit_when_posted(COMMITS, "2026-11-01T00:00:00Z"))
+
+    def test_a_merge_of_main_that_leaves_the_pages_alone_keeps_the_result_current(self):
+        graded, run = self.unchanged_since([{"filename": "news/recent-releases.mdx"}])
+        self.assertEqual(graded, GRADED)
+        self.assertEqual(run.call_args.args[0][-1], f"repos/extole/product-docs/compare/{GRADED}...{MERGE}")
+        result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
+        result.unchanged_since = graded
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "satisfied")
+        self.assertIn(f"every file this pull request changes is the same at the head as at `{GRADED[:12]}`", reason_ab.describe(result))
+
+    def test_a_change_to_a_page_after_the_result_makes_it_stale(self):
+        self.assertIsNone(self.unchanged_since([{"filename": PAGE}])[0])
+        self.assertIsNone(self.unchanged_since([{"filename": "x.mdx", "previous_filename": PAGE}])[0])
+        result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "run")
+
+    def test_a_compare_that_failed_or_hit_its_file_limit_proves_nothing(self):
+        self.assertIsNone(self.unchanged_since([], returncode=1)[0])
+        self.assertIsNone(self.unchanged_since([{"filename": f"news/{index}.mdx"} for index in range(300)])[0])
 
 
 if __name__ == "__main__":

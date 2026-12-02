@@ -53,6 +53,7 @@ class ReasonAb:
     updated_at: str
     posted_by_author: bool
     head_committed_at: str
+    unchanged_since: str = ""
 
 
 def _time(iso_time: str) -> datetime:
@@ -97,9 +98,30 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
     )
 
 
+def posted_after_head(result: ReasonAb) -> bool:
+    return _time(result.updated_at) >= _time(result.head_committed_at)
+
+
+def is_current(result: ReasonAb) -> bool:
+    return posted_after_head(result) or bool(result.unchanged_since)
+
+
+def committed_at(commit: dict) -> datetime:
+    return _time(commit["commit"]["committer"]["date"])
+
+
+def commit_when_posted(commits: list[dict], posted_at: str) -> str | None:
+    earlier = [commit for commit in commits if committed_at(commit) <= _time(posted_at)]
+    newest = max(earlier, key=committed_at, default=None)
+    return newest["sha"] if newest else None
+
+
 def freshness(result: ReasonAb) -> str:
-    if _time(result.updated_at) >= _time(result.head_committed_at):
+    if posted_after_head(result):
         return "after the head commit"
+    if result.unchanged_since:
+        return (f"posted before the head commit ({_minute(result.head_committed_at)}), but every file this pull request "
+                f"changes is the same at the head as at `{result.unchanged_since[:12]}`, its newest commit then")
     return f"STALE: posted before the head commit ({_minute(result.head_committed_at)}), so it graded other code"
 
 
@@ -139,7 +161,7 @@ def is_trusted_poster(result: ReasonAb) -> bool:
 def why_no_result_counts(result: ReasonAb | None) -> str | None:
     if result is None:
         return "No reason A/B result is posted"
-    if _time(result.updated_at) < _time(result.head_committed_at):
+    if not is_current(result):
         return "The reason A/B result was posted before the head commit, so it graded other code"
     if not is_trusted_poster(result):
         return (f"The reason A/B result was posted by {result.posted_by}, whose result informs but does not count: "

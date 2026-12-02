@@ -188,6 +188,11 @@ def pull_request(repo, number):
     pull["reason_ab"] = reason_ab.from_comments(
         comments or [], (pull.get("author") or {}).get("login", ""), head_commit_time(repo, pull["headRefOid"]),
     )
+    if pull["reason_ab"] and not reason_ab.posted_after_head(pull["reason_ab"]):
+        commits = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/commits?per_page=100"]) or []
+        pull["reason_ab"].unchanged_since = files_unchanged_since(
+            repo, commits, pull["reason_ab"].updated_at, pull["headRefOid"], changed_paths(pull["files"]),
+        ) or ""
     review_comments = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/comments?per_page=100"])
     pull["codex_findings"] = codex_findings(review_comments or [])
     reviews = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/reviews?per_page=100"])
@@ -204,6 +209,26 @@ def pull_request(repo, number):
 
 def head_commit_time(repo: str, head_sha: str) -> str:
     return run(["gh", "api", f"repos/{repo}/commits/{head_sha}", "--jq", ".commit.committer.date"]).stdout.strip()
+
+
+COMPARE_FILE_LIMIT = 300
+
+
+def changed_paths(files: list[dict]) -> set[str]:
+    return {entry["filename"] for entry in files} | {entry["previous_filename"] for entry in files if entry.get("previous_filename")}
+
+
+def files_unchanged_since(repo: str, commits: list[dict], posted_at: str, head: str, paths: set[str]) -> str | None:
+    graded = reason_ab.commit_when_posted(commits, posted_at)
+    if not graded:
+        return None
+    result = run(["gh", "api", f"repos/{repo}/compare/{graded}...{head}"], check=False)
+    if result.returncode != 0:
+        return None
+    files = json.loads(result.stdout or "{}").get("files") or []
+    if len(files) >= COMPARE_FILE_LIMIT:
+        return None
+    return None if changed_paths(files) & paths else graded
 
 
 CODEX_LOGIN = "chatgpt-codex-connector[bot]"
