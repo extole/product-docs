@@ -1,6 +1,6 @@
 ---
 title: "Campaign States Over REST"
-description: "Change a campaign's state with the REST API: pause, end, stop, and schedule a campaign, archive and restore it, and understand which controllers run in each state."
+description: "Change a campaign's state with the REST API: publish a campaign and set it live, pause, end, stop, and schedule it, archive and restore it, and understand which controllers run in each state."
 ---
 
 # Overview
@@ -10,6 +10,38 @@ guide describes each campaign state from a participant's point of view. This pag
 same transitions through the REST API, including the fields each one updates alongside `state`.
 After each call, read the campaign back to confirm `state`, `start_date`, `pause_date`, and
 `is_published`.
+
+## Publish and Go Live
+
+Publishing and going live are two separate steps. Publishing makes the draft the version Extole
+serves. A campaign goes live when its start date arrives, and publishing on its own sets no start
+date, so a Not Launched campaign stays `NOT_LAUNCHED` after you publish it.
+
+Each of these calls takes a campaign that is not live and sets it live:
+
+| Call | Publishes the draft | Sets the start date | Other live campaigns with the same program label |
+|---|---|---|---|
+| `POST /v2/campaigns/{campaign_id}/publish` with `{"launch": true}` | Yes | Now | Stay live, unchanged |
+| `POST /v2/campaigns/{campaign_id}/live` | No | Now | Stay live, unchanged |
+| `POST /v2/campaigns/{campaign_id}/launch-test` | Yes | Now, or `start_date` from the body | Stay live, and new participants are split between them and this campaign |
+| `POST /v2/campaigns/{campaign_id}/launch-burst` | Yes | Now, or `start_date` from the body | Each one gets a pause date equal to this campaign's start date |
+
+- `/publish` with no body, or without `"launch": true`, publishes the draft and leaves the
+  campaign's state as it was.
+- `/live` sets the campaign live with its last published version and keeps any draft as a draft.
+  Publish a campaign that has never been published before you call `/live`.
+- `/launch-test` and `/launch-burst` accept an optional `stop_date`. They accept only a campaign
+  that is not already `LIVE`.
+- None of these calls changes a campaign with a different program label.
+
+These are the REST forms of **Go Live as a Test** and **Go Live as a Burst** in My Extole; see
+[Making Updates to your Campaigns](/guides/programs-and-campaigns/managing-campaigns/making-updates-to-your-campaigns)
+and [Set Up A/B Tests](/technical/operational-tasks/program-testing/set-up-ab-tests).
+
+To launch a new campaign whose program label no other campaign shares, publish it with
+`{"launch": true}`, or publish it and then call `/live`. `/launch-test` and `/launch-burst` give
+the same result for that campaign, because no other campaign shares its label. Read the campaign
+back and confirm that `state` is `LIVE`.
 
 ## Pause, End, and Stop Now or at a Scheduled Time
 
