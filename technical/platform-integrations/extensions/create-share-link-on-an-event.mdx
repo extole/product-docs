@@ -94,22 +94,25 @@ POST https://api.extole.io/v5/persons/{person_id}/shareables
 **Example request**
 
 ```shell
-curl -X POST "https://api.extole.io/v3/persons/{person_id}/shareables" \
+curl -X POST "https://api.extole.io/v5/persons/{person_id}/shareables" \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"label": "refer-a-friend", "key":"refer-a-friend"}'
 ```
 
-**Response Data Fields**
+**Request Fields**
+
+`person_id` goes in the request path. Every other field goes in the JSON request body.
 
 | Parameter     | Required | Description                                                                                                                                                          |
 | :------------ | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `person_id`   | Yes      | Extole's unique identifier for the customer                                                                                                                          |
-| `label`       | Yes      | The program label configured in Extole (e.g., `refer-a-friend`)                                                                                                      |
+| `person_id`   | Yes      | Extole's unique identifier for the customer, in the request path                                                                                                     |
+| `label`       | No       | The program label configured in Extole (e.g., `refer-a-friend`)                                                                                                      |
 | `code`        | No       | A custom code for the share link                                                                                                                                     |
-| `key`         | No       | A shareable key. This is useful when requesting a share link. If the customer makes a request for a key, where they already have a link, the same link is returned.  |
+| `key`         | No       | A name for this share link, unique per person. A person holds at most one share link with a given key, compared without regard to case. A request that reuses a key the person already has creates no share link and returns a `400` error with the code `shareable_key_taken`, whether or not the request includes a `code`. To get the person's existing share links, including each one's `key`, call `GET /v5/persons/{person_id}/shareables` |
 | `content`     | No       | Content to embed in the link (e.g., `partner_content_id`, `title`, `image_url`)                                                                                      |
-| `program-url` | No       | Your Extole program domain (branded or unbranded)                                                                                                                    |
+| `data`        | No       | A map of string names to string values stored on the share link and returned with it (e.g., `{"expires_at": "2027-01-31"}`)                                         |
+| `program_url` | No       | Your Extole program domain (branded or unbranded). Omit it to use your account's default program                                                                     |
 
 ## Backfilling existing customers
 
