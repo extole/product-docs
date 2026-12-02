@@ -344,6 +344,10 @@ The `Claims:` line names a repository, not a path or a symbol, because the body 
 §11.1). `Question:` may repeat, once for each reader question. A pull request that answers no
 reader question states `Question: none` and says why, for example a restructure or a caption fix.
 
+Write these lines above `## Hypothesis`. The A/B harness pins only the fenced `json` block under that
+heading, so an author can add or edit these lines after the pull request opens without editing the
+hypothesis.
+
 ## Output
 
 The judge returns one object:
