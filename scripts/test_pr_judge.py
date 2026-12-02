@@ -154,6 +154,13 @@ class AuthorStoppedTests(unittest.TestCase):
         self.assertTrue(pr_judge.posts_send_back_review(verdict, "a" * 40, ""))
         self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body({"number": 309, "headRefOid": "a" * 40}, verdict))
 
+    def test_garry_stops_only_on_his_pause_and_a_person_never_stops_by_round_count(self):
+        self.assertFalse(pr_judge.stops_by_round_count("app/extole-garry"))
+        self.assertFalse(pr_judge.stops_by_round_count("josmolets"))
+        self.assertTrue(pr_judge.stops_by_round_count("app/extole-ada-lovelace"))
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=3, author_stops_by_round_count=False))
+        self.assertEqual(verdict["verdict"], "send-back")
+
     def test_two_send_back_rounds_without_a_person_stop_the_author(self):
         self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=1))["verdict"], "send-back")
         verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=2))

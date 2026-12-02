@@ -223,9 +223,11 @@ comment lists every finding, not only the one that decided.
    - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
 
-   If the author's agent has stopped, the verdict is `needs-human` instead. The agent has stopped
-   when the judge has posted 2 send-back reviews on earlier commits since a person last commented,
-   or when the author posted `<!-- garry:pr-review-paused -->` after the last comment by a person.
+   If the author's agent has stopped, the verdict is `needs-human` instead. Garry has stopped when he
+   posted `<!-- garry:pr-review-paused -->` after the last comment by a person. He keeps working
+   while each round shrinks the asks, so his round count does not decide. Ada has stopped when the
+   judge has posted 2 send-back reviews on earlier commits since a person last commented. A person
+   who authors a pull request never counts as stopped.
    The question asks the docs owner to decide the open asks, or to comment so the author starts
    again. The comment lists each item as one to send back after a person decides. The judge still
    posts the send-back review, so the author has the current list when a person restarts it.

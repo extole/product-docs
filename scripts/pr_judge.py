@@ -204,6 +204,7 @@ def pull_request(repo, number):
             pull["earlier_asks"].head, pull["earlier_asks"].submitted_at,
         )
     pull["send_back_rounds"] = send_back_rounds_since_a_person(reviews or [], comments or [], pull.get("headRefOid") or "")
+    pull["author_stops_by_round_count"] = stops_by_round_count((pull.get("author") or {}).get("login", ""))
     pull["author_paused"] = author_paused(comments or [], (pull.get("author") or {}).get("login", ""), last_person_spoke_at(reviews or [], comments or []))
     return pull
 
@@ -945,6 +946,7 @@ def send_back_review_body(pull, verdict: dict) -> str:
 
 
 AGENT_SEND_BACK_ROUNDS = 2
+AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
 PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
 
 
@@ -972,9 +974,14 @@ def author_paused(comments: list[dict], author_login: str, last_person: str) -> 
 def why_the_author_stopped(floor: FloorResult) -> str | None:
     if floor.author_paused:
         return "it posted that it paused after its send-back rounds, and no person has commented since"
-    if floor.send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
+    if floor.author_stops_by_round_count and floor.send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
         return f"it has had {floor.send_back_rounds} send-back rounds since a person last commented"
     return None
+
+
+def stops_by_round_count(author_login: str) -> bool:
+    login = reason_ab.github_login(author_login)
+    return login in reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS and login not in AUTHORS_THAT_POST_A_PAUSE
 
 
 def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], head: str) -> int:

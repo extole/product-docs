@@ -107,6 +107,7 @@ class FloorResult:
     reason_ab_reason: str = "no hypothesis, not required"
     send_back_rounds: int = 0
     author_paused: bool = False
+    author_stops_by_round_count: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -532,6 +533,7 @@ def compute_floor(
     floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
     floor.send_back_rounds = pull["send_back_rounds"]
     floor.author_paused = pull.get("author_paused", False)
+    floor.author_stops_by_round_count = pull.get("author_stops_by_round_count", True)
 
     if skip_preview or is_fork:
         return floor
