@@ -19,8 +19,8 @@ is not sent for a share. No new link or code is created.
 
 ## Where an Email Gets the Share Link
 
-Each email creative has render-time variables, which the creative fills in at send time and its
-template prints. The Welcome Email fills a variable named `shareable` from the event that
+The Welcome Email's creative has render-time variables, which it fills in at send time and its
+template prints. It fills a variable named `shareable` from the event that
 triggered the email:
 
 - If the event carries a `shareable_id`, `shareable` is that share link.
@@ -40,41 +40,17 @@ box. They render only when the box does.
 ## How to Show the Advocate's Existing Share Link
 
 The **Advocate Invite Email** is sent without a share, so it reads the share link from the advocate
-instead. Its `shareable` variable takes the most recent of the advocate's existing share links for
-the campaign's program, and creates nothing. Use the same lookup in any email that must show the
-advocate's existing share link on an event that carries no share.
-
-In the email's creative, set the `shareable` render-time variable to:
-
-```javascript
-{
-    name: "shareable",
-    label: "Shareable",
-    implementation: function (context) {
-        let existingShareable = variableDefinitions.getMostRelevantShareable(
-            context.getMe().getShareables(),
-            context.getCampaign().getProgramLabel());
-        let shareable = variableDefinitions.getTemplateShareable(existingShareable);
-
-        let isPreviewMode = context.getParameters().get("is_preview_mode");
-        if (isPreviewMode === "true" || isPreviewMode === true) {
-            shareable = {
-                link: "https://example.extole.io/dummy_preview_link",
-                code: "DUMMY_CODE"
-            };
-        }
-
-        return templateService.escapeTemplateCharacters(shareable);
-    }
-}
-```
-
-`variableDefinitions` and `templateService` are the modules the Welcome Email's render-time
-variables already load. `getMostRelevantShareable` reads the advocate's share links from the last
-one listed to the first, and returns the first one whose label, key, `campaign_id` or `program_label` matches the program.
-It returns nothing when the advocate has no share link for the program, and the box then renders
-nothing. It never creates a share link or a code, so an advocate code synced with another system
+instead. Its `shareable` variable reads the advocate's existing share links from the last one listed
+to the first, returns the first one that matches the campaign's program, and creates nothing. A
+share link matches when its label, key, `campaign_id` or `program_label` matches the program. When
+the advocate has no share link for the program, `shareable` is empty and the box renders nothing.
+Because the lookup never creates a share link or a code, an advocate code synced with another system
 stays the code the email shows.
+
+To show the advocate's existing share link in a copy of the Welcome Email, replace the `shareable`
+render-time variable in the email's creative with the Advocate Invite Email's `shareable`
+render-time variable, unchanged. The Welcome Email's render-time variables load the same modules
+that entry uses, so it needs no other change.
 
 Then place the link wherever the design needs it, inside the same section so it renders only when
 the advocate has a link:
@@ -89,8 +65,9 @@ Use `shareable.code` in the same way to show the advocate's code.
 
 ## Check the Change
 
-A preview replaces `shareable` with a placeholder link, `https://example.extole.io/dummy_preview_link`,
-so the preview shows where the link renders but not which link the lookup returns. To check the
+In both the Welcome Email and the Advocate Invite Email, a preview sets `shareable` to a placeholder
+link, `https://example.extole.io/dummy_preview_link`, so the preview shows where the link renders
+but not which link the lookup returns. To check the
 lookup:
 
 1. Read the test advocate's share links with the read-only
