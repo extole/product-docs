@@ -114,7 +114,43 @@ publishes docs.extole.com.
    a warning as a failure. `npx mint@latest dev` renders it locally at
    http://localhost:3000. CI runs the same command on every PR as the required
    **`validate`** check, so this is a gate you clear before review, not after.
-6. **Self-review** against the checklist below, then open the PR.
+6. **Check the claims against source before you push**, when your session can run the
+   check (see **Checking claims before you push** below).
+7. **Self-review** against the checklist below, then open the PR.
+
+## Checking claims before you push
+
+After the push, the source check in `extole/tech` reads each product claim on a page from
+pluribus, showtime, creative and consumed, and comments a status for each one. The wording the
+source supports, and where the source settles it, stay in a private run record, because this
+repository is public. A session that runs from a tech checkout, with
+`DOCS_CLAIM_VERIFIER_ANTHROPIC_API_KEY` set and read access to those four repositories, runs the
+same check on the committed branch before it pushes:
+
+```bash
+$E_HOME/bin/lib/e-docs-claim-verify clone --source-root <scratch>/sources
+$E_HOME/bin/lib/e-docs-claim-verify check --source-root <scratch>/sources --docs-checkout . --base origin/main
+```
+
+It prints each claim with its `status`, its `supported_sentence` and its `receipt`, and posts
+nothing. Exit 3 means a claim is `contradicted` or `partly`: rewrite that sentence from its
+`supported_sentence` to the standard in `.mintlify/AGENTS.md`, commit, and run `check` again
+until it exits 0. A `not-in-source` claim is about data, configuration or process, so confirm it
+another way or say in the PR body that no source settles it.
+
+When the source check has already commented on a PR, read its private record instead of guessing
+why a claim was flagged:
+
+```bash
+$E_HOME/bin/lib/e-docs-claim-verify record <pull request number>
+```
+
+`record` needs read access to the Actions artifacts of `extole/tech`. The tool is
+[`bin/lib/e-docs-claim-verify`](../../../../../bin/lib/e-docs-claim-verify) in tech.
+
+Use the `supported_sentence` as page text. Keep the `receipt` out of everything this repository
+shows: a source path, a class or method name, or a quote from source in a page, a commit
+message, the PR body or a comment publishes private code.
 
 ## Replacing a live page with a supplied draft
 

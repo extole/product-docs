@@ -77,6 +77,8 @@ distillation and defers to them.
 
 `mint validate` catches broken MDX and a `docs.json` entry pointing at a missing file. The **`new findings`** check catches the reverse, a page absent from `docs.json`, and a link to a page that does not exist. It is not required, so read it before you approve: a red `new findings` with "New ... finding" annotations is a defect in the change, and "check did not run" says nothing about the change. Placement in the right group stays a reviewer responsibility.
 
+The **`docs judge verdict`** status shows the judge's verdict on the latest commit. It is not required either. Merge only when it is green: yellow means the judge or the source check has not finished with this commit, and red means the judge sent the change back or held it. On a `needs-human` verdict the status is green, and the judge's comment holds the question to answer first.
+
 ## Critical rules
 
 1. **Write to [`.mintlify/AGENTS.md`](.mintlify/AGENTS.md) for every doc change.** Apply the unambiguous terminology/style fixes automatically; don't leave them for the reviewer. When a standard changes, change it there and nowhere else.
