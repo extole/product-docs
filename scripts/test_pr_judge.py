@@ -14,9 +14,10 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import pr_judge
+import pr_safe
 import reason_ab
 from pr_floor import FloorResult
-from pr_judge import floor_only_report, verdict_status, unparsed_reply
+from pr_judge import apply_verdict_steps, floor_only_report, verdict_status, unparsed_reply
 
 
 def response(stop_reason, output_tokens):
@@ -113,6 +114,60 @@ class FloorOnlyReportTest(unittest.TestCase):
                 redirect_stdout(output):
             pr_judge.main()
         self.assertIn("No floor check blocks `merge-floor`", output.getvalue())
+
+
+GARRY_LOGIN = "app/extole-garry"
+PAUSED = {"user": {"login": "extole-garry[bot]", "type": "Bot"}, "body": "I am not starting another round.\n\n<!-- garry:pr-review-paused -->",
+          "created_at": "2026-12-01T23:45:56Z"}
+CARRIED = "Still open from `4fcc32560b3f`: salesforce-marketing-cloud-opt-ins.mdx: narrow the SFMC sentence."
+R5_QUESTION = "R5: Can the page state that Extole Support will set the integration to listen for `opted_in`?"
+
+
+def rendered(verdict, floor=None):
+    pull = {"number": 309, "author": {"login": GARRY_LOGIN}}
+    return pr_judge.render(pull, verdict, floor or FloorResult(), pr_safe.SafeClass(would_merge=False, reasons=["too long"]))
+
+
+class AuthorStoppedTests(unittest.TestCase):
+    def proposed(self, **extra):
+        return {"verdict": "needs-human", "reserved": "R5", "human_question": R5_QUESTION, "claims": [], "reasons": [],
+                "send_back": [], "carried_send_back": [CARRIED], **extra}
+
+    def test_the_paused_marker_counts_only_from_the_author_after_the_last_person(self):
+        person = {"user": {"login": "josmolets", "type": "User"}, "created_at": "2026-12-02T09:00:00Z"}
+        self.assertTrue(pr_judge.author_paused([PAUSED], GARRY_LOGIN, ""))
+        self.assertFalse(pr_judge.author_paused([PAUSED], GARRY_LOGIN, pr_judge.last_person_spoke_at([], [person])))
+        self.assertFalse(pr_judge.author_paused([PAUSED], "josmolets", ""))
+
+    def test_a_send_back_to_an_author_that_paused_is_a_question_for_a_person(self):
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(author_paused=True))
+        body = rendered(verdict)
+        self.assertEqual(verdict["verdict"], "needs-human")
+        self.assertIn("The author's agent has stopped: it posted that it paused", verdict["human_question"])
+        self.assertIn(f"To send back after a person decides: {CARRIED}", verdict["reasons"])
+        self.assertIn(f"Reserved question R5 also applies: {R5_QUESTION}", verdict["reasons"])
+        self.assertNotIn("No person needs to read this yet", body)
+
+    def test_two_send_back_rounds_without_a_person_stop_the_author(self):
+        self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=1))["verdict"], "send-back")
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=2))
+        self.assertEqual(verdict["verdict"], "needs-human")
+        self.assertIn("it has had 2 send-back rounds since a person last commented", verdict["human_question"])
+
+
+class ReservedQuestionOnSendBackTests(unittest.TestCase):
+    def test_a_send_back_that_also_carries_a_reserved_question_names_it(self):
+        verdict = apply_verdict_steps({"verdict": "needs-human", "reserved": "R5", "human_question": R5_QUESTION, "claims": [],
+                                       "reasons": [], "send_back": [], "carried_send_back": [CARRIED]}, FloorResult())
+        top = rendered(verdict).split("<details>", 1)[0]
+        self.assertEqual(verdict["verdict"], "send-back")
+        self.assertIn(f"**A person needs to:** Answer this: {R5_QUESTION}", top)
+        self.assertIn("The docs owner also answers one question.", top)
+        self.assertNotIn("No person needs to read this yet", top)
+
+    def test_a_send_back_with_no_reserved_question_needs_nobody_yet(self):
+        verdict = apply_verdict_steps({"verdict": "send-back", "claims": [], "reasons": [], "send_back": ["Fix the link."]}, FloorResult())
+        self.assertIn("**A person needs to:** Nothing yet.", rendered(verdict))
 
 
 if __name__ == "__main__":

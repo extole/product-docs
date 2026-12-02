@@ -27,7 +27,6 @@ COMMENT_LABEL = "**Reason A/B** (F17, decides for a pull request with a hypothes
 HYPOTHESIS_BLOCK = re.compile(r"^## Hypothesis[ \t]*$.*?```json[ \t]*\n.*?\n```", re.MULTILINE | re.DOTALL)
 AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS = ("extole-garry[bot]", "extole-ada-lovelace[bot]")
 WORKFLOW_POSTER = "github-actions[bot]"
-AGENT_SEND_BACK_ROUNDS = 2
 COUNTING_IMPROVED = "improved"
 COULD_NOT_RUN = "could-not-run"
 NOT_REQUIRED = "not-required"
@@ -161,14 +160,10 @@ def tallies(result: ReasonAb) -> str:
             f"agreed pairs B {pairs['B']}, A {pairs['A']}, tie {pairs['tie']} of {pairs['of']}")
 
 
-def decide(body: str, result: ReasonAb | None, head_sha: str, send_back_rounds: int) -> Decision:
+def decide(body: str, result: ReasonAb | None, head_sha: str) -> Decision:
     if not has_hypothesis(body):
         return Decision(NOT_REQUIRED, "no hypothesis, not required")
     missing = why_no_result_counts(result)
-    if missing and send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
-        return Decision(HOLD, f"F17: {missing}, and the author's agent has had {send_back_rounds} send-back rounds since "
-                              "a person last commented, so it has stopped. A person decides whether to run the reason A/B "
-                              "or to judge the change without it.")
     if missing:
         return Decision(RUN, f"F17: {missing}. Run the reason A/B on the head commit `{head_sha[:12]}` and post the "
                              "result. `merge-floor` needs a counting `improved`.")

@@ -198,6 +198,7 @@ def pull_request(repo, number):
             pull["earlier_asks"].head, pull["earlier_asks"].submitted_at,
         )
     pull["send_back_rounds"] = send_back_rounds_since_a_person(reviews or [], comments or [])
+    pull["author_paused"] = author_paused(comments or [], (pull.get("author") or {}).get("login", ""), last_person_spoke_at(reviews or [], comments or []))
     return pull
 
 
@@ -427,6 +428,21 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
     judgment_send_back = send_back if verdict.get("verdict") == "send-back" else []
     reason_ab_send_back = [floor.reason_ab_reason] if floor.reason_ab_decision == reason_ab.RUN else []
     all_send_back = floor_send_back + reason_ab_send_back + claim_send_back + carried + judgment_send_back
+    stopped = why_the_author_stopped(floor)
+    if all_send_back and stopped:
+        reserved = verdict.get("reserved") or ""
+        verdict.update({
+            "verdict": "needs-human",
+            "human_question": (
+                f"The author's agent has stopped: {stopped}. Decide each open ask under **Why**, or comment on the pull "
+                "request so the author starts again."
+            ),
+            "reserved": "",
+            "reasons": reasons
+            + ([f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"] if reserved else [])
+            + [f"To send back after a person decides: {item}" for item in all_send_back],
+        })
+        return verdict
     if all_send_back:
         verdict.update({
             "verdict": "send-back",
@@ -689,8 +705,19 @@ PERSON_ACTION = {
 }
 
 
+RESERVED_QUESTIONS = ("R1", "R2", "R3", "R4", "R5")
+
+
+def reserved_question_on_send_back(verdict: dict) -> str | None:
+    if verdict["verdict"] != "send-back" or verdict.get("reserved") not in RESERVED_QUESTIONS:
+        return None
+    return verdict.get("human_question") or f"Reserved question {verdict['reserved']}."
+
+
 def next_step(pull, verdict: dict) -> str:
     author = (pull.get("author") or {}).get("login", "unknown")
+    if reserved_question_on_send_back(verdict):
+        return f"The author, `{author}`, makes the edits in the send-back review. The docs owner also answers one question."
     related = ", ".join(f"#{number}" for number in verdict.get("related_open") or []) or "the related pull requests"
     return NEXT_STEP[verdict["verdict"]].format(author=author, related=related)
 
@@ -698,6 +725,9 @@ def next_step(pull, verdict: dict) -> str:
 def person_action(verdict: dict) -> str:
     if verdict["verdict"] == "needs-human":
         return f"Answer this: {verdict.get('human_question') or 'the judge is unsure.'}"
+    question = reserved_question_on_send_back(verdict)
+    if question:
+        return f"Answer this: {question}"
     return PERSON_ACTION[verdict["verdict"]]
 
 
@@ -860,16 +890,41 @@ def send_back_review_body(pull, verdict: dict) -> str:
     return "\n".join(lines + ["", "🤖 _Posted by an AI agent._"])
 
 
+AGENT_SEND_BACK_ROUNDS = 2
+PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
+
+
 def is_a_person(account: dict | None) -> bool:
     return (account or {}).get("type") == "User"
 
 
-def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict]) -> int:
-    last_person = max(
+def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
+    return max(
         [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user"))]
         + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user"))],
         default="",
     )
+
+
+def author_paused(comments: list[dict], author_login: str, last_person: str) -> bool:
+    login = reason_ab.github_login(author_login)
+    return any(
+        (comment.get("user") or {}).get("login") == login and PAUSED_MARKER in (comment.get("body") or "")
+        and (comment.get("created_at") or "") > last_person
+        for comment in comments
+    )
+
+
+def why_the_author_stopped(floor: FloorResult) -> str | None:
+    if floor.author_paused:
+        return "it posted that it paused after its send-back rounds, and no person has commented since"
+    if floor.send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
+        return f"it has had {floor.send_back_rounds} send-back rounds since a person last commented"
+    return None
+
+
+def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict]) -> int:
+    last_person = last_person_spoke_at(reviews, comments)
     return sum(
         1 for review in reviews
         if (review.get("body") or "").startswith(SEND_BACK_REVIEW_MARKER_PREFIX) and (review.get("submitted_at") or "") > last_person

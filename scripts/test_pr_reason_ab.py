@@ -113,8 +113,8 @@ NOT_REPRODUCED = OLDER_REASON_MISMATCH.replace("reason-ab: reason-mismatch", "re
 IMPROVED_MISMATCHED = IMPROVED.replace("reason-ab: improved", "reason-ab: improved\nreason-mismatch: the hypothesis block says so.")
 
 
-def decide(*comments, body=HYPOTHESIS, rounds=0, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z"):
-    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA, rounds)
+def decide(*comments, body=HYPOTHESIS, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z"):
+    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA)
 
 
 def floor_with(decision, **fields):
@@ -184,11 +184,11 @@ class DecisionTests(unittest.TestCase):
                 self.assertIn(f"Run the reason A/B on the head commit `{HEAD_SHA[:12]}` and post the result", verdict["send_back"][0])
 
     def test_after_the_agents_send_back_rounds_a_missing_result_waits_for_a_person(self):
-        self.assertEqual(decide(rounds=1).kind, "run")
-        decision = decide(rounds=2)
-        verdict = steps(decision)
-        self.assertEqual((decision.kind, verdict["verdict"]), ("hold", "needs-human"))
+        self.assertEqual(steps(decide(), send_back_rounds=1)["verdict"], "send-back")
+        verdict = steps(decide(), send_back_rounds=2)
+        self.assertEqual(verdict["verdict"], "needs-human")
         self.assertIn("has had 2 send-back rounds since a person last commented", verdict["human_question"])
+        self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
 
 
 class PrecedenceTests(unittest.TestCase):
