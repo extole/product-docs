@@ -230,9 +230,16 @@ class SendBackRoundsTests(unittest.TestCase):
             review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
             review("an agent's own review", "2026-12-01T05:00:00Z"),
         ]
-        self.assertEqual(send_back_rounds_since_a_person(reviews, []), 2)
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "d"), 2)
         person_comment = {"user": {"type": "User"}, "created_at": "2026-12-01T03:30:00Z"}
-        self.assertEqual(send_back_rounds_since_a_person(reviews, [person_comment]), 1)
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [person_comment], "d"), 1)
+
+    def test_the_review_of_the_commit_being_judged_is_not_a_round_the_author_has_had(self):
+        reviews = [
+            review("<!-- pr-review:docs-judge head=b -->", "2026-12-01T03:00:00Z"),
+            review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
+        ]
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c"), 1)
 
 
 class FactLineTests(unittest.TestCase):

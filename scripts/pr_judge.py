@@ -197,7 +197,7 @@ def pull_request(repo, number):
             comments or [], review_comments or [], (pull.get("author") or {}).get("login", ""),
             pull["earlier_asks"].head, pull["earlier_asks"].submitted_at,
         )
-    pull["send_back_rounds"] = send_back_rounds_since_a_person(reviews or [], comments or [])
+    pull["send_back_rounds"] = send_back_rounds_since_a_person(reviews or [], comments or [], pull.get("headRefOid") or "")
     pull["author_paused"] = author_paused(comments or [], (pull.get("author") or {}).get("login", ""), last_person_spoke_at(reviews or [], comments or []))
     return pull
 
@@ -923,11 +923,13 @@ def why_the_author_stopped(floor: FloorResult) -> str | None:
     return None
 
 
-def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict]) -> int:
+def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], head: str) -> int:
     last_person = last_person_spoke_at(reviews, comments)
     return sum(
         1 for review in reviews
-        if (review.get("body") or "").startswith(SEND_BACK_REVIEW_MARKER_PREFIX) and (review.get("submitted_at") or "") > last_person
+        if (review.get("body") or "").startswith(SEND_BACK_REVIEW_MARKER_PREFIX)
+        and not (review.get("body") or "").startswith(send_back_review_marker(head))
+        and (review.get("submitted_at") or "") > last_person
     )
 
 

@@ -219,10 +219,10 @@ comment lists every finding, not only the one that decided.
    - a failure on J1 to J8, except where J4 cannot decide
 
    If the author's agent has stopped, the verdict is `needs-human` instead. The agent has stopped
-   when the judge has posted 2 send-back reviews since a person last commented, or when the author
-   posted `<!-- garry:pr-review-paused -->` after the last comment by a person. The question asks
-   the docs owner to decide the open asks, or to comment so the author starts again. The comment
-   lists each item as one to send back after a person decides.
+   when the judge has posted 2 send-back reviews on earlier commits since a person last commented,
+   or when the author posted `<!-- garry:pr-review-paused -->` after the last comment by a person.
+   The question asks the docs owner to decide the open asks, or to comment so the author starts
+   again. The comment lists each item as one to send back after a person decides.
 
    If a reserved question from R1 to R5 also applies, the verdict stays `send-back`. The comment's
    "A person needs to" line names that question, so the docs owner sees it while the author works.
