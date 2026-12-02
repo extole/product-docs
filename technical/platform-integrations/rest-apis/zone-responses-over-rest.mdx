@@ -10,17 +10,21 @@ is answered by the frontend controller in the campaign whose triggers pass for t
 An `EVENT` trigger passes for a zone request when its event names include the zone's name, ignoring
 case.
 
-The controller answers with the first of its actions whose `quality` is `ALWAYS`, or matches the
-quality the request was targeted at. That action is either a creative action, which renders a
-creative, or a display action, with `action_type` `DISPLAY`. A display action builds the payload
-from three fields. Its `body` and `headers` are evaluated first, and then its `response` returns
-the payload through the response builder, with its status, headers, and body:
+Each of the controller's actions has a `quality` of `ALWAYS`, `HIGH`, or `LOW`. The controller's
+triggers whose `trigger_phase` is `QUALITY` decide which applies: when they pass, the request is
+high quality. The controller answers with the first action in its `actions` list whose `quality`
+is `ALWAYS`, or is `HIGH` for a high-quality request and `LOW` for any other request.
+
+That action is either a creative action, which renders a creative, or a display action, with
+`action_type` `DISPLAY`. A display action builds the payload from three fields. Its `body` and
+`headers` are evaluated first, and then its `response` returns the payload through the response
+builder, with its status, headers, and body. The `response` is one of these:
 
 - **The default `response`.** A display action created without a `response` gets
-  `context.getResponseBuilder().withBody(context.getBody()).withHeaders(context.getHeaders()).withStatusCode(200).build()`.
+  `spel@runtime:context.getResponseBuilder().withBody(context.getBody()).withHeaders(context.getHeaders()).withStatusCode(200).build()`.
   It returns the action's `body` and `headers` with status `200`, so the payload is the `body`.
-- **A `response` script of its own**, such as a `javascript@runtime` script. The script builds the
-  payload, and it uses `body` and `headers` only if it reads them with `context.getBody()` and
+- **Any other value**, such as a `javascript@runtime:` script. That `response` builds the payload
+  itself, and it uses `body` and `headers` only if it reads them with `context.getBody()` and
   `context.getHeaders()`.
 
 This page covers zones answered by a display action: how to find that action, change the JSON it
@@ -50,11 +54,11 @@ To add a field, remove one, or change the payload's shape, update the field that
 payload:
 
 - If the action's `response` is the default, update `body`.
-- If the action's `response` is a script of its own, update `response`. Change `body` only if the
-  script reads it.
+- If the action's `response` is any other value, update `response`. Change `body` only if the
+  `response` reads it.
 
-This example is for an action whose `response` is a `javascript@runtime` script. For an action
-with the default `response`, send `body` in the same way instead.
+This example is for an action whose `response` is a `javascript@runtime:` script. If the action's
+`response` is the default, do not send `response`; send `body` in the same way instead.
 
 ```http
 PUT /v2/campaigns/{campaign_id}/controllers/{controller_id}/actions/displays/{action_id}
