@@ -15,7 +15,7 @@ After each call, read the campaign back to confirm `state`, `start_date`, `pause
 
 Publishing and going live are two separate steps. Publishing makes the draft the version Extole
 serves. A campaign goes live when its start date arrives, and publishing on its own sets no start
-date, so a Not Launched campaign stays `NOT_LAUNCHED` after you publish it.
+date, so a Not Launched campaign with no start date stays `NOT_LAUNCHED` after you publish it.
 
 Each of these calls takes a campaign that is not live and sets it live:
 
@@ -29,7 +29,12 @@ Each of these calls takes a campaign that is not live and sets it live:
 - `/publish` with no body, or without `"launch": true`, publishes the draft and leaves the
   campaign's state as it was.
 - `/live` sets the campaign live with its last published version and keeps any draft as a draft.
-  Publish a campaign that has never been published before you call `/live`.
+  Publish a campaign that has never been published before you call `/live`. `/live` changes no
+  other campaign.
+- `/launch-test` changes no other campaign either. The campaigns that share its program label stay
+  live, and new participants are split between them and this campaign.
+- `/launch-burst` pauses the live campaigns that share its program label at the moment the burst
+  starts: it sets each one's `pause_date` to the burst's `start_date`.
 - `/launch-test` and `/launch-burst` accept an optional `stop_date`. They accept only a campaign
   that is not already `LIVE`.
 - None of these calls changes a campaign with a different program label.
