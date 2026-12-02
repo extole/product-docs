@@ -19,8 +19,9 @@ start date arrives, and publishing on its own sets no start date, so a Not Launc
 campaign with no start date stays `NOT_LAUNCHED` after you publish it. Integration, configuration,
 and extension campaigns get a start date when they are saved, so they go live without these calls.
 
-Each of these calls takes a marketing campaign that is not live and sets it live. A `start_date` in
-the future starts the campaign at that time instead of now.
+Each of these calls takes a marketing campaign that is not live and sets it live, except that
+`/live` needs a published version. For `/launch-test` and `/launch-burst`, a `start_date` in the
+future starts the campaign at that time instead of now. `/publish` and `/live` always start it now.
 
 | Call | Publishes the draft | Sets the start date | Other live campaigns with the same program label |
 |---|---|---|---|
@@ -32,14 +33,15 @@ the future starts the campaign at that time instead of now.
 - `/publish` with no body, or without `"launch": true`, publishes the draft and sets no start date.
   A Not Launched campaign whose start date has already passed goes live when it is published.
 - `/live` sets the campaign live with its last published version and keeps any draft as a draft.
-  Publish a campaign that has never been published before you call `/live`. `/live` changes no
-  other campaign.
+  On a campaign that has never been published, `/live` updates only the draft, and the campaign
+  stays `NOT_LAUNCHED`, so publish it first. `/live` changes no other campaign.
 - `/launch-test` changes no other campaign either. The campaigns that share its program label stay
   live, and new participants are split between them and this campaign.
 - `/launch-burst` pauses the live marketing campaigns that share its program label at the moment
   the burst starts: it sets each one's `pause_date` to the burst's `start_date`.
-- `/launch-test` and `/launch-burst` accept an optional `stop_date`. They accept only a marketing
-  campaign that is not already `LIVE`.
+- `/launch-test` and `/launch-burst` accept an optional `stop_date`, which is kept only when you
+  also send a `start_date`. When the campaign starts now, the stop date is cleared. Both calls
+  accept only a marketing campaign that is not already `LIVE`.
 - None of these calls changes a campaign with a different program label.
 
 These are the REST forms of **Go Live as a Test** and **Go Live as a Burst** in My Extole; see
