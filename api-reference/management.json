@@ -111566,7 +111566,7 @@
     },
     "/v2/campaigns/{campaignId}/end" : {
       "post" : {
-        "description" : "Transitions the campaign to ended state, closing it to new participants. Ended campaigns are retained for reporting and audit; use `POST /v2/campaigns/{id}/archive` to hide them from active lists. Send no body to end the campaign now. Send `{\"date\": \"<ISO 8601>\"}` to schedule the end. Send `{\"date\": null}` to clear the end date: this cancels a scheduled end, and on a campaign that has already ended it clears the date that ended it, so the campaign resumes. A body without `date`, such as `{}`, sets no end date and leaves the campaign in its current state.",
+        "description" : "Transitions the campaign to ended state, closing it to new participants. Ended campaigns are retained for reporting and audit; use `POST /v2/campaigns/{id}/archive` to hide them from active lists. Send no body to end the campaign now. Send `{\"date\": \"<ISO 8601>\"}` to schedule the end. Send `{\"date\": null}` to clear the end date: this cancels a scheduled end, and on a campaign that has already ended it clears the date that ended it, so the campaign resumes. A body without `date`, such as `{}`, sets no end date and leaves the campaign in its current state. Ending a campaign also schedules it to stop about 90 days later, after the reward fulfillment window. Clearing the end date does not clear that stop date. To remove it, send `{\"date\": null}` to `POST /v2/campaigns/{campaignId}/stop`.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -111826,7 +111826,7 @@
     },
     "/v2/campaigns/{campaignId}/launch-burst" : {
       "post" : {
-        "description" : "Publishes the campaign and sets it live in place of the other live campaigns that share its program label, for a time-limited promotion. Each of those campaigns gets a pause date equal to this campaign's start date. To run the campaign alongside them as a test instead, use `POST /v2/campaigns/{campaignId}/launch-test`. Validates all campaign components and reward rules before the transition. Returns the updated campaign on success.",
+        "description" : "Publishes the campaign and sets it live in place of the other live campaigns that share its program label, for a time-limited promotion. Each of those campaigns gets a pause date equal to this campaign's start date. To run the campaign alongside them as a test instead, use `POST /v2/campaigns/{campaignId}/launch-test`. Only a `MARKETING` campaign that is not already `LIVE` can be launched. A launch with `start_date` is refused when another campaign with the same program label is already scheduled to start. Validates all campaign components and reward rules before the transition. Returns the updated campaign on success.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -114910,7 +114910,7 @@
     },
     "/v2/campaigns/{campaignId}/pause" : {
       "post" : {
-        "description" : "Transitions the campaign to paused state, temporarily halting participant eligibility and reward processing. The campaign can be resumed by publishing it again. Send no body, or a body without `date` such as `{}`, to pause it now. Send `{\"date\": \"<ISO 8601>\"}` to schedule the pause. Send `{\"date\": null}` to clear the pause date: this cancels a scheduled pause, and on a campaign that is already paused it clears the date that paused it, so the campaign resumes.",
+        "description" : "Transitions the campaign to paused state, temporarily halting participant eligibility and reward processing. To resume it, send `{\"date\": null}` to this endpoint, or call `POST /v2/campaigns/{campaignId}/live`. Send no body, or a body without `date` such as `{}`, to pause it now. Send `{\"date\": \"<ISO 8601>\"}` to schedule the pause. Send `{\"date\": null}` to clear the pause date: this cancels a scheduled pause, and on a campaign that is already paused it clears the date that paused it, so the campaign resumes.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
