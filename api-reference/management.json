@@ -20202,7 +20202,7 @@
       "CampaignPublishRequest" : {
         "properties" : {
           "launch" : {
-            "description" : "Set to `true` to also set the campaign's start date to now, so a campaign that has not launched goes live. Omit it, or set it to `false`, to publish without setting a start date.",
+            "description" : "Set to `true` to also set the campaign's start date to now, so a campaign that has not launched goes live. This also removes any pause, end or stop, and any scheduled stop date. Omit it, or set it to `false`, to publish without setting a start date.",
             "nullable" : true,
             "type" : "boolean"
           },
@@ -112921,7 +112921,7 @@
     },
     "/v2/campaigns/{campaignId}/live" : {
       "post" : {
-        "description" : "Sets the campaign's start date to now, which sets it `LIVE` with its last published version. A pending draft stays a draft, and a campaign that has never been published does not go live: publish it first with `POST /v2/campaigns/{campaignId}/publish`, or publish and go live in one call with `{\"launch\": true}` in that request. No other campaign changes, including live campaigns with the same program label. To replace those, use `POST /v2/campaigns/{campaignId}/launch-burst`. Validates all components and reward rules before the transition. Returns the updated campaign.",
+        "description" : "Sets the campaign's start date to now, which sets it `LIVE` with its last published version. It also removes any pause, end or stop, and any scheduled stop date, so a `PAUSED`, `ENDED` or `STOPPED` campaign goes `LIVE` again and runs with no stop date. A pending draft stays a draft, and a campaign that has never been published does not go live: publish it first with `POST /v2/campaigns/{campaignId}/publish`, or publish and go live in one call with `{\"launch\": true}` in that request. No other campaign changes, including live campaigns with the same program label. To replace those, use `POST /v2/campaigns/{campaignId}/launch-burst`. Validates all components and reward rules before the transition. Returns the updated campaign.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
@@ -115168,7 +115168,7 @@
     },
     "/v2/campaigns/{campaignId}/publish" : {
       "post" : {
-        "description" : "Validates, builds, and publishes the campaign's draft, making it the version Extole serves. Publishing a `MARKETING` campaign sets no start date, so a `NOT_LAUNCHED` campaign with no start date stays `NOT_LAUNCHED`; other campaign types get a start date when saved. Send `{\"launch\": true}` to also set the start date to now, which sets a `NOT_LAUNCHED` campaign `LIVE`, or call `POST /v2/campaigns/{campaignId}/live` after publishing. The optional request body also records a version `message`. Returns the published campaign. Validates all components, controllers, flow steps, and reward rules before publishing; validation failures return descriptive 4xx errors from the various validation exception types.",
+        "description" : "Validates, builds, and publishes the campaign's draft, making it the version Extole serves. Publishing a `MARKETING` campaign sets no start date, so a `NOT_LAUNCHED` campaign with no start date stays `NOT_LAUNCHED`; other campaign types get a start date when saved. Send `{\"launch\": true}` to also set the start date to now, which sets a `NOT_LAUNCHED` campaign `LIVE`, or call `POST /v2/campaigns/{campaignId}/live` after publishing. Both also remove any pause, end or stop, and any scheduled stop date. The optional request body also records a version `message`. Returns the published campaign. Validates all components, controllers, flow steps, and reward rules before publishing; validation failures return descriptive 4xx errors from the various validation exception types.",
         "parameters" : [ {
           "in" : "path",
           "name" : "campaignId",
