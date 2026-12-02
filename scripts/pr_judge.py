@@ -946,10 +946,7 @@ def send_back_review_body(pull, verdict: dict) -> str:
 
 
 AGENT_SEND_BACK_ROUNDS = 4
-AGENT_ACCOUNTS_AND_PAUSE_MARKERS = (
-    (("extole-garry[bot]",), "<!-- garry:pr-review-paused -->"),
-    (("extole-ada", "extole-ada-lovelace[bot]"), "<!-- ada-automated-review-paused -->"),
-)
+PAUSE_MARKERS = ("<!-- garry:pr-review-paused -->", "<!-- ada-automated-review-paused -->")
 
 
 def is_a_person(account: dict | None) -> bool:
@@ -965,16 +962,13 @@ def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
 
 
 def author_paused(comments: list[dict], author_login: str, last_person: str) -> bool:
-    login = reason_ab.github_login(author_login)
-    for accounts, marker in AGENT_ACCOUNTS_AND_PAUSE_MARKERS:
-        if login not in accounts:
-            continue
-        return any(
-            (comment.get("user") or {}).get("login") in accounts and marker in (comment.get("body") or "")
-            and (comment.get("created_at") or "") > last_person
-            for comment in comments
-        )
-    return False
+    accounts = author_replies.accounts_of(reason_ab.github_login(author_login))
+    return any(
+        (comment.get("user") or {}).get("login") in accounts
+        and any(marker in (comment.get("body") or "") for marker in PAUSE_MARKERS)
+        and (comment.get("created_at") or "") > last_person
+        for comment in comments
+    )
 
 
 def why_the_author_stopped(floor: FloorResult) -> str | None:
