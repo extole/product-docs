@@ -107,6 +107,39 @@ class SettleTests(unittest.TestCase):
         self.assertTrue(posts_send_back_review(verdict, HEAD, ""))
 
 
+class EarlierSentenceTests(unittest.TestCase):
+    REMOVED = "Do not listen for input events such as `signed_up` and test them for consent."
+    CARRIED = f"Still open from `bbbbbbbbbbbb`: {PAGE}: delete the closing sentence, \"{REMOVED}\" It is written from one conversation."
+
+    def settled(self, item, source_check_result=(), **known):
+        verdict = {"verdict": "send-back", "send_back": [item], "send_back_findings": [item], "send_back_claims": [],
+                   "reasons": [], "suggestions": [], **known}
+        settle_wording(verdict, PULL, check(None if source_check_result is None else list(source_check_result)))
+        return verdict
+
+    def test_a_carried_ask_keeps_the_sentence_it_quoted_after_the_author_removed_it(self):
+        verdict = self.settled(self.CARRIED, carried_send_back=[self.CARRIED])
+        self.assertIn(self.REMOVED, send_back_review_body(PULL, verdict))
+        self.assertNotIn(suggested_wording.WITHHELD, verdict["send_back"][0])
+        self.assertEqual(verdict["wording_pending"], [])
+
+    def test_a_carried_ask_does_not_wait_for_the_source_check_to_read_its_quotes(self):
+        verdict = self.settled(self.CARRIED, source_check_result=None, carried_send_back=[self.CARRIED])
+        self.assertEqual(verdict["wording_pending"], [])
+        self.assertTrue(posts_send_back_review(verdict, HEAD, ""))
+
+    def test_a_new_ask_that_quotes_a_sentence_an_earlier_ask_recorded_keeps_it(self):
+        item = f"{PAGE}: the deletion of \"{self.REMOVED}\" left the paragraph without an ending."
+        verdict = self.settled(item, known_sentences=[self.REMOVED])
+        self.assertIn(self.REMOVED, verdict["send_back"][0])
+        self.assertNotIn("Suggested wording withheld", " ".join(verdict["reasons"]))
+
+    def test_wording_the_judge_proposes_is_still_withheld(self):
+        item = f"{PAGE}: replace it with \"{WORDING}\""
+        verdict = self.settled(item, known_sentences=[self.REMOVED])
+        self.assertIn(suggested_wording.WITHHELD, verdict["send_back"][0])
+
+
 class SourceCheckPayloadTests(unittest.TestCase):
     def test_a_check_with_no_wording_result_has_not_read_wording(self):
         self.assertIsNone(check().suggestions)

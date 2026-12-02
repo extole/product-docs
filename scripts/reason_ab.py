@@ -27,7 +27,6 @@ COMMENT_LABEL = "**Reason A/B** (F17, decides for a pull request with a hypothes
 HYPOTHESIS_BLOCK = re.compile(r"^## Hypothesis[ \t]*$.*?```json[ \t]*\n.*?\n```", re.MULTILINE | re.DOTALL)
 AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS = ("extole-garry[bot]", "extole-ada-lovelace[bot]")
 WORKFLOW_POSTER = "github-actions[bot]"
-AGENT_SEND_BACK_ROUNDS = 2
 COUNTING_IMPROVED = "improved"
 COULD_NOT_RUN = "could-not-run"
 NOT_REQUIRED = "not-required"
@@ -54,6 +53,7 @@ class ReasonAb:
     updated_at: str
     posted_by_author: bool
     head_committed_at: str
+    unchanged_since: str = ""
 
 
 def _time(iso_time: str) -> datetime:
@@ -98,9 +98,30 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
     )
 
 
+def posted_after_head(result: ReasonAb) -> bool:
+    return _time(result.updated_at) >= _time(result.head_committed_at)
+
+
+def is_current(result: ReasonAb) -> bool:
+    return posted_after_head(result) or bool(result.unchanged_since)
+
+
+def committed_at(commit: dict) -> datetime:
+    return _time(commit["commit"]["committer"]["date"])
+
+
+def commit_when_posted(commits: list[dict], posted_at: str) -> str | None:
+    earlier = [commit for commit in commits if committed_at(commit) <= _time(posted_at)]
+    newest = max(earlier, key=committed_at, default=None)
+    return newest["sha"] if newest else None
+
+
 def freshness(result: ReasonAb) -> str:
-    if _time(result.updated_at) >= _time(result.head_committed_at):
+    if posted_after_head(result):
         return "after the head commit"
+    if result.unchanged_since:
+        return (f"posted before the head commit ({_minute(result.head_committed_at)}), but every file this pull request "
+                f"changes is the same at the head as at `{result.unchanged_since[:12]}`, its newest commit then")
     return f"STALE: posted before the head commit ({_minute(result.head_committed_at)}), so it graded other code"
 
 
@@ -140,7 +161,7 @@ def is_trusted_poster(result: ReasonAb) -> bool:
 def why_no_result_counts(result: ReasonAb | None) -> str | None:
     if result is None:
         return "No reason A/B result is posted"
-    if _time(result.updated_at) < _time(result.head_committed_at):
+    if not is_current(result):
         return "The reason A/B result was posted before the head commit, so it graded other code"
     if not is_trusted_poster(result):
         return (f"The reason A/B result was posted by {result.posted_by}, whose result informs but does not count: "
@@ -161,14 +182,10 @@ def tallies(result: ReasonAb) -> str:
             f"agreed pairs B {pairs['B']}, A {pairs['A']}, tie {pairs['tie']} of {pairs['of']}")
 
 
-def decide(body: str, result: ReasonAb | None, head_sha: str, send_back_rounds: int) -> Decision:
+def decide(body: str, result: ReasonAb | None, head_sha: str) -> Decision:
     if not has_hypothesis(body):
         return Decision(NOT_REQUIRED, "no hypothesis, not required")
     missing = why_no_result_counts(result)
-    if missing and send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
-        return Decision(HOLD, f"F17: {missing}, and the author's agent has had {send_back_rounds} send-back rounds since "
-                              "a person last commented, so it has stopped. A person decides whether to run the reason A/B "
-                              "or to judge the change without it.")
     if missing:
         return Decision(RUN, f"F17: {missing}. Run the reason A/B on the head commit `{head_sha[:12]}` and post the "
                              "result. `merge-floor` needs a counting `improved`.")
