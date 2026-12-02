@@ -145,10 +145,12 @@ def record_line(head: str, items: list[str], added_text: str) -> str | None:
     return RECORD_LINE.format(payload=payload)
 
 
-def split_by_diff(earlier: EarlierAsks | None, added_text: str) -> tuple[list[Ask], list[Ask]]:
+def split_by_diff(earlier: EarlierAsks | None, added_text: str | None) -> tuple[list[Ask], list[Ask]]:
     """The asks whose recorded sentences are all gone from the diff, and the asks the model must account for."""
     if earlier is None:
         return [], []
+    if added_text is None:
+        return [], list(earlier.asks)
     gone, remaining = [], []
     for ask in earlier.asks:
         still_there = [sentence for sentence in ask.present or [] if suggested_wording.normalized(sentence) in added_text]

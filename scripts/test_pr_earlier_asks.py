@@ -127,6 +127,10 @@ class SplitByDiffTests(unittest.TestCase):
         gone, remaining = earlier_asks.split_by_diff(self.earlier(RECONCILE_ASK), suggested_wording.added_text(pull_adding()))
         self.assertEqual((gone, [ask.label for ask in remaining]), ([], ["E1"]))
 
+    def test_every_ask_goes_to_the_model_when_a_page_diff_is_missing(self):
+        gone, remaining = earlier_asks.split_by_diff(self.earlier(DELETE_ASK), None)
+        self.assertEqual((gone, [ask.label for ask in remaining]), ([], ["E1"]))
+
     def test_an_ask_from_before_the_record_goes_to_the_model(self):
         earlier = earlier_asks.from_reviews([unlabelled_review(EARLIER_HEAD, [DELETE_ASK])], HEAD)
         gone, remaining = earlier_asks.split_by_diff(earlier, suggested_wording.added_text(pull_adding(KEPT)))

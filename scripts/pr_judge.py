@@ -135,8 +135,9 @@ Judge the change against the corpus (one home, displacement), not the diff alone
 
 ACCOUNT_AGAIN = """Your reply left out these earlier asks in `earlier_asks`: {labels}. Return `earlier_asks` \
 with one entry for each of them, with `ask` set to the label alone, such as "E1". Use `done` when the current diff \
-makes the edit, `open` when it still applies, and `withdrawn` with the reason when it was wrong. Decide from the \
-pull request, the diff and the EARLIER ASKS block above."""
+makes the edit, `open` when it still applies, and `withdrawn` with the reason when it was wrong. For an ask the \
+author disputed, `open` needs a reason that answers the author. Decide from the pull request, the diff and the \
+EARLIER ASKS block above."""
 
 EARLIER_ASKS_SCHEMA = {
     "type": "object",
@@ -463,6 +464,10 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
                 "request so the author starts again."
             ),
             "reserved": "",
+            "send_back": all_send_back,
+            "send_back_findings": floor_send_back + reason_ab_send_back + carried + judgment_send_back,
+            "send_back_claims": claim_send_back,
+            "send_back_held_for_a_person": True,
             "reasons": reasons
             + ([f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"] if reserved else [])
             + [f"To send back after a person decides: {item}" for item in all_send_back],
@@ -535,7 +540,8 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     context += "\n\n" + source_check.render_context(check)
     context += "\n\n" + suggested_wording.render_context(check)
     earlier = pull.get("earlier_asks")
-    gone, remaining = earlier_asks.split_by_diff(earlier, suggested_wording.added_text(pull))
+    whole_page_diffs = all(entry.get("patch") for entry in pull["files"] if PAGE_PATH.match(entry["filename"]))
+    gone, remaining = earlier_asks.split_by_diff(earlier, suggested_wording.added_text(pull) if whole_page_diffs else None)
     context += "\n\n" + earlier_asks.render_context(earlier, remaining, gone)
     replies = pull.get("author_replies")
     if replies:
@@ -626,7 +632,7 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
     model_suggestions = verdict.pop("suggestions", None) or []
     verdict["wording_pending"] = []
     verdict["verified_wording"] = []
-    if verdict["verdict"] != "send-back":
+    if verdict["verdict"] != "send-back" and not verdict.get("send_back_held_for_a_person"):
         return
     settled = suggested_wording.settle(
         model_suggestions, verdict["send_back"], pull, check,
@@ -982,7 +988,7 @@ def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], h
 
 
 def posts_send_back_review(verdict: dict, head: str, reviewed_heads: str) -> bool:
-    if verdict["verdict"] != "send-back" or not verdict.get("send_back"):
+    if not (verdict["verdict"] == "send-back" or verdict.get("send_back_held_for_a_person")) or not verdict.get("send_back"):
         return False
     if verdict.get("source_check_pending") or verdict.get("wording_pending"):
         return False

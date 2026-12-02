@@ -148,6 +148,12 @@ class AuthorStoppedTests(unittest.TestCase):
         self.assertIn(f"Reserved question R5 also applies: {R5_QUESTION}", verdict["reasons"])
         self.assertNotIn("No person needs to read this yet", body)
 
+    def test_the_review_still_carries_the_asks_for_when_a_person_restarts_the_author(self):
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(author_paused=True))
+        pr_judge.settle_wording(verdict, {"number": 309, "files": []}, None)
+        self.assertTrue(pr_judge.posts_send_back_review(verdict, "a" * 40, ""))
+        self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body({"number": 309, "headRefOid": "a" * 40}, verdict))
+
     def test_two_send_back_rounds_without_a_person_stop_the_author(self):
         self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=1))["verdict"], "send-back")
         verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=2))
