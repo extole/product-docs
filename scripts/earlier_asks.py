@@ -58,6 +58,7 @@ class Reconciled:
     undecided: list[str] = field(default_factory=list)
     progress: str | None = None
     known_sentences: list[str] = field(default_factory=list)
+    dispute_answers: list[str] = field(default_factory=list)
 
 
 def from_reviews(reviews: list[dict], head: str) -> EarlierAsks | None:
@@ -177,33 +178,45 @@ def render_context(earlier: EarlierAsks | None, remaining: list[Ask], gone: list
     return "\n".join(lines)
 
 
-def accounted(remaining: list[Ask], accounting: list[dict]) -> dict[str, dict]:
+def answers_a_dispute(entry: dict) -> bool:
+    return entry["status"] != "open" or bool(str(entry.get("reason") or "").strip())
+
+
+def accounted(remaining: list[Ask], accounting: list[dict], disputed: dict[str, str] | None = None) -> dict[str, dict]:
     labels = {ask.label for ask in remaining}
     entries: dict[str, dict] = {}
     for entry in accounting:
         if not isinstance(entry, dict) or entry.get("status") not in STATUSES:
             continue
         label = ACCOUNTED_LABEL.match(str(entry.get("ask") or ""))
-        if label and label.group(1) in labels:
-            entries.setdefault(label.group(1), entry)
+        if not label or label.group(1) not in labels:
+            continue
+        if label.group(1) in (disputed or {}) and not answers_a_dispute(entry):
+            continue
+        entries.setdefault(label.group(1), entry)
     return entries
 
 
-def unaccounted(remaining: list[Ask], accounting: list[dict]) -> list[Ask]:
-    entries = accounted(remaining, accounting)
+def unaccounted(remaining: list[Ask], accounting: list[dict], disputed: dict[str, str] | None = None) -> list[Ask]:
+    entries = accounted(remaining, accounting, disputed)
     return [ask for ask in remaining if ask.label not in entries]
 
 
-def reconcile(earlier: EarlierAsks | None, gone: list[Ask], remaining: list[Ask], accounting: list[dict]) -> Reconciled:
+def reconcile(earlier: EarlierAsks | None, gone: list[Ask], remaining: list[Ask], accounting: list[dict],
+              author_statuses: dict[str, dict] | None = None) -> Reconciled:
     """The asks still open, worded for the next review; the asks the judge could not decide; and the progress line."""
     if earlier is None:
         return Reconciled()
-    entries = accounted(remaining, accounting)
+    author_statuses = author_statuses or {}
+    disputed = {label: entry["reason"] for label, entry in author_statuses.items() if entry["status"] == "disputed"}
+    entries = accounted(remaining, accounting, disputed)
     result = Reconciled(known_sentences=[sentence for ask in earlier.asks for sentence in ask.present or []])
     progress = []
     for ask in earlier.asks:
+        author_commit = (author_statuses.get(ask.label) or {}).get("commit")
+        by_author = f" (the author's `{author_commit[:12]}`)" if author_commit else ""
         if ask in gone:
-            progress.append(f"{ask.label} done (the sentences it quoted are gone)")
+            progress.append(f"{ask.label} done (the sentences it quoted are gone){by_author}")
             continue
         entry = entries.get(ask.label)
         if entry is None:
@@ -211,11 +224,16 @@ def reconcile(earlier: EarlierAsks | None, gone: list[Ask], remaining: list[Ask]
             result.undecided.append(f"{ask.label} ({ask.text[:MAX_UNDECIDED_ASK_CHARACTERS]})")
             continue
         status = entry["status"]
-        progress.append(f"{ask.label} {status}")
+        reason = str(entry.get("reason") or "no reason given")[:MAX_REASON_CHARACTERS]
+        if ask.label in disputed and status == "done":
+            status = "withdrawn"
+        progress.append(f"{ask.label} {status}{by_author if status == 'done' else ''}")
         if status == "open":
             result.carried.append(f"Still open from `{earlier.head[:12]}`: {ask.text}")
+            if ask.label in disputed:
+                result.dispute_answers.append(f"{ask.label} of `{earlier.head[:12]}` stays open: {reason}")
+                result.reasons.append(f"Kept earlier ask {ask.label} open over the author's dispute: {reason}")
         elif status == "withdrawn":
-            reason = str(entry.get("reason") or "no reason given")[:MAX_REASON_CHARACTERS]
             result.reasons.append(f"Withdrew earlier ask {ask.label}: {reason}")
     result.progress = f"Earlier asks from `{earlier.head[:12]}`: {', '.join(progress)}."
     return result
