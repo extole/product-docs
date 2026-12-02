@@ -14,6 +14,7 @@ enforces is defined there, each stated in full, so writing to it needs no other 
 - Skill: [`.agents/skills/product-docs-placement/SKILL.md`](.agents/skills/product-docs-placement/SKILL.md) — **load before writing a new page**: which tab and group the page belongs in. Guides is not the default.
 - Skill: [`.agents/skills/product-docs-authoring/SKILL.md`](.agents/skills/product-docs-authoring/SKILL.md) — the authoring workflow, PR flow, and pre-PR self-review.
 - Skill: [`.agents/skills/mintlify-branch-preview/SKILL.md`](.agents/skills/mintlify-branch-preview/SKILL.md) — **load before creating any branch/PR**: how to get a rendered preview, and the `npx mint@latest validate` gate every change owes.
+- Skill: [`.agents/skills/docs-site-design/SKILL.md`](.agents/skills/docs-site-design/SKILL.md) — **load before changing how the site looks**: which of `docs.json`, `style.css` and `public/style.css` styles what, and the design rubric a page is scored against.
 - Rule (always-on): [`.agents/rules/product-docs-style.mdc`](.agents/rules/product-docs-style.mdc) — a short pointer to the standards file, plus three guardrails.
 
 ### Why the standards live in `.mintlify/`
@@ -76,6 +77,8 @@ distillation and defers to them.
 3. the branch up to date with `main`.
 
 `mint validate` catches broken MDX and a `docs.json` entry pointing at a missing file. The **`new findings`** check catches the reverse, a page absent from `docs.json`, and a link to a page that does not exist. It is not required, so read it before you approve: a red `new findings` with "New ... finding" annotations is a defect in the change, and "check did not run" says nothing about the change. Placement in the right group stays a reviewer responsibility.
+
+The **`docs judge verdict`** status shows the judge's verdict on the latest commit. It is not required either. Merge only when it is green: yellow means the judge or the source check has not finished with this commit, and red means the judge sent the change back or held it. On a `needs-human` verdict the status is green, and the judge's comment holds the question to answer first.
 
 ## Critical rules
 
