@@ -132,6 +132,19 @@ it has not run, mark the claim `unreadable`.
 Judge the change against the corpus (one home, displacement), not the diff alone."""
 
 
+ACCOUNT_AGAIN = """Your reply left out these earlier asks in `earlier_asks`: {labels}. Return `earlier_asks` \
+with one entry for each of them, with `ask` set to the label alone, such as "E1". Use `done` when the current diff \
+makes the edit, `open` when it still applies, and `withdrawn` with the reason when it was wrong. Decide from the \
+pull request, the diff and the EARLIER ASKS block above."""
+
+EARLIER_ASKS_SCHEMA = {
+    "type": "object",
+    "properties": {"earlier_asks": SCHEMA["properties"]["earlier_asks"]},
+    "required": ["earlier_asks"],
+    "additionalProperties": False,
+}
+
+
 class JudgeError(RuntimeError):
     pass
 
@@ -329,16 +342,24 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
     related = list(verdict.get("related_open") or [])
     carried = list(verdict.get("carried_send_back") or [])
 
-    if floor.fork or floor.diff_truncated or floor.preview_unreachable or floor.tool_failures:
+    undecided = list(verdict.get("undecided_asks") or [])
+    inputs_failed = floor.fork or floor.diff_truncated or floor.preview_unreachable or floor.tool_failures
+    if inputs_failed or undecided:
+        undecided_question = (
+            f"The judge is unsure: it could not decide whether these earlier asks are done: {'; '.join(undecided)}. "
+            "Read them against the diff, then comment on the pull request or change the label."
+        )
         verdict.update({
             "verdict": "needs-human",
-            "human_question": "The judge is unsure.",
+            "human_question": "The judge is unsure." if inputs_failed else undecided_question,
             "reserved": "",
             "reasons": reasons + [
                 *(["fork pull request"] if floor.fork else []),
                 *(["diff truncated"] if floor.diff_truncated else []),
                 *(["preview unreachable"] if floor.preview_unreachable else []),
                 *floor.tool_failures,
+                *([f"The judge could not decide whether these earlier asks are done: {'; '.join(undecided)}."] if undecided else []),
+                *[f"To send back after a person decides: {item}" for item in (carried if undecided else [])],
             ],
         })
         return verdict
@@ -467,7 +488,8 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     context += "\n\n" + source_check.render_context(check)
     context += "\n\n" + suggested_wording.render_context(check)
     earlier = pull.get("earlier_asks")
-    context += "\n\n" + earlier_asks.render_context(earlier)
+    gone, remaining = earlier_asks.split_by_diff(earlier, suggested_wording.added_text(pull))
+    context += "\n\n" + earlier_asks.render_context(earlier, remaining, gone)
     context += "\n\n" + reason_ab.render_context(floor.reason_ab_decision, floor.reason_ab_reason, pull.get("reason_ab"))
 
     try:
@@ -481,15 +503,16 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
                         ["No API key reached the job."])
 
     client = anthropic.Anthropic()
+    system = [{
+        "type": "text",
+        "text": f"{SYSTEM_PREAMBLE}\n\n# RUBRIC\n\n{rubric}\n\n# WRITING STANDARDS\n\n{standards}",
+        "cache_control": {"type": "ephemeral"},
+    }]
     try:
         response = client.messages.create(
             model=MODEL,
             max_tokens=6000,
-            system=[{
-                "type": "text",
-                "text": f"{SYSTEM_PREAMBLE}\n\n# RUBRIC\n\n{rubric}\n\n# WRITING STANDARDS\n\n{standards}",
-                "cache_control": {"type": "ephemeral"},
-            }],
+            system=system,
             messages=[{"role": "user", "content": context}],
             output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
         )
@@ -508,14 +531,42 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     pending = source_check.reason(check, checked)
     if pending:
         verdict["reasons"] = list(verdict.get("reasons") or []) + [pending]
-    carried, carry_reasons = earlier_asks.reconcile(earlier, verdict.get("earlier_asks") or [])
-    verdict["carried_send_back"] = carried
-    verdict["reasons"] = list(verdict.get("reasons") or []) + carry_reasons
+    accounting = list(verdict.get("earlier_asks") or [])
+    missing = earlier_asks.unaccounted(remaining, accounting)
+    if missing:
+        accounting += account_again(client, system, context, text, missing)
+    reconciled = earlier_asks.reconcile(earlier, gone, remaining, accounting)
+    verdict["carried_send_back"] = reconciled.carried
+    verdict["undecided_asks"] = reconciled.undecided
+    verdict["earlier_asks_progress"] = reconciled.progress
+    verdict["known_sentences"] = reconciled.known_sentences
+    verdict["reasons"] = list(verdict.get("reasons") or []) + reconciled.reasons
     verdict = apply_verdict_steps(verdict, floor)
     settle_wording(verdict, pull, check)
     verdict["source_check_pending"] = checked and check is None
     verdict["usage"] = usage_of(response)
     return verdict
+
+
+def account_again(client, system: list[dict], context: str, first_reply: str, missing: list[earlier_asks.Ask]) -> list[dict]:
+    try:
+        response = client.messages.create(
+            model=MODEL,
+            max_tokens=2000,
+            system=system,
+            messages=[
+                {"role": "user", "content": context},
+                {"role": "assistant", "content": first_reply},
+                {"role": "user", "content": ACCOUNT_AGAIN.format(labels=", ".join(ask.label for ask in missing))},
+            ],
+            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": EARLIER_ASKS_SCHEMA}},
+        )
+        reply = json.loads("".join(block.text for block in response.content if block.type == "text"))
+    except Exception as error:  # noqa: BLE001
+        print(f"re-asking for the earlier asks failed: {type(error).__name__}: {str(error)[:200]}")
+        return []
+    entries = reply.get("earlier_asks") if isinstance(reply, dict) else None
+    return entries if isinstance(entries, list) else []
 
 
 def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | None) -> None:
@@ -603,7 +654,7 @@ def comment_send_back(verdict: dict) -> list[str]:
     claim_line = [
         f"Claims that source contradicts or only partly supports: {claim_count}. Each is listed under **Claims**."
     ] if claim_count else []
-    return verdict["send_back_findings"] + claim_line
+    return earlier_asks.labelled_items(verdict["send_back_findings"]) + claim_line
 
 
 NEXT_STEP = {
@@ -692,6 +743,7 @@ def render(pull, verdict, floor: FloorResult, safe: pr_safe.SafeClass):
         "",
         f"**A person needs to:** {person_action(verdict)}",
         "",
+        *([verdict["earlier_asks_progress"], ""] if verdict.get("earlier_asks_progress") else []),
         checks_line(pull, floor),
         "",
     ]
@@ -774,13 +826,20 @@ def send_back_review_marker(head: str) -> str:
 def send_back_review_body(pull, verdict: dict) -> str:
     author = (pull.get("author") or {}).get("login", "unknown")
     head = pull.get("headRefOid") or ""
+    items = [" ".join(item.split()) for item in verdict["send_back"]]
     lines = [
         send_back_review_marker(head),
         f"Docs judge send-back for `{head[:12]}`. `{author}`, make these edits and push. "
         "The judge runs again on the new commit.",
         "",
-    ] + [f"- {' '.join(item.split())}" for item in verdict["send_back"]]
+    ]
+    if verdict.get("earlier_asks_progress"):
+        lines += [verdict["earlier_asks_progress"], ""]
+    lines += [f"- {item}" for item in earlier_asks.labelled_items(items)]
     lines += suggested_wording.review_lines(verdict.get("verified_wording") or [])
+    record = earlier_asks.record_line(head, items, suggested_wording.added_text(pull))
+    if record:
+        lines += ["", record]
     return "\n".join(lines + ["", "🤖 _Posted by an AI agent._"])
 
 

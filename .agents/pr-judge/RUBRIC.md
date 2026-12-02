@@ -225,17 +225,29 @@ name and the author can fix never waits for the docs owner.
 
 ### Earlier asks
 
-Each round reads the judge's last send-back review on an earlier commit. Account for every ask in
-it in `earlier_asks`:
+The send-back review labels each ask `E1`, `E2`, ... in order. A source-check claim line has no
+label, because the check settles it again on every commit. A hidden `docs-judge-asks` line at the
+end of the review records, for each label, the quoted sentences of that ask that the diff held at
+that commit.
 
-- `done`: the current diff makes the edit.
-- `open`: it still applies. The judge repeats it in the review, so do not write it again in
-  `send_back`.
-- `withdrawn`: it was wrong. Give the reason, which goes in the comment.
+Each round reads the judge's last send-back review on an earlier commit:
 
-An ask left out stays open. Do not ask for the opposite of an open ask without withdrawing it. An
-author's agent stops after two rounds, so an ask that changes or vanishes between rounds costs a
-round. The source check settles its own claim lines again on every commit, so they are not carried.
+1. When every sentence the record names for an ask is gone from the diff, the ask is `done`. The
+   judge decides this without the model.
+2. Account for every other ask in `earlier_asks`. Set `ask` to the label alone, such as `E1`:
+   - `done`: the current diff makes the edit.
+   - `open`: it still applies. The judge repeats it in the review, so do not write it again in
+     `send_back`.
+   - `withdrawn`: it was wrong. Give the reason, which goes in the comment.
+3. When the reply leaves an ask out, the judge asks once more for `earlier_asks` alone. An ask that
+   is still left out is not carried. The verdict is `needs-human`, reported as "the judge is
+   unsure", and the question names each such ask.
+
+Do not ask for the opposite of an open ask without withdrawing it. An author's agent stops after two
+rounds, so an ask that changes or vanishes between rounds costs a round.
+
+The review and the comment open with one line that says how each earlier ask was decided, for
+example "Earlier asks from `<sha>`: E1 done, E2 open, E3 withdrawn."
 
 ### Suggested wording
 
@@ -314,8 +326,8 @@ The judge returns one object:
 - `reach`: the F12 result, and each F13 phrasing with the ranks on each host.
 - `reasons`: each reason names the file, the line or section, and the check that raised it.
 - `related_open`: the other open pull requests on the same pages.
-- `earlier_asks`: each ask from the last send-back review (`E1`, `E2`, ...), with `done`, `open` or
-  `withdrawn` and the reason.
+- `earlier_asks`: each ask from the last send-back review that the judge did not already settle,
+  with `ask` set to its label (`E1`, `E2`, ...), `done`, `open` or `withdrawn`, and the reason.
 - `suggestions`: each sentence the judge suggests the author paste, with its page and the sentence
   it replaces.
 

@@ -52,12 +52,22 @@ def diff_text(pull: dict) -> str:
     return normalized("\n".join(lines))
 
 
-def quoted_wording(item: str, in_diff: str) -> list[str]:
+def added_text(pull: dict) -> str:
+    lines = []
+    for entry in pull.get("files") or []:
+        for line in (entry.get("patch") or "").splitlines():
+            if line.startswith("+") and not line.startswith("+++"):
+                lines.append(line[1:])
+    return normalized("\n".join(lines))
+
+
+def quoted_spans(item: str) -> list[str]:
     spans = [first or second for first, second in QUOTED.findall(item)]
-    return [
-        span for span in spans
-        if len(normalized(span)) >= MIN_WORDING_CHARACTERS and " " in span.strip() and normalized(span) not in in_diff
-    ]
+    return [span for span in spans if len(normalized(span)) >= MIN_WORDING_CHARACTERS and " " in span.strip()]
+
+
+def quoted_wording(item: str, in_diff: str) -> list[str]:
+    return [span for span in quoted_spans(item) if normalized(span) not in in_diff]
 
 
 def suggestion(page: str, replaces: str, wording: str) -> dict:
