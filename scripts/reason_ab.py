@@ -1,9 +1,9 @@
-"""Read the blind reason A/B result on a pull request (RUBRIC v2, F17).
+"""Read the blind reason A/B result on a pull request, and decide what it means (RUBRIC v2, F17).
 
 The pull request's author runs the A/B and posts one comment, updated in place on a rerun, that
 carries the marker below. It replays the rated conversation without and with the change and grades
-each answer against criteria written before the change. The judge reads it as a test the author
-ran: it informs the verdict and never decides it.
+each answer against criteria written before the change. For a pull request whose body carries a
+pre-registered hypothesis, a counting result decides whether `merge-floor` is possible.
 """
 
 from __future__ import annotations
@@ -22,8 +22,25 @@ DIRECTION = re.compile(
 )
 EXTENDED = re.compile(r"^Extended from \d+ to \d+ runs per arm", re.MULTILINE)
 GITHUB_APP_AUTHOR_PREFIX = "app/"
-FACT_LABEL = "REASON A/B (F17, informs only, never decides the verdict)"
-COMMENT_LABEL = "**Reason A/B** (F17, informs only)"
+FACT_LABEL = "REASON A/B (F17, decides for a pull request with a hypothesis)"
+COMMENT_LABEL = "**Reason A/B** (F17, decides for a pull request with a hypothesis)"
+HYPOTHESIS_BLOCK = re.compile(r"^## Hypothesis[ \t]*$.*?```json[ \t]*\n.*?\n```", re.MULTILINE | re.DOTALL)
+AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS = ("extole-garry[bot]", "extole-ada-lovelace[bot]")
+WORKFLOW_POSTER = "github-actions[bot]"
+AGENT_SEND_BACK_ROUNDS = 2
+COUNTING_IMPROVED = "improved"
+COULD_NOT_RUN = "could-not-run"
+NOT_REQUIRED = "not-required"
+SATISFIED = "satisfied"
+RUN = "run"
+HOLD = "hold"
+QUESTION_FOR_A_PERSON = {
+    "no-gain": "the change did not move the rated answer. A person decides whether it is still worth merging",
+    "not-reproduced": "the answer without the change already meets the criteria. A person decides whether something else already fixed it",
+    "partial-gain": "the change helped but did not pass every run. A person decides whether the remaining failure matters",
+}
+MISMATCH_QUESTION = ("the criteria test the transcript's defect, not the rater's stated reason. "
+                     "A person decides whether the transcript's defect is the one the rater meant")
 
 
 @dataclass
@@ -105,9 +122,74 @@ def describe(result: ReasonAb | None) -> str:
     return "; ".join(parts)
 
 
-def render_context(result: ReasonAb | None) -> str:
-    return f"{FACT_LABEL}: {describe(result)}"
+@dataclass
+class Decision:
+    kind: str
+    reason: str
 
 
-def comment_line(result: ReasonAb | None) -> str | None:
-    return f"{COMMENT_LABEL}: {describe(result)}" if result else None
+def has_hypothesis(body: str) -> bool:
+    return bool(HYPOTHESIS_BLOCK.search(body))
+
+
+def is_trusted_poster(result: ReasonAb) -> bool:
+    own_agent_author = result.posted_by in AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS and result.posted_by_author
+    return own_agent_author or result.posted_by == WORKFLOW_POSTER
+
+
+def why_no_result_counts(result: ReasonAb | None) -> str | None:
+    if result is None:
+        return "No reason A/B result is posted"
+    if _time(result.updated_at) < _time(result.head_committed_at):
+        return "The reason A/B result was posted before the head commit, so it graded other code"
+    if not is_trusted_poster(result):
+        return (f"The reason A/B result was posted by {result.posted_by}, whose result informs but does not count: "
+                "only the pull request's own agent author or the workflow posts a counting result")
+    if result.outcome == COULD_NOT_RUN:
+        return "The reason A/B could not run on the head commit"
+    if result.outcome is None:
+        return "The reason A/B comment has no reason-ab: line"
+    return None
+
+
+def tallies(result: ReasonAb) -> str:
+    if not (result.criteria and result.agreed_pairs):
+        return str(result.outcome)
+    (a_met, a_checked), (b_met, b_checked) = result.criteria["A"], result.criteria["B"]
+    pairs = result.agreed_pairs
+    return (f"{result.outcome}, criteria A {a_met}/{a_checked}, B {b_met}/{b_checked}, "
+            f"agreed pairs B {pairs['B']}, A {pairs['A']}, tie {pairs['tie']} of {pairs['of']}")
+
+
+def decide(body: str, result: ReasonAb | None, head_sha: str, send_back_rounds: int) -> Decision:
+    if not has_hypothesis(body):
+        return Decision(NOT_REQUIRED, "no hypothesis, not required")
+    missing = why_no_result_counts(result)
+    if missing and send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
+        return Decision(HOLD, f"F17: {missing}, and the author's agent has had {send_back_rounds} send-back rounds since "
+                              "a person last commented, so it has stopped. A person decides whether to run the reason A/B "
+                              "or to judge the change without it.")
+    if missing:
+        return Decision(RUN, f"F17: {missing}. Run the reason A/B on the head commit `{head_sha[:12]}` and post the "
+                             "result. `merge-floor` needs a counting `improved`.")
+    questions = [MISMATCH_QUESTION] if result.reason_mismatch else []
+    if result.outcome in QUESTION_FOR_A_PERSON:
+        questions.insert(0, QUESTION_FOR_A_PERSON[result.outcome])
+    if result.outcome == COUNTING_IMPROVED and not questions:
+        return Decision(SATISFIED, f"counts: {tallies(result)}, on the head commit, so `merge-floor` stays possible")
+    question = ". ".join(questions) if questions else "its outcome is not one this judge knows. A person reads it"
+    return Decision(HOLD, f"F17: the reason A/B counts and says {tallies(result)}: {question}.")
+
+
+def fact(kind: str, reason: str, result: ReasonAb | None) -> str:
+    return f"{kind}: {reason.removeprefix('F17: ')}; result: {describe(result)}"
+
+
+def render_context(kind: str, reason: str, result: ReasonAb | None) -> str:
+    return f"{FACT_LABEL}: {fact(kind, reason, result)}"
+
+
+def comment_line(kind: str, reason: str, result: ReasonAb | None) -> str | None:
+    if result is None and kind == NOT_REQUIRED:
+        return None
+    return f"{COMMENT_LABEL}: {fact(kind, reason, result)}"

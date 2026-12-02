@@ -178,6 +178,7 @@ def pull_request(repo, number):
     pull["codex_findings"] = codex_findings(review_comments or [])
     reviews = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/reviews?per_page=100"])
     pull["earlier_asks"] = earlier_asks.from_reviews(reviews or [], pull.get("headRefOid") or "")
+    pull["send_back_rounds"] = send_back_rounds_since_a_person(reviews or [], comments or [])
     return pull
 
 
@@ -376,6 +377,20 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
         verdict["reasons"] = reasons
         return verdict
 
+    if floor.reason_ab_decision == reason_ab.HOLD:
+        reserved = verdict.get("reserved") or ""
+        judgment_items = send_back if verdict.get("verdict") == "send-back" else []
+        fixable = send_back_reasons(floor) + carried + judgment_items
+        verdict.update({
+            "verdict": "needs-human",
+            "human_question": floor.reason_ab_reason.removeprefix("F17: "),
+            "reserved": "",
+            "reasons": reasons + [floor.reason_ab_reason]
+            + ([f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"] if reserved else [])
+            + [f"To send back after a person decides: {item}" for item in fixable],
+        })
+        return verdict
+
     floor_send_back = send_back_reasons(floor)
     claim_send_back = [
         f"Claim `{row.get('sentence', '')[:120]}`: {row.get('status')} ({row.get('source')})"
@@ -383,12 +398,13 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
         if row.get("status") in ("contradicted", "partly")
     ]
     judgment_send_back = send_back if verdict.get("verdict") == "send-back" else []
-    all_send_back = floor_send_back + claim_send_back + carried + judgment_send_back
+    reason_ab_send_back = [floor.reason_ab_reason] if floor.reason_ab_decision == reason_ab.RUN else []
+    all_send_back = floor_send_back + reason_ab_send_back + claim_send_back + carried + judgment_send_back
     if all_send_back:
         verdict.update({
             "verdict": "send-back",
             "send_back": all_send_back,
-            "send_back_findings": floor_send_back + carried + judgment_send_back,
+            "send_back_findings": floor_send_back + reason_ab_send_back + carried + judgment_send_back,
             "send_back_claims": claim_send_back,
             "one_line": verdict.get("one_line") or "Fixable defects the author can address.",
             "reasons": reasons,
@@ -452,7 +468,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     context += "\n\n" + suggested_wording.render_context(check)
     earlier = pull.get("earlier_asks")
     context += "\n\n" + earlier_asks.render_context(earlier)
-    context += "\n\n" + reason_ab.render_context(pull.get("reason_ab"))
+    context += "\n\n" + reason_ab.render_context(floor.reason_ab_decision, floor.reason_ab_reason, pull.get("reason_ab"))
 
     try:
         import anthropic
@@ -679,7 +695,7 @@ def render(pull, verdict, floor: FloorResult, safe: pr_safe.SafeClass):
         checks_line(pull, floor),
         "",
     ]
-    reason_ab_line = reason_ab.comment_line(pull.get("reason_ab"))
+    reason_ab_line = reason_ab.comment_line(floor.reason_ab_decision, floor.reason_ab_reason, pull.get("reason_ab"))
     if reason_ab_line:
         lines += [reason_ab_line, ""]
     notes = before_review(floor)
@@ -766,6 +782,22 @@ def send_back_review_body(pull, verdict: dict) -> str:
     ] + [f"- {' '.join(item.split())}" for item in verdict["send_back"]]
     lines += suggested_wording.review_lines(verdict.get("verified_wording") or [])
     return "\n".join(lines + ["", "🤖 _Posted by an AI agent._"])
+
+
+def is_a_person(account: dict | None) -> bool:
+    return (account or {}).get("type") == "User"
+
+
+def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict]) -> int:
+    last_person = max(
+        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user"))]
+        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user"))],
+        default="",
+    )
+    return sum(
+        1 for review in reviews
+        if (review.get("body") or "").startswith(SEND_BACK_REVIEW_MARKER_PREFIX) and (review.get("submitted_at") or "") > last_person
+    )
 
 
 def posts_send_back_review(verdict: dict, head: str, reviewed_heads: str) -> bool:

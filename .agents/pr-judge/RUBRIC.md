@@ -92,7 +92,7 @@ of the model's context.
 | F14 | The change touches a mechanism path (R4) | `needs-human` (R4). The other checks still run and report | Version 1 trigger 7 |
 | F15 | The judge's input was truncated, a tool failed, the preview did not answer, or the pull request comes from a fork | `needs-human` (the judge is unsure). This fails closed. A fork pull request gets the label and no comment | Version 1 trigger 8. 37 of 38 open content previews answer today ([`evidence/preview_census.txt`](evidence/preview_census.txt)) |
 | F16 | Every file the pull request changes is already the same on `main` | `close` | Checked |
-| F17 | Reason A/B: the newest comment that carries `<!-- garry-reason-ab -->`. The floor gives its outcome, the criteria each arm met, the agreed pairs, who posted it, and whether it was posted after the head commit. Today the pull request's author runs and posts it, so weigh it as a test the author ran, and give a result posted before the head commit no weight. `improved` is evidence that the change answers the rated question better, but it replaces no floor check and no source read of a claim. `no-gain`, `partial-gain` and `not-reproduced` are a reason to read what the change actually moves, not a verdict, and `reason-mismatch` means the criteria test the transcript's defect, not the rater's stated reason | Informs only. It forces, raises and lowers no verdict: the A/B outcome is report-only until a person has reviewed 10 `merge-floor` verdicts | New |
+| F17 | Reason A/B. It decides only for a pull request whose body carries a `## Hypothesis` heading with a fenced `json` block, the same test the A/B harness uses. For any other pull request the fact says "no hypothesis, not required" and changes nothing. A result counts only when it was posted at or after the head commit, by the pull request's own agent author (`extole-garry[bot]` or `extole-ada-lovelace[bot]`) or by `github-actions[bot]`. A result from any other account, a person included, informs but does not count, so a comment anyone can write cannot decide a verdict. With a hypothesis, `merge-floor` needs a counting `improved` with no reason-mismatch. A counting `no-gain`, `not-reproduced` or `partial-gain`, or a counting result with reason-mismatch, is `needs-human`, and the question names the outcome, the tallies and what a person decides. No counting result, or a counting `could-not-run`, is `send-back` with the instruction to run the A/B on the head commit and post it. After 2 send-back rounds since a person last commented, the author's agent stops, so a missing result is `needs-human` instead. It never raises a verdict: a counting `improved` changes nothing, and every other check still applies. Its place in "From checks to a verdict" is step 6, so F15, F14, `close`, `consolidate` and `route-elsewhere` come first and stay. The author runs the test, so a counting result is evidence the author produced, bounded by the pre-registered hypothesis that the harness refuses when it was edited after the pull request opened. Results vary from run to run (three runs of one pull request in one day gave `improved`, `partial-gain`, `improved`), so `improved` needs 3 of 3 passing runs, or 4 of 5, with no agreed pair lost. Ben Smith directed this rule on 2026-12-02. It replaces the earlier rule that the A/B outcome was report-only until a person had reviewed 10 `merge-floor` verdicts | With a hypothesis: `needs-human` for a counting result short of a clean `improved`, `send-back` for no counting result. Without one: nothing | New |
 
 ## Claim verification
 
@@ -209,13 +209,16 @@ comment lists every finding, not only the one that decided.
    open consolidation too, if one exists.
 5. J9 routes the whole change: `route-elsewhere`. If J9 routes only part, name the paragraph under
    `send-back`.
-6. Any of these is `send-back`, with every item listed:
+6. F17 holds the change for a person: `needs-human`, with the F17 question. The comment still lists
+   the fixable items from step 7.
+7. Any of these is `send-back`, with every item listed:
    - a failure in F1 to F6, F9, F11 or F12
+   - F17 asks the author to run the reason A/B on the head commit
    - a V status of `contradicted` or `partly`
    - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
-7. Any reserved question from R1 to R5: `needs-human`, with the one question.
-8. Everything else: `merge-floor`.
+8. Any reserved question from R1 to R5: `needs-human`, with the one question.
+9. Everything else: `merge-floor`.
 
 A `send-back` is the verdict that removes the most work from a person. A defect that a machine can
 name and the author can fix never waits for the docs owner.
