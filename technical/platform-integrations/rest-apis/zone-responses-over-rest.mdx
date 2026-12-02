@@ -12,9 +12,16 @@ case.
 
 The controller answers with the first of its actions whose `quality` is `ALWAYS`, or matches the
 quality the request was targeted at. That action is either a creative action, which renders a
-creative, or a display action, with `action_type` `DISPLAY`. When it is a display action, its
-`response` field holds a `javascript@runtime` script that assembles the payload and returns it
-through the response builder, with its status, headers, and body.
+creative, or a display action, with `action_type` `DISPLAY`. A display action builds the payload
+from three fields. Its `body` and `headers` are evaluated first, and then its `response` returns
+the payload through the response builder, with its status, headers, and body:
+
+- **The default `response`.** A display action created without a `response` gets
+  `context.getResponseBuilder().withBody(context.getBody()).withHeaders(context.getHeaders()).withStatusCode(200).build()`.
+  It returns the action's `body` and `headers` with status `200`, so the payload is the `body`.
+- **A `response` script of its own**, such as a `javascript@runtime` script. The script builds the
+  payload, and it uses `body` and `headers` only if it reads them with `context.getBody()` and
+  `context.getHeaders()`.
 
 This page covers zones answered by a display action: how to find that action, change the JSON it
 returns, and put the change live.
@@ -27,19 +34,27 @@ returns, and put the change live.
    `EVENT` and whose `event_names` include the zone's name.
 2. Read that controller with `GET /v2/campaigns/{campaign_id}/controllers/{controller_id}`. Its
    `actions` list holds the display action, with `action_type` `DISPLAY`, its `action_id`, its
-   `component_references`, and the current `response` script.
+   `component_references`, and its current `body`, `headers`, and `response`.
 
-The controller read returns the script as it is stored, before the campaign is built. Edit that
+The controller read returns each field as it is stored, before the campaign is built. Edit that
 form, not the built one.
 
 ## Change the Response
 
-Before you edit the script, check whether the value already comes from a setting. A response
-script reads the experience's settings by name, as in `context.get("emailSubject")`. To change a value
+Before you edit the action, check whether the value already comes from a setting. A script
+reads the experience's settings by name, as in `context.get("emailSubject")`. To change a value
 that a setting supplies, change the setting instead; see
 [Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest).
 
-To add a field, remove one, or change the payload's shape, update the display action:
+To add a field, remove one, or change the payload's shape, update the field that builds the
+payload:
+
+- If the action's `response` is the default, update `body`.
+- If the action's `response` is a script of its own, update `response`. Change `body` only if the
+  script reads it.
+
+This example is for an action whose `response` is a `javascript@runtime` script. For an action
+with the default `response`, send `body` in the same way instead.
 
 ```http
 PUT /v2/campaigns/{campaign_id}/controllers/{controller_id}/actions/displays/{action_id}
@@ -50,10 +65,10 @@ Content-Type: application/json
 }
 ```
 
-The request changes only the fields it carries, so send `response` alone to leave the action's
-quality, enabled state, and component references as they are. The `response` value replaces the
-whole script, so send the current script with your change made to it. The call returns the
-updated action.
+The request changes only the fields it carries, so send the one field you change to leave the
+action's other fields, quality, enabled state, and component references as they are. The value you
+send replaces the whole field, so send the current value with your change made to it. The call
+returns the updated action.
 
 To make sure nobody changed the campaign since you read it, put the version you read in the path:
 `/v2/campaigns/{campaign_id}/version/{version}/controllers/{controller_id}/actions/displays/{action_id}`.
