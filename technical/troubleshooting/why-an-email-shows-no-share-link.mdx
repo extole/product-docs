@@ -28,10 +28,12 @@ triggered the email:
   `shareable` is the share link that the share was made with.
 - Otherwise, `shareable` is empty.
 
-The template prints the link as `{{ safeHtmlContent(shareable.link) }}`, or the code as
-`{{ safeHtmlContent(shareable.code) }}` when **Enable Advocate Code Feature** is on, and wraps the
-whole share link box in a `{{# shareable.link }}` … `{{/ shareable.link }}` section. When
-`shareable` is empty, the section renders nothing. That is why a Welcome Email copy sent on an
+The Welcome Email's template wraps the whole share link box in a `{{# shareable.link }}` …
+`{{/ shareable.link }}` section. Inside the box, the Welcome Email's **Enable Advocate Code Feature**
+setting picks one output. When the setting is off, which is the default, the box prints the link as
+`{{ safeHtmlContent(shareable.link) }}`. When it is on, the box prints the code as
+`{{ safeHtmlContent(shareable.code) }}` instead. When `shareable` is empty, the section renders
+nothing, whichever output the setting picks. That is why a Welcome Email copy sent on an
 event with no share, such as an engagement check event, shows no share link.
 
 The Welcome Email's **Share Link Text** and **Share Code Text** settings are the labels inside that
@@ -44,16 +46,14 @@ instead. Its `shareable` variable reads the advocate's existing share links from
 to the first, returns the first one that matches the campaign's program, and creates nothing. A
 share link matches when its label, key, `campaign_id` or `program_label` matches the program. When
 the advocate has no share link for the program, `shareable` is empty and the box renders nothing.
-Because the lookup never creates a share link or a code, an advocate code synced with another system
-stays the code the email shows.
 
 To show the advocate's existing share link in a copy of the Welcome Email, replace the `shareable`
 render-time variable in the email's creative with the Advocate Invite Email's `shareable`
 render-time variable, unchanged. The Welcome Email's render-time variables load the same modules
 that entry uses, so it needs no other change.
 
-Then place the link wherever the design needs it, inside the same section so it renders only when
-the advocate has a link:
+Then, in the Welcome Email copy's template, place the link wherever the design needs it, inside the
+same section so it renders only when the advocate has a link:
 
 ```html
 {{# shareable.link }}
