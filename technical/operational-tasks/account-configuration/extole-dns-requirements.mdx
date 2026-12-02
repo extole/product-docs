@@ -79,22 +79,34 @@ If you are moving an existing program to a new branded domain, create the new CN
 
 [//]: # "Can I dedicate a branded domain to one program?"
 
-You can use a second branded domain for one program, such as `rewards.mycompany.com` for a second program beside `refer.mycompany.com`, once the domain has its own CNAME and you have added it as a new domain in Tech Center, as described above.
+You can give a program its own branded domain. For example, if your first program runs on `refer.mycompany.com`, a second program can run on `rewards.mycompany.com`. Set up the new domain the same way as the first: create a CNAME for it, then add it as a new domain in Tech Center, as described above.
 
-When a program domain is set to **Disable program domain and redirect all traffic to:**, a visitor who opens a link on it, such as a promotion link or a share link, goes to the same link on the other program domain. Extole does not forward requests to paths under `/api/`, or requests to a domain it runs as a proxy. On a program domain that does not forward, Extole looks up the request's path among your account's promotion links:
+Before you set it up, it helps to know how Extole decides what a link on a program domain opens.
 
-* **A path**, such as `/newsletter`, opens the promotion link with that code. Each code is unique across your account, so it names one promotion link, and that link answers on every program domain that does not forward. When no promotion link has that code, Extole opens the share link with that path. When there is no share link either, the visitor sees a not-found page.
-* **The bare domain**, with no path, opens your account's one bare-domain promotion link. Its code in the promotion links API is `blank!`, and the API rejects a second link with that code. So every program domain on your account that does not forward opens this same link at its bare address.
+### How Extole Handles a Link on a Program Domain
 
-A promotion link's program label narrows the visit to the campaigns that carry that label, when the label matches a program label in use on your account.
+If a program domain is set to **Disable program domain and redirect all traffic to:**, Extole sends a visitor who opens a link on it, such as a promotion link or a share link, to the same link on the other program domain. Two kinds of requests aren't forwarded: paths under `/api/`, and requests to a domain Extole runs as a proxy.
 
-Because of this, you can't make two program domains that do not forward open two different promotion links at their bare addresses. To give a program its own branded domain:
+On a program domain that doesn't forward, Extole checks the link's path against your account's promotion links:
 
-1. Create the program's promotion links on the new domain, each with the program's label.
-2. Publish one of those links as the program's address, for example `rewards.mycompany.com/start`, rather than the bare domain.
-3. Decide which program the bare domain opens. Set the bare-domain link's program label to that program. This one change applies to the bare address of every program domain on your account.
+* **A path such as `/newsletter`** opens the promotion link with that code. If there's no promotion link with that code, Extole opens the share link with that path. If there's no share link either, the visitor sees a not-found page.
+* **The root path, `/`**, such as `rewards.mycompany.com/`, opens your account's root promotion link.
 
-You can check your setup yourself: open each program's published link, and the bare address of each program domain, each in a new browser session, and see which program opens. For how a promotion link's label chooses the program, see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience#a-second-cause-a-promotion-link-labeled-for-no-program).
+Promotion link codes are unique across your account, so each code points to one promotion link, and that link works on every program domain that doesn't forward.
+
+Your account has only one root promotion link. Its code in the promotion links API is `blank!`, and the API won't accept a second link with that code. This means every program domain that doesn't forward opens the same promotion link at `/`.
+
+A promotion link's program label limits the visit to the campaigns that carry that label, as long as the label matches a program label in use on your account.
+
+### Setting Up the New Domain
+
+Since all your program domains share one root promotion link, you can't have two of them that don't forward open different promotion links at `/`. Instead, give the new program its own path:
+
+1. Create the program's promotion links on the new domain, and give each one the program's label.
+2. Use one of those links as the program's public address, such as `rewards.mycompany.com/start`, instead of the root of the domain.
+3. Choose which program the root path opens, and set the root promotion link's program label to that program. This one change applies to `/` on every program domain on your account.
+
+To check your setup, open each program's address and the root of each program domain, each in a new browser session, and see which program opens. For more on how a promotion link's label picks the program, see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience#a-second-cause-a-promotion-link-labeled-for-no-program).
 
 [//]: ___
 
