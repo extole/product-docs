@@ -148,6 +148,43 @@ Text promoted from an internal source (an agent's lessons, an investigation, a s
 is rewritten under this rule before it is placed, sentence by sentence. The source's facts
 carry over; its register does not.
 
+## Write in the reader's words, not the code's
+
+A claim on a page is often checked against platform source code. The code is the evidence for
+the claim, not the wording of it. Write each sentence the way a support person would say it to
+a customer on a call.
+
+- **Name things with words the reader already has**: a UI label, a part of the URL they can
+  see, or a term in the Terminology table. Do not coin a term. Say "the root path (`/`)", not
+  "the bare domain" or "the bare address". If the page needs a new name for something, define
+  it in one sentence the first time and use that one name everywhere on the page.
+- **Describe what the reader sees, not how the code does it.** A link "works on" a domain, not
+  "answers on" it. Extole "checks the link's path", not "looks up the request's path". The API
+  "won't accept" a value, not "rejects" it. Method names, lookups and request handling stay in
+  the pull request.
+- **Lead with what the reader can do.** Open with the outcome, then give an example, then the
+  steps. Don't open with one long sentence that carries every condition first.
+- **One fact per sentence, and one per bullet.** When a bullet starts to carry a second fact,
+  move that fact into its own sentence after the list.
+- **Keep how it works apart from what to do.** When a section explains behavior and then gives
+  a procedure, give each part its own `###` heading, and join them with one short sentence that
+  says why the reader needs the first part.
+- **Write "if" for a condition.** "If there's no share link either, the visitor sees a
+  not-found page", not "When there is no share link either, …".
+- **Use the house register here, not an engineering one.** Contractions are welcome.
+  Engineer-facing writing rules from other repositories, such as no contractions, a word cap
+  per sentence, or "does not" in every negative, do not apply to a customer page.
+
+| Written from the code | Written for the reader |
+|---|---|
+| You can use a second branded domain for one program, such as `rewards.mycompany.com`, once the domain has its own CNAME and you have added it as a new domain in Tech Center. | You can give a program its own branded domain. For example, if your first program runs on `refer.mycompany.com`, a second program can run on `rewards.mycompany.com`. Set up the new domain the same way as the first: create a CNAME for it, then add it in Tech Center. |
+| On a program domain that does not forward, Extole looks up the request's path among your account's promotion links. | On a program domain that doesn't forward, Extole checks the link's path against your account's promotion links. |
+| Each code is unique across your account, so it names one promotion link, and that link answers on every program domain that does not forward. | Promotion link codes are unique across your account, so each code points to one promotion link, and that link works on every program domain that doesn't forward. |
+| A promotion link's program label narrows the visit to the campaigns that carry that label. | A promotion link's program label limits the visit to the campaigns that carry that label. |
+
+Before you open the pull request, read each new paragraph once as the customer would. If a
+sentence uses a word the customer has never seen on the site or in My Extole, rewrite it.
+
 ## Voice and grammar
 
 - **Second person, direct.** Address the reader as "you" (391 of 461 corpus pages do).
