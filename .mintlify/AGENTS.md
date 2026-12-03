@@ -151,8 +151,8 @@ carry over; its register does not.
 ## Write in the reader's words, not the code's
 
 A claim on a page is often checked against platform source code. The code is the evidence for
-the claim, not the wording of it. Write each sentence the way a support person would say it to
-a customer on a call.
+the claim, not the wording of it. Write each sentence the way you'd explain it to a customer,
+in the **Brand voice** above.
 
 - **Name things with words the reader already has**: a UI label, a part of the URL they can
   see, or a term in the Terminology table. Do not coin a term. Say "the root path (`/`)", not
@@ -161,16 +161,20 @@ a customer on a call.
 - **Describe what the reader sees, not how the code does it.** A link "works on" a domain, not
   "answers on" it. Extole "checks the link's path", not "looks up the request's path". The API
   "won't accept" a value, not "rejects" it. Method names, lookups and request handling stay in
-  the pull request.
+  the pull request. On a Technical Docs page, name the status, the error or the request when
+  the reader acts on it: "the call returns `400`" is the fact a developer needs.
 - **Lead with what the reader can do.** Open with the outcome, then give an example, then the
   steps. Don't open with one long sentence that carries every condition first.
 - **One fact per sentence, and one per bullet.** When a bullet starts to carry a second fact,
   move that fact into its own sentence after the list.
 - **Keep how it works apart from what to do.** When a section explains behavior and then gives
-  a procedure, give each part its own `###` heading, and join them with one short sentence that
-  says why the reader needs the first part.
-- **Write "if" for a condition.** "If there's no share link either, the visitor sees a
-  not-found page", not "When there is no share link either, …".
+  a procedure, and each part is longer than a paragraph, give each part its own `###` heading.
+  Join them with one short sentence that says why the reader needs the first part.
+- **Write "if" for a condition that may not hold.** "If there's no share link either, the
+  visitor sees a not-found page", not "When there is no share link either, …". Keep "when" for
+  something that will happen: "When a reward expires, it moves to **Expired**."
+- **Cut a sentence that doesn't help the reader.** If a sentence doesn't change what the reader
+  understands or does, delete it.
 - **Use the house register here, not an engineering one.** Contractions are welcome.
   Engineer-facing writing rules from other repositories, such as no contractions, a word cap
   per sentence, or "does not" in every negative, do not apply to a customer page.
