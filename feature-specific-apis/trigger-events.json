@@ -1,27 +1,135 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Trigger Event Sdk Zone",
+    "title": "Trigger Events",
     "version": "1.0.0",
-    "description": "Operations published by Extole Trigger Event Sdk Zone components. Generated from the component contracts on my.extole.com."
+    "description": "Operations published by Extole Trigger Event components. Generated from the component contracts on my.extole.com."
   },
-  "servers": [
-    {
-      "description": "Production - your program domain",
-      "url": "https://{brand}.extole.io",
-      "variables": {
-        "brand": {
-          "default": "yourcompany",
-          "description": "Your Extole client subdomain (e.g. 'mycompany' for mycompany.extole.io)"
-        }
-      }
-    }
-  ],
   "paths": {
+    "/v6/events/{event_name}": {
+      "post": {
+        "summary": "Send Event",
+        "description": "Triggers a server-side trigger event for one person. It is a real event: campaigns that listen for it can issue rewards and send emails. Put the trigger event's name in the path:\n\n- `event_api_trigger_event` (API Event): An event your backend sends through the Event API.\n- `delay_event` (Delayed Event): An event a Create Events task sends for each file row when the row's date arrives.\n- `event` (Job Event): An event a Create Events task sends for each row of a file.",
+        "x-extole-type": "SERVER_TO_EXTOLE",
+        "parameters": [
+          {
+            "name": "event_name",
+            "in": "path",
+            "required": true,
+            "description": "The trigger event to send. Each value is the default name of that trigger event. When a campaign renames the component, or sets a different zone name, send the name the campaign uses.",
+            "schema": {
+              "type": "string",
+              "description": "The trigger event to send. Each value is the default name of that trigger event. When a campaign renames the component, or sets a different zone name, send the name the campaign uses.",
+              "enum": [
+                "event_api_trigger_event",
+                "delay_event",
+                "event"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "event_id",
+                    "person_id"
+                  ],
+                  "properties": {
+                    "event_id": {
+                      "type": "string",
+                      "description": "Identifier of the event. What it caused follows from the campaign rules."
+                    },
+                    "person_id": {
+                      "type": "string",
+                      "description": "Extole person the event resolved to."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "description": "Production - Extole events host",
+            "url": "https://events.extole.io"
+          }
+        ],
+        "security": [
+          {
+            "CLIENT_AUTH_HEADER": []
+          },
+          {
+            "CLIENT_AUTH_QUERY_PARAM": []
+          }
+        ],
+        "x-extole-component": "event_api_trigger_event,delay_event,event"
+      }
+    },
     "/events": {
       "post": {
         "summary": "Send Event From Site or App",
-        "description": "Sends this trigger event from a consumer's browser or app, through the program domain, so the campaigns that listen for it run for that consumer. Which SDK sends the event depends on where this trigger event is declared: under Tagged CTAs on the Javascript SDK extension, or under a platform on the Mobile SDK extension. Use the sample for that SDK. In the iOS and Android SDKs, identify the person with identify or identifyJwt before you call fetchZone. The call always answers 200. To find out if the event failed, read the X-Extole-Error-Message response header.",
+        "description": "Sends a trigger event from a consumer's browser or app, through the program domain, so the campaigns that listen for it run for that consumer. Usually Extole's own code sends it, so your site or app needs no call. Call this operation to send the event yourself, for example to test a campaign. Put the trigger event's name in `event_name`:\n\n- `zone_event` (Zone Event): An Extole creative sends it when a visitor opens its zone, for example when a friend clicks a share link.\n- `sdk_zone_event` (SDK Zone Event): Your site or app sends it through the JavaScript, iOS or Android SDK by requesting a zone with this name.\n- `tagless_cta` (Tagless CTA): core.js sends it with no zone tag, on each page whose URL matches the component's URL Filter.\n\nThe call always answers 200. To find out if the event failed, read the X-Extole-Error-Message response header.",
         "x-extole-type": "CONSUMER_TO_EXTOLE",
         "requestBody": {
           "required": true,
@@ -112,18 +220,28 @@
         "x-codeSamples": [
           {
             "lang": "html",
-            "label": "JavaScript SDK",
+            "label": "Zone Event: Tagged CTA",
+            "source": "<!-- The Extole core tag. Replace yourcompany.extole.io with your program domain. Load it once per page, and leave it out if the page already loads core.js. -->\n<script type=\"text/javascript\" src=\"https://yourcompany.extole.io/core.js\" fetchpriority=\"high\" async></script>\n<span id=\"extole_zone_zone_event\"></span>\n<!-- When the visitor is not known yet, remove the \"email\" line from data. -->\n<script type=\"text/javascript\">\n  /* Start Extole */\n  (function(c,e,k,l,a){c[e]=c[e]||{};for(c[e].q=c[e].q||[];a<l.length;)k(l[a++],c[e])})(window,\"extole\",function(c,e){e[c]=e[c]||function(){e.q.push([c,arguments])}},[\"createZone\"],0);\n  /* End Extole */\n\n  extole.createZone({\n    name: \"zone_event\",\n    element_id: \"extole_zone_zone_event\",\n    data: {\n      \"email\": INSERT_DYNAMIC_DATA\n    }\n  });\n</script>"
+          },
+          {
+            "lang": "html",
+            "label": "SDK Zone Event: JavaScript SDK",
             "source": "<!-- core.js sends this zone request with app type javascript_sdk. -->\n<!-- The Extole core tag. Replace yourcompany.extole.io with your program domain. Load it once per page, and leave it out if the page already loads core.js. -->\n<script type=\"text/javascript\" src=\"https://yourcompany.extole.io/core.js\" fetchpriority=\"high\" async></script>\n<span id=\"extole_zone_sdk_zone_event\"></span>\n<!-- When the visitor is not known yet, remove the \"email\" line from data. -->\n<script type=\"text/javascript\">\n  /* Start Extole */\n  (function(c,e,k,l,a){c[e]=c[e]||{};for(c[e].q=c[e].q||[];a<l.length;)k(l[a++],c[e])})(window,\"extole\",function(c,e){e[c]=e[c]||function(){e.q.push([c,arguments])}},[\"createZone\"],0);\n  /* End Extole */\n\n  extole.createZone({\n    name: \"sdk_zone_event\",\n    element_id: \"extole_zone_sdk_zone_event\",\n    data: {\n      \"email\": INSERT_DYNAMIC_DATA\n    }\n  });\n</script>"
           },
           {
             "lang": "swift",
-            "label": "iOS SDK",
+            "label": "SDK Zone Event: iOS SDK",
             "source": "// The iOS SDK sends this zone request with app type mobile-sdk-ios.\n// Identify the person when they sign in. Until then, call only fetchZone.\nextole.identify(INSERT_DYNAMIC_DATA, [:]) { eventId, error in\n    extole.fetchZone(\"sdk_zone_event\", [:]) { zone, campaign, error in\n        // zone holds the zone content, if the zone has any.\n    }\n}"
           },
           {
             "lang": "kotlin",
-            "label": "Android SDK",
+            "label": "SDK Zone Event: Android SDK",
             "source": "// The Android SDK sends this zone request with app type mobile_sdk_android.\n// Identify the person when they sign in. Until then, call only fetchZone.\nextole.identify(INSERT_DYNAMIC_DATA)\nval (zone, campaign) = extole.fetchZone(\"sdk_zone_event\")\n// zone holds the zone content, if the zone has any."
+          },
+          {
+            "lang": "html",
+            "label": "Tagless CTA",
+            "source": "<!-- No zone tag is needed. core.js requests the tagless_cta zone on every page. -->\n<!-- It shows the CTA at the top of the page. -->\n<!-- The Extole core tag. Replace yourcompany.extole.io with your program domain. Load it once per page, and leave it out if the page already loads core.js. -->\n<script type=\"text/javascript\" src=\"https://yourcompany.extole.io/core.js\" fetchpriority=\"high\" async></script>"
           }
         ],
         "servers": [
@@ -149,12 +267,25 @@
             "CONSUMER_AUTH_COOKIE": []
           }
         ],
-        "x-extole-component": "sdk_zone_event"
+        "x-extole-component": "zone_event,sdk_zone_event,tagless_cta"
       }
     }
   },
   "components": {
     "securitySchemes": {
+      "CLIENT_AUTH_HEADER": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "A client access token, issued to your Extole account and used from your own backend. Never send a client token from a consumer device.",
+        "x-bearer-format": "bearer"
+      },
+      "CLIENT_AUTH_QUERY_PARAM": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "access_token",
+        "description": "A client access token, issued to your Extole account and used from your own backend. Never send a client token from a consumer device."
+      },
       "CONSUMER_AUTH_HEADER": {
         "type": "apiKey",
         "in": "header",
@@ -213,6 +344,46 @@
           "unique_id"
         ]
       },
+      "SendEventRequest": {
+        "description": "To name the person, send person_id or email.",
+        "type": "object",
+        "properties": {
+          "sandbox": {
+            "description": "Sandbox the event runs in, which also decides the container it is recorded in. Without it, the event runs your published campaigns in production.",
+            "anyOf": [
+              {
+                "const": "production-production",
+                "description": "Runs your published campaigns and records the event in production.",
+                "title": "Production"
+              },
+              {
+                "const": "campaign_preview-{id}",
+                "description": "Runs the latest version of your campaigns, including unpublished changes, and records the event in test. Quality rules do not run, and a person can enter a journey without a referral.",
+                "title": "Preview"
+              },
+              {
+                "const": "campaign-{id}-test",
+                "description": "Runs the latest version of your campaigns, including unpublished changes, and records the event in test. Quality rules run, and a person enters a journey as on your live site.",
+                "title": "Campaign"
+              },
+              {
+                "description": "Any other sandbox, such as production-test.",
+                "type": "string",
+                "title": "Other"
+              }
+            ],
+            "type": "string"
+          },
+          "email": {
+            "description": "The email of the person the event is for. It is the identity key of the client.",
+            "type": "string"
+          },
+          "person_id": {
+            "description": "Extole person the event is for, when you have the id.",
+            "type": "string"
+          }
+        }
+      },
       "SendEventFromSiteOrAppRequest": {
         "type": "object",
         "required": [
@@ -257,10 +428,12 @@
             }
           },
           "event_name": {
-            "description": "The event this trigger event listens for.",
             "type": "string",
+            "description": "The trigger event to send. Each value is the default name of that trigger event. When a campaign renames the component, or sets a different zone name, send the name the campaign uses.",
             "enum": [
-              "sdk_zone_event"
+              "zone_event",
+              "sdk_zone_event",
+              "tagless_cta"
             ]
           }
         }
@@ -317,6 +490,26 @@
           "parameters": {}
         }
       },
+      "method_unauthorized": {
+        "summary": "method_unauthorized",
+        "value": {
+          "unique_id": "00000000-0000-0000-0000-000000000000",
+          "http_status_code": 403,
+          "code": "method_unauthorized",
+          "message": "Access forbidden to this endpoint",
+          "parameters": {}
+        }
+      },
+      "missing_access_token": {
+        "summary": "missing_access_token",
+        "value": {
+          "unique_id": "00000000-0000-0000-0000-000000000000",
+          "http_status_code": 403,
+          "code": "missing_access_token",
+          "message": "No access_token was provided with this request.",
+          "parameters": {}
+        }
+      },
       "expired_access_token": {
         "summary": "expired_access_token",
         "value": {
@@ -344,26 +537,6 @@
           "http_status_code": 403,
           "code": "jwt_authentication_error",
           "message": "The jwt authentication failed.",
-          "parameters": {}
-        }
-      },
-      "method_unauthorized": {
-        "summary": "method_unauthorized",
-        "value": {
-          "unique_id": "00000000-0000-0000-0000-000000000000",
-          "http_status_code": 403,
-          "code": "method_unauthorized",
-          "message": "Access forbidden to this endpoint",
-          "parameters": {}
-        }
-      },
-      "missing_access_token": {
-        "summary": "missing_access_token",
-        "value": {
-          "unique_id": "00000000-0000-0000-0000-000000000000",
-          "http_status_code": 403,
-          "code": "missing_access_token",
-          "message": "No access_token was provided with this request.",
           "parameters": {}
         }
       }
