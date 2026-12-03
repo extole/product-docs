@@ -165,7 +165,7 @@ unless rewriting it is the task.
   page.
 - **Describe what the reader sees, not how the code does it.** A link "works on" a domain, not
   "answers on" it. Extole "checks the link's path", not "looks up the request's path". Method
-  names, lookups and request handling stay in the pull request. On a Technical Docs page, keep
+  names, lookups and request handling stay out of the page. On a Technical Docs page, keep
   the behavior a developer acts on: a status code, an error, a value the API rejects, or a
   request.
 - **Lead a procedure with its outcome.** In a section that tells the reader how to do
