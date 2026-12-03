@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import pr_judge
 import pr_safe
 import reason_ab
 from pr_floor import FloorResult
@@ -113,8 +117,8 @@ NOT_REPRODUCED = OLDER_REASON_MISMATCH.replace("reason-ab: reason-mismatch", "re
 IMPROVED_MISMATCHED = IMPROVED.replace("reason-ab: improved", "reason-ab: improved\nreason-mismatch: the hypothesis block says so.")
 
 
-def decide(*comments, body=HYPOTHESIS, rounds=0, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z"):
-    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA, rounds)
+def decide(*comments, body=HYPOTHESIS, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z"):
+    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA)
 
 
 def floor_with(decision, **fields):
@@ -184,11 +188,11 @@ class DecisionTests(unittest.TestCase):
                 self.assertIn(f"Run the reason A/B on the head commit `{HEAD_SHA[:12]}` and post the result", verdict["send_back"][0])
 
     def test_after_the_agents_send_back_rounds_a_missing_result_waits_for_a_person(self):
-        self.assertEqual(decide(rounds=1).kind, "run")
-        decision = decide(rounds=2)
-        verdict = steps(decision)
-        self.assertEqual((decision.kind, verdict["verdict"]), ("hold", "needs-human"))
+        self.assertEqual(steps(decide(), send_back_rounds=1)["verdict"], "send-back")
+        verdict = steps(decide(), send_back_rounds=2)
+        self.assertEqual(verdict["verdict"], "needs-human")
         self.assertIn("has had 2 send-back rounds since a person last commented", verdict["human_question"])
+        self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
 
 
 class PrecedenceTests(unittest.TestCase):
@@ -230,9 +234,16 @@ class SendBackRoundsTests(unittest.TestCase):
             review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
             review("an agent's own review", "2026-12-01T05:00:00Z"),
         ]
-        self.assertEqual(send_back_rounds_since_a_person(reviews, []), 2)
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "d"), 2)
         person_comment = {"user": {"type": "User"}, "created_at": "2026-12-01T03:30:00Z"}
-        self.assertEqual(send_back_rounds_since_a_person(reviews, [person_comment]), 1)
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [person_comment], "d"), 1)
+
+    def test_the_review_of_the_commit_being_judged_is_not_a_round_the_author_has_had(self):
+        reviews = [
+            review("<!-- pr-review:docs-judge head=b -->", "2026-12-01T03:00:00Z"),
+            review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
+        ]
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c"), 1)
 
 
 class FactLineTests(unittest.TestCase):
@@ -272,6 +283,49 @@ class CommentTests(unittest.TestCase):
 
     def test_the_judge_comment_leaves_the_line_out_when_nothing_applies(self):
         self.assertNotIn("Reason A/B", self.rendered(decide(body="Question: none"), None))
+
+
+def commit(sha, date):
+    return {"sha": sha, "commit": {"committer": {"date": date}}}
+
+
+PAGE = "technical/platform-integrations/javascript-sdk/advanced-concepts.mdx"
+GRADED = "a65ac5eaf1aba525a2a5c6dea4cbbd8502d25f17"
+MERGE = "226ec7de110b73e546615547777917dbaeb967cc"
+COMMITS = [commit("0ef7946de68f" + "0" * 28, "2026-11-12T21:47:59Z"), commit(GRADED, "2026-12-01T22:13:29Z"),
+           commit(MERGE, "2026-12-02T21:04:18Z")]
+POSTED_AT = "2026-12-01T22:26:17Z"
+
+
+class CurrentAcrossAMergeTests(unittest.TestCase):
+    def unchanged_since(self, compared_files, returncode=0):
+        completed = SimpleNamespace(returncode=returncode, stdout=json.dumps({"files": compared_files}))
+        with mock.patch.object(pr_judge, "run", return_value=completed) as run:
+            graded = pr_judge.files_unchanged_since("extole/product-docs", COMMITS, POSTED_AT, MERGE, {PAGE})
+        return graded, run
+
+    def test_the_newest_commit_when_the_result_was_posted_is_the_graded_one(self):
+        self.assertEqual(reason_ab.commit_when_posted(COMMITS, POSTED_AT), GRADED)
+        self.assertIsNone(reason_ab.commit_when_posted(COMMITS, "2026-11-01T00:00:00Z"))
+
+    def test_a_merge_of_main_that_leaves_the_pages_alone_keeps_the_result_current(self):
+        graded, run = self.unchanged_since([{"filename": "news/recent-releases.mdx"}])
+        self.assertEqual(graded, GRADED)
+        self.assertEqual(run.call_args.args[0][-1], f"repos/extole/product-docs/compare/{GRADED}...{MERGE}")
+        result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
+        result.unchanged_since = graded
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "satisfied")
+        self.assertIn(f"every file this pull request changes is the same at the head as at `{GRADED[:12]}`", reason_ab.describe(result))
+
+    def test_a_change_to_a_page_after_the_result_makes_it_stale(self):
+        self.assertIsNone(self.unchanged_since([{"filename": PAGE}])[0])
+        self.assertIsNone(self.unchanged_since([{"filename": "x.mdx", "previous_filename": PAGE}])[0])
+        result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "run")
+
+    def test_a_compare_that_failed_or_hit_its_file_limit_proves_nothing(self):
+        self.assertIsNone(self.unchanged_since([], returncode=1)[0])
+        self.assertIsNone(self.unchanged_since([{"filename": f"news/{index}.mdx"} for index in range(300)])[0])
 
 
 if __name__ == "__main__":
