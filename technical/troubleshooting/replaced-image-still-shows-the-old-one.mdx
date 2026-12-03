@@ -1,21 +1,24 @@
 ---
 title: "A Replaced Image Still Shows the Old One"
-description: "You uploaded a new image for a campaign creative, and the draft preview still shows the old one. Two things decide which file a page shows: the image setting's built value and the creative's own stylesheet. Check them in that order."
+description: "You uploaded a new image for a campaign creative, and the draft preview still shows the old one. Check two things that can keep the old file on the page: the image setting's built value and the creative's own stylesheet, in that order."
 ---
 
 # Overview
 
-You uploaded a new image for a campaign creative, and the draft preview still shows the old image. Two things decide which file the page shows: the built value of the creative's image setting, and the creative's own stylesheet. Check them in that order, then preview the draft again.
+You uploaded a new image for a campaign creative, and the draft preview still shows the old image. Check two things that can keep the old file on the page: the built value of the creative's image setting, and the creative's own stylesheet. Check them in that order, then preview the draft again.
 
 ## Check the Image Setting's Built Value
 
 The built value of an image setting is the address of the file the creative uses. Read it as [Read the Built Value](/technical/platform-integrations/rest-apis/component-settings-over-rest#read-the-built-value) describes, and compare the file it names with the file you uploaded.
 
-When the built value names a different file, the setting takes its value from a parent component, and the parent's file is the one the page shows. Upload the image to the component that shows it, then give that component's setting its own value pointing at your file, as [Change an Inherited Setting](/technical/platform-integrations/rest-apis/component-settings-over-rest#change-an-inherited-setting) describes.
+When the built value names a different file, read the setting's `source` as well:
+
+- `INHERITED`: the setting takes its value from a parent component, and the parent's file is the one the page shows. Upload the image to the component that shows it, then give that component's setting its own value pointing at your file, as [Change an Inherited Setting](/technical/platform-integrations/rest-apis/component-settings-over-rest#change-an-inherited-setting) describes.
+- Any other `source`: this page does not cover that case. The built value still names the file the page shows, so find where that value is set before you upload again. [Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest) describes each `source`.
 
 ## Find a Stylesheet Rule That Sets the Image
 
-A creative's stylesheet can set a `background-image` of its own. When the built value names your new file and the page still shows the old one, a rule in the creative's stylesheet sets the image the page shows.
+A creative's stylesheet can set a `background-image` of its own. When the built value names your new file and the page still shows the old one, check the creative's stylesheet next for a rule that sets the old image. If the page source has no such rule, the stylesheet is not what shows the old file.
 
 1. Open the draft page at its preview address, as [View Draft Pages and Emails](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails) describes.
 2. Search the page source for `background-image`, and find the rule whose address names the old file.
