@@ -109,10 +109,12 @@ curl -X POST "https://api.extole.io/v5/persons/{person_id}/shareables" \
 | `person_id`   | Yes      | Extole's unique identifier for the customer, in the request path                                                                                                     |
 | `label`       | No       | The program label configured in Extole (e.g., `refer-a-friend`)                                                                                                      |
 | `code`        | No       | A custom code for the share link                                                                                                                                     |
-| `key`         | No       | A name for this share link, unique per person. A person holds at most one share link with a given key, compared without regard to case. A request that reuses a key the person already has creates no share link and returns a `400` error with the code `shareable_key_taken`, whether or not the request includes a `code`. To get the person's existing share links, including each one's `key`, call `GET /v5/persons/{person_id}/shareables` |
+| `key`         | No       | A name for this share link. If the person already has a share link with the same key, the request returns a `400` error with the code `shareable_key_taken` and creates no share link. |
 | `content`     | No       | Content to embed in the link (e.g., `partner_content_id`, `title`, `image_url`)                                                                                      |
 | `data`        | No       | A map of string names to string values stored on the share link and returned with it (e.g., `{"expires_at": "2027-01-31"}`)                                         |
 | `program_url` | No       | Your Extole program domain (branded or unbranded). Omit it to use your account's default program                                                                     |
+
+This call compares `key` with every share link the person has in any program, except deleted ones. Upper and lower case count as the same. The refusal happens whether or not the request includes a `code`. To see the person's existing share links and their keys, call `GET /v5/persons/{person_id}/shareables`.
 
 ## Backfilling existing customers
 
