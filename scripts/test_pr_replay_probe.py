@@ -30,6 +30,24 @@ def judge_command(string: str) -> str:
     return sent[0]["params"]["arguments"]["command"]
 
 
+class PreviewReplyTest(unittest.TestCase):
+    def probe_with_reply(self, body: bytes):
+        with mock.patch.object(pr_floor.urllib.request, "urlopen", lambda request, timeout: mock.Mock(read=lambda: body)):
+            return pr_floor.mcp_rg_pages("extole-example.mintlify.site", STRINGS[0])
+
+    def test_an_empty_reply_is_a_preview_failure(self):
+        with self.assertRaisesRegex(OSError, "not JSON"):
+            self.probe_with_reply(b"")
+
+    def test_an_error_page_is_a_preview_failure(self):
+        with self.assertRaisesRegex(OSError, "not JSON"):
+            self.probe_with_reply(b"<html>Internal Server Error</html>")
+
+    def test_a_reply_that_names_pages_returns_them(self):
+        reply = json.dumps({"result": {"content": [{"text": "/guides/a.mdx\nno match"}]}}).encode()
+        self.assertEqual(self.probe_with_reply(reply), ["/guides/a.mdx"])
+
+
 class FilesystemCommandTest(unittest.TestCase):
     def test_matches_the_string_as_fixed_text_without_case(self):
         for string in STRINGS:
