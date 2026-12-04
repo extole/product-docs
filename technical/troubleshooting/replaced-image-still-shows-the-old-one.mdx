@@ -1,0 +1,36 @@
+---
+title: "A Replaced Image Still Shows the Old One"
+description: "You uploaded a new image for a campaign creative, and the draft preview still shows the old one. Check two things that can keep the old file on the page: the image setting's built value and the creative's own stylesheet, in that order."
+---
+
+# Overview
+
+You uploaded a new image for a campaign creative, and the draft preview still shows the old image. Check two things that can keep the old file on the page: the built value of the creative's image setting, and the creative's own stylesheet. Check them in that order, then preview the draft again.
+
+## Check the Image Setting's Built Value
+
+The built value of an image setting is the address of the file the creative uses. Read it as [Read the Built Value](/technical/platform-integrations/rest-apis/component-settings-over-rest#read-the-built-value) describes, and compare the file it names with the file you uploaded.
+
+When the built value names a different file, read the setting's `source` as well:
+
+- `INHERITED`: the setting takes its value from a parent component, so the built value names the parent's file. Upload the image to the component that shows it, then give that component's setting its own value pointing at your file, as [Change an Inherited Setting](/technical/platform-integrations/rest-apis/component-settings-over-rest#change-an-inherited-setting) describes.
+- Any other `source`: this page does not cover that case. The built value still names the file the page shows, so find where that value is set before you upload again. [Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest) describes each `source`.
+
+## Find a Stylesheet Rule That Sets the Image
+
+A creative's stylesheet can set a `background-image` of its own. When the built value names your new file and the page still shows the old one, check the creative's stylesheet next for a rule that sets the old image. The steps below find a rule in the page source whose address names the old file.
+
+1. Open the draft page at its preview address, as [View Draft Pages and Emails](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails) describes.
+2. Search the page source for `background-image`, and find the rule whose address names the old file.
+3. Download the creative archive with [Download a creative action archive](/api-reference/expert/campaign-controllers-actions/download-a-creative-action-archive), and find the rule in its `less/` files. A hand-made change is often in `less/custom-overrides.less`, as [What You Compare](/technical/platform-integrations/rest-apis/component-version-history-and-comparison#what-you-compare) describes.
+4. Remove the rule, or change it to name your new file. Upload the archive with [Upload a creative action archive](/api-reference/expert/campaign-controllers-actions/upload-a-creative-action-archive).
+
+## Preview the Draft Again
+
+Open the same preview address and confirm that the page shows your new file. Publish the campaign when the draft shows what you expect.
+
+## Related
+
+- [Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest)
+- [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
+- [Component Version History and Comparison](/technical/platform-integrations/rest-apis/component-version-history-and-comparison)
