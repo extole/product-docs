@@ -32,25 +32,28 @@ If every request has its step, the zone served the friend list, and the cause is
 
 ## A Friend Shows, but Not Their Progress
 
-A verified advocate sees a friend on the dashboard, but not how far that friend got, such as signed up or installation completed. The dashboard can show a friend's progress only when that progress is recorded on the advocate's profile.
+A verified advocate sees a friend on the dashboard, but not how far that friend got, such as signed up or installation completed. The stock stats dashboard doesn't request any events, so it can't show a friend's progress until the dashboard is changed to read them.
 
 ### What the Dashboard Can Read About a Friend
 
-The dashboard reads with the advocate's own access token, so it sees what the advocate's profile holds:
+The dashboard reads with the advocate's own access token. With that token, a dashboard can read:
 
-- The friends the advocate referred, from `GET /api/v4/me/referrals-from-me`. Each friend comes with their first name and their public profile data.
-- The advocate's own events and the data on each one, from `GET /api/v4/me/steps`.
-- The advocate's own rewards.
+- The friends the advocate referred, from `GET /api/v4/me/referrals-from-me`. Each friend comes with their first name and their public profile data. The stock dashboard reads this list.
+- The advocate's own rewards. The stock dashboard reads these.
+- A friend's public events and the public data on each one, from `GET /api/v4/persons/{person_id}/steps`, using the friend's ID from the friend list.
+- The advocate's own events, with their public and private data, from `GET /api/v4/me/steps`. Client-scoped events and client-scoped data aren't returned.
 
-A friend's events are recorded on the friend's profile. Each event keeps the scope its business event had when the event was recorded, and events are private by default. The advocate's token can't read a friend's private events, so no request from the dashboard returns them.
+A friend's events are recorded on the friend's profile. Each event keeps the scope its business event had when the event was recorded. A new business event is public by default. The advocate's token can't read a friend's private events, so no request from the dashboard returns them.
 
-### Record Each Friend's Progress on the Advocate
+### Show Each Friend's Progress
 
-To show a milestone, such as a friend signing up, publish the friend's business event to the advocate. Add a business event on the advocate's side that the friend's event triggers. That business event records an event on the advocate's profile each time a friend reaches the milestone, and the dashboard reads it with the advocate's other events. [Step 2 of How to Set Up Bonus Rewards on a Specific Referral Count](/guides/flow-campaigns/how-to-set-up-bonus-rewards-on-a-specific-referral-count-2nd-3rd-5th-etc#step-2-add-a-business-event-to-count-referrals) shows how to add a business event to the advocate from a friend's event.
+If the business event for a milestone, such as a friend signing up, is public, change the dashboard to request each friend's events from `GET /api/v4/persons/{person_id}/steps` and show them. Work with your Extole Customer Success Manager to change the dashboard.
 
-Give the advocate's business event a data item that identifies the friend. The dashboard then matches each of the advocate's events to a friend in its friend list.
+If that business event is private, record each friend's progress on the advocate as well. Publish the friend's business event to the advocate, and add a business event on the advocate's side that the friend's event triggers. That business event records an event on the advocate's profile each time a friend reaches the milestone. A dashboard that requests `GET /api/v4/me/steps` can read it. [Step 2 of How to Set Up Bonus Rewards on a Specific Referral Count](/guides/flow-campaigns/how-to-set-up-bonus-rewards-on-a-specific-referral-count-2nd-3rd-5th-etc#step-2-add-a-business-event-to-count-referrals) shows how to add a business event to the advocate from a friend's event.
 
-The advocate's profile holds only the milestones friends reach after you publish this change. A milestone a friend reached earlier stays private on the friend's profile, and the dashboard can't show it. To show earlier milestones, work with your Extole Customer Success Manager.
+Give the advocate's business event a data item that identifies the friend. A custom dashboard can then match each of the advocate's events to a friend in its friend list.
+
+The advocate's profile holds only the milestones friends reach after you publish this change. A milestone a friend reached earlier stays on the friend's profile only. If its business event was public, the dashboard can still read it from `GET /api/v4/persons/{person_id}/steps`. If it was private, no request with the advocate's token returns it. To show those earlier milestones, work with your Extole Customer Success Manager.
 
 ## Related
 
