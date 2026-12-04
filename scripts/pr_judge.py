@@ -1072,11 +1072,19 @@ def floor_only_report(pull, floor: FloorResult) -> str:
     return "\n".join(lines)
 
 
+def commit_history_patch(root: Path, pull: dict) -> str:
+    base, head = pull.get("baseRefOid"), pull.get("headRefOid")
+    if not base or not head:
+        return ""
+    return run(["git", "-C", str(root), "log", "-p", "--format=", f"{base}..{head}"], check=False).stdout
+
+
 def judge_one(args, rubric, standards, number):
     pull = pull_request(args.repo, number)
     if not args.dry_run and pull.get("headRefOid"):
         post_status(args.repo, pull["headRefOid"], "pending", "The judge is reading this commit.")
     root = Path(args.root)
+    pull["commit_history_patch"] = commit_history_patch(root, pull)
     head_sha = pull.get("headRefOid") or "HEAD"
     floor = floor_of(args, pull)
     _, truncated = render_context(pull, floor)

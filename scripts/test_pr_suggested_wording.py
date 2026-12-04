@@ -140,6 +140,43 @@ class EarlierSentenceTests(unittest.TestCase):
         self.assertIn(suggested_wording.WITHHELD, verdict["send_back"][0])
 
 
+class AuthoredTextTests(unittest.TestCase):
+    REPLAY = "not run yet; the preview is not built. This PR is a draft."
+    EARLIER = "A profile moves to the new key the next time Extole reads it."
+    HISTORY = (
+        f"diff --git a/{PAGE} b/{PAGE}\n--- a/{PAGE}\n+++ b/{PAGE}\n@@ -1,1 +1,1 @@\n-Old text.\n+{EARLIER}\n"
+    )
+
+    def settled(self, item, pull):
+        verdict = {"verdict": "send-back", "send_back": [item], "send_back_findings": [item], "send_back_claims": [],
+                   "reasons": [], "suggestions": []}
+        settle_wording(verdict, pull, check([]))
+        return verdict
+
+    def test_a_quote_of_the_pull_request_body_is_kept(self):
+        item = f"Body, `Replay:` line: it reads \"{self.REPLAY}\" The preview answered for this commit."
+        verdict = self.settled(item, {**PULL, "body": f"Question: none.\nReplay: {self.REPLAY}"})
+        self.assertIn(self.REPLAY, verdict["send_back"][0])
+        self.assertNotIn("Suggested wording withheld", " ".join(verdict["reasons"]))
+
+    def test_a_quote_of_a_sentence_an_earlier_commit_added_is_kept(self):
+        item = f"{PAGE}: the sentence \"{self.EARLIER}\" is `partly` against pluribus. Narrow it."
+        verdict = self.settled(item, {**PULL, "commit_history_patch": self.HISTORY})
+        self.assertIn(self.EARLIER, verdict["send_back"][0])
+        self.assertNotIn(suggested_wording.WITHHELD, verdict["send_back"][0])
+
+    def test_a_line_an_earlier_commit_removed_is_not_the_authors_text(self):
+        removed_only = f"--- a/{PAGE}\n+++ b/{PAGE}\n@@ -1,1 +0,0 @@\n-{self.EARLIER}\n"
+        item = f"{PAGE}: replace it with \"{self.EARLIER}\""
+        verdict = self.settled(item, {**PULL, "commit_history_patch": removed_only})
+        self.assertIn(suggested_wording.WITHHELD, verdict["send_back"][0])
+
+    def test_wording_the_judge_proposes_is_withheld_beside_a_body_and_history(self):
+        item = f"{PAGE}: replace it with \"{WORDING}\""
+        verdict = self.settled(item, {**PULL, "body": f"Replay: {self.REPLAY}", "commit_history_patch": self.HISTORY})
+        self.assertIn(suggested_wording.WITHHELD, verdict["send_back"][0])
+
+
 class SourceCheckPayloadTests(unittest.TestCase):
     def test_a_check_with_no_wording_result_has_not_read_wording(self):
         self.assertIsNone(check().suggestions)
