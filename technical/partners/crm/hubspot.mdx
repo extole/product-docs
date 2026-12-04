@@ -38,9 +38,17 @@ Go to **Partners** > **HubSpot** and install the HubSpot integration. You connec
 
 ### Step 2: Install the Extole App in HubSpot
 
-1. Signed in to HubSpot as a Super Admin, open `https://hubspot-app.integration.extole.io/install`.
-2. Review the access the app requests, then click **Connect app**.
-3. HubSpot opens the app's **Settings** page. If it doesn't, open the Extole app in HubSpot and go to **Settings**.
+A HubSpot Super Admin installs the app once in each HubSpot account that connects to Extole.
+
+The app isn't listed on the HubSpot Marketplace. Install it from the install link that Extole provides.
+
+1. Sign in to HubSpot as a Super Admin.
+2. In the same browser, open the install link from Extole: `https://hubspot-app.integration.extole.io/install`. HubSpot opens its install screen for the **Extole** app.
+3. If your HubSpot login has access to more than one HubSpot account, choose the account to install the app in.
+4. Review the access the app requests, then click **Connect app**.
+5. HubSpot opens the app's **Settings** page. If it doesn't, go to **Connected Apps** in HubSpot, open **Extole**, and go to **Settings**.
+
+The app requires access to contacts, contact properties, and workflows. It also requests optional access to deals, companies, tickets, custom objects, and forms.
 
 Installing the app creates the `extole_share_link` contact property, where the app writes share links.
 
@@ -174,67 +182,10 @@ A contact without referral data shows **No referral data captured for this conta
 - **Cross-device attribution**: the advocate code is stored in the friend's browser. A friend who opens the share link on one device and submits the form on another isn't attributed.
 - **HubSpot forms only**: **Manage Advocate Codes** works with HubSpot's embedded forms only.
 
-## Custom Setups Without the App
-
-These setups connect HubSpot to Extole without the Extole app. They're kept for accounts that built the integration this way before the app existed.
-
-### Send Share Links to HubSpot's Contacts API
-
-Extole calls HubSpot's Contacts API directly from a campaign webhook.
-
-1. In your HubSpot developer account, create a private app with the `crm.objects.contacts.write` scope and generate a Bearer Token.
-2. In Extole's **Tech Center** > **Outbound Webhooks**, create a Client Key: select **Webhook** as the Key Type, **Password** as the Algorithm, and paste the Bearer Token as the key value.
-3. Create a webhook: Type **Generic**, Client Key set to the key from step 2, API URL `api.hubapi.com/crm/v3/objects/contacts`, method **POST**.
-4. Attach the webhook to the point in your Extole campaign that fires when a share link is created: the advocate journey's SHAREABLE event.
-
-A successful dispatch returns a `201` with a body resembling:
-
-```json
-{
-  "properties": {
-    "email": "test123@example.com",
-    "share_code": "test123",
-    "share_link": "share.test123@example.com",
-    "extole_app_type": "hubspot"
-  }
-}
-```
-
-Create the custom `share_link` and `share_code` contact properties in HubSpot so the contact records can hold them.
-
-### Send Form Completions with a Workflow Webhook
-
-1. Add a custom field to the HubSpot contact record and lead form, with internal name `advocate_code`.
-2. Add Extole's Core and Event [JavaScript tags](/technical/platform-integrations/javascript-sdk/index) to the lead form to track referral attribution even when the friend doesn't enter a code.
-3. In HubSpot, create a workflow that triggers a webhook every time a form is completed with `advocate_code` populated, or the field is populated on a contact record.
-4. Configure the workflow webhook: method **POST**, URL `api.extole.io/v5/events`, authentication **API Key** (an Extole access token), with a customized request body:
-
-```json
-{
-  "event_name": "signed_up",
-  "data": {
-    "email": "{{email}}",
-    "advocate_code": "{{advocate_code}}",
-    "first_name": "{{first_name}}",
-    "last_name": "{{last_name}}",
-    "event_date": "{{date}}",
-    "partner_conversion_id": "{{id}}",
-    "extole_app_type": "hubspot"
-  }
-}
-```
-
-### Send Deal Outcomes with a Workflow Webhook
-
-Repeat the workflow webhook setup above with the event name changed to `converted`, adding keys for `product` and `amount` to pass deal details. Configure a matching rule in the Extole campaign to reward the advocate once the criteria are met.
-
 ## FAQs
 
 **Does the advocate need to exist as a contact in HubSpot already?**
 No. **Anonymous Advocate Sync** creates the contact when it doesn't exist. To also write share links onto existing contacts, turn on **Update existing contacts with the share link**.
-
-**Can I use the app and a custom setup together?**
-Yes. Each capability is independent, so you can use the app for some and a custom setup for others.
 
 **Can I delete an event that a campaign uses?**
 Not until you remove it from the campaign's **Triggered By** setting. Until then, you can disable the event's workflow instead. See [Delete an Event](#delete-an-event).
