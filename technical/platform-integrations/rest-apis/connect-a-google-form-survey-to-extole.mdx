@@ -1,0 +1,141 @@
+---
+title: "Connect a Google Form Survey to Extole"
+description: "Move a rewarded survey's Google Form into your own Google account and connect it to Extole with an Apps Script that sends a survey_completed event for each response."
+---
+
+## Overview
+
+A [rewarded member survey](/product/product-overview/programs/offer/rewarded-member-survey) runs on a Google Form that lives in your own Google account. A short Google Apps Script tells Extole each time a member submits, using only their email address, and Extole rewards the member when they are on the eligible list. The survey answers stay in your Google Form and are never sent to Extole.
+
+Setting this up takes about 30 minutes, and your Extole CSM can walk through it with you.
+
+## Before You Start
+
+You need:
+
+- A Google account, Workspace or personal, with permission to share forms with **Anyone with the link**.
+- Your My Extole login.
+- Three values from your Extole CSM: the campaign ID, the program label, and the event name, `survey_completed`.
+
+## Copy the Form and Set It Up
+
+1. Make a copy of the preview form in your Google account.
+2. Keep the required question titled exactly **Your email address**, with response validation set to **Text** > **Email**. The script finds the member by this title, so don't rename it.
+3. Under **Settings** > **Responses**, set **Collect email addresses** to **Do not collect**, and turn **Limit to 1 response** off. Both settings make members sign in to Google, and Extole already prevents duplicate rewards.
+4. Click **Publish**, then click **Manage** next to **Responders**, and set access to **Anyone with the link**.
+5. Optional: click **Link to Sheets** so every answer goes into a Google Sheet.
+6. Note two values:
+   - The responder link: **Publish** > **Copy responder link**. It ends in `/viewform`.
+   - The Form ID: the part of the address between `/d/` and `/edit` while you edit the form.
+
+To check the form, open the responder link in a private or incognito window. It opens without asking you to sign in.
+
+## Create an Extole Access Token
+
+Create a token in the **Security Center** of My Extole, as [Generate Long-lived Access Tokens](/technical/operational-tasks/account-configuration/generate-long-lived-access-tokens) describes. Name it **Member Survey – Google Form**.
+
+Copy the token right away, because it's shown only once. Treat it like a password and store it only in the script's properties, in the next section.
+
+## Connect the Form to Extole
+
+1. Go to [script.google.com](https://script.google.com), signed in to the account that owns the form, and click **New project**.
+2. Paste the script below and fill in the Form ID, campaign ID, and program label at the top. Click **Save**.
+3. Click the gear icon (**Project Settings**). Under **Script Properties**, add a property named `EXTOLE_TOKEN` with your token as the value.
+4. Back in the editor, choose `installTrigger` and click **Run** once. Approve Google's permission prompt. If it says the app is unverified, click **Advanced** > **Go to project**, which is normal for your own scripts.
+
+```javascript
+var FORM_ID = 'PASTE_FORM_ID';
+var CAMPAIGN_ID = 'PASTE_CAMPAIGN_ID';
+var PROGRAM_LABEL = 'PASTE_PROGRAM_LABEL';
+var EMAIL_QUESTION_TITLE = 'Your email address';
+var EXTOLE_URL = 'https://api.extole.io/v6/events';
+var EVENT_NAME = 'survey_completed';
+
+function installTrigger() {
+  var form = FormApp.openById(FORM_ID);
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'onSurveySubmit') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onSurveySubmit').forForm(form).onFormSubmit().create();
+}
+
+function onSurveySubmit(e) {
+  var email = getEmail_(e.response);
+  if (!email) { Logger.log('No email on response ' + e.response.getId() + ', skipped.'); return; }
+  sendToExtole_(email, e.response.getId(), null);
+}
+
+// Connection test without a real reward: set TEST_EMAIL, run sendTestEventFor.
+var TEST_EMAIL = 'someone@example.com';
+function sendTestEventFor() {
+  sendToExtole_(TEST_EMAIL.trim().toLowerCase(), 'test-' + new Date().getTime(), 'campaign-' + CAMPAIGN_ID + '-test');
+}
+
+function getEmail_(response) {
+  var items = response.getItemResponses();
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].getItem().getTitle() === EMAIL_QUESTION_TITLE) return String(items[i].getResponse()).trim().toLowerCase();
+  }
+  return null;
+}
+
+function sendToExtole_(email, responseId, sandbox) {
+  var token = PropertiesService.getScriptProperties().getProperty('EXTOLE_TOKEN');
+  if (!token) throw new Error('Add EXTOLE_TOKEN in Project Settings > Script Properties first.');
+  var data = { email: email, outcome_id: 'survey-' + responseId, labels: PROGRAM_LABEL };
+  if (sandbox) data.sandbox = sandbox;
+  var res = UrlFetchApp.fetch(EXTOLE_URL, {
+    method: 'post', contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + token },
+    payload: JSON.stringify({ event_name: EVENT_NAME, data: data }),
+    muteHttpExceptions: true
+  });
+  Logger.log('Extole ' + res.getResponseCode() + ' for ' + email + ': ' + res.getContentText());
+}
+```
+
+### What the Script Sends
+
+Each submission sends one `survey_completed` event to `POST /v6/events` with three values in `data`:
+
+- `email`: the answer to **Your email address**, trimmed and lowercased.
+- `outcome_id`: `survey-` followed by the Google Form response ID.
+- `labels`: your program label.
+
+`sendTestEventFor` sends the same event for `TEST_EMAIL` with a `sandbox` of `campaign-` followed by the campaign ID and `-test`, so the event runs only that campaign and is recorded in the `test` container. [Sandboxes](/technical/integration-overview/sandboxes) describes the values. The event endpoint itself is described in [Submit an Event](/api-reference/events/submit-an-event).
+
+## Send Extole Your Survey Link
+
+Send your Extole CSM the responder link from [Copy the Form and Set It Up](#copy-the-form-and-set-it-up). Extole points the **Take the Survey** button at your form.
+
+If you ever create a new form, it gets a new link. Send the new link to your Extole CSM so the button keeps working.
+
+## Test Before Launch
+
+Ask your Extole CSM to add a test email address to the eligible list, then submit your form once with that address and confirm:
+
+- Clicking **Take the Survey** in the test invitation opens your form without a sign-in prompt.
+- In Apps Script, **Executions** shows a completed `onSurveySubmit` run, and its log starts with `Extole 200`.
+- The test address receives the reward email within a few minutes.
+- Submitting again with the same address gives no second reward.
+
+After about two weeks live, turn off **Accepting responses** in the form's **Responses** tab to close the survey.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| The survey button opens a blank page | Contact your Extole CSM to approve your form's address |
+| Google asks members to sign in | Check steps 3 and 4 of [Copy the Form and Set It Up](#copy-the-form-and-set-it-up) |
+| No `onSurveySubmit` run in **Executions** after a submission | Check the Form ID in the script, then run `installTrigger` again |
+| The run failed with "Add EXTOLE_TOKEN…" | Add the token in **Script Properties**, named exactly `EXTOLE_TOKEN` |
+| The log says "No email on response" | The email question was renamed. Title it exactly **Your email address** |
+| The log shows `Extole 401` or `Extole 403` | The token is missing, invalid, or expired. Create a new one in the **Security Center** and update `EXTOLE_TOKEN` |
+| The log shows `Extole 200` but no reward arrives | The member isn't on the eligible list or was already rewarded. Ask your Extole CSM to check |
+
+## Related
+
+- [Rewarded Member Survey](/product/product-overview/programs/offer/rewarded-member-survey) — what the program is, who does what, and sample questions.
+- [Generate Long-lived Access Tokens](/technical/operational-tasks/account-configuration/generate-long-lived-access-tokens) — create the token the script uses.
+- [Sandboxes](/technical/integration-overview/sandboxes) — the sandbox values an event can carry.
+- [How to Set Up a Reward for Action Offer Program](/guides/programs-and-campaigns/other-acquisition-and-engagement-programs/how-to-set-up-a-reward-for-action-offer-program) — the My Extole setup for an Offer program that rewards an action.
