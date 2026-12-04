@@ -69,6 +69,44 @@ Each task has an **Enabled** setting. Turn a task off to skip it for every run w
 
 **Update Audience** is a separate task you can add. It adds, removes, or replaces audience members from the delivered file. It is not on the default **Event File** job.
 
+Tasks run in the order they are listed under **Tasks**. Drag a task to change when it runs, and keep **Create Events** last.
+
+## Only Create Events for New Rows
+
+Some feeds send every row again in each file, such as a nightly export of all orders. Turn on **Only Create Events for New Rows** on the **Event File** job so a row that was in the previous file creates no event again.
+
+With the setting on, each file is compared with the previous file this job processed successfully. A row that was in that file creates no event. Every other row continues to **Create Events**.
+
+| Setting | Default | What it does |
+| :--- | :--- | :--- |
+| **Only Create Events for New Rows** | Off | Turn on to create events only for rows that were not in the previous file. |
+| **Key Columns** | Empty | The columns that identify a row, such as `order_id`. Leave empty to compare the columns every file shares. |
+
+### Choose Key Columns
+
+Set **Key Columns** to the columns that identify a row and stay the same from one export to the next, such as `order_id`. A column that changes in each export, such as an export time, a status, or an updated date, makes every row new, so every row creates an event. Use column names as they are after **Rename Columns**.
+
+### Which Rows Create an Event
+
+| Row | What happens |
+| :--- | :--- |
+| In the first file after you turn the setting on, or the first file a new job processes | Creates an event, unless one of the rows below applies. There is no earlier file to compare with. |
+| Not in the previous file | Creates an event. |
+| In the previous file | No event. |
+| A second row with the same key in one file | No event. Only the first row for each key creates an event. |
+| An empty value in a column named in **Key Columns** | No event. With **Key Columns** empty, an empty value is compared like any other value. |
+
+Because every row in the first file is new, turn the setting on before the feed's first file, or start with a file that holds only new rows.
+
+Only the previous file is compared. If one file is cut short, rows missing from it create events again when the next full file arrives.
+
+Set the job's trigger to match one kind of file, such as the daily orders export. A file is compared with the previous file this job processed, whatever kind of file that was. The **Event File** trigger matches every `.csv` file in any folder by default, so narrow it before you turn the setting on. When one trigger matches two kinds of file, each file is compared with a file of the other kind:
+
+- The run fails when that file has no column named in **Key Columns**, or, with **Key Columns** empty, when the two files share no column.
+- Otherwise rows are compared on **Key Columns**, or, with **Key Columns** empty, on the columns both files share. Rows that should be new can then create no event, and rows that repeat can create events again.
+
+A File Integration installed before this setting was added keeps the **Event File** job it was installed with, so **Only Create Events for New Rows** and **Key Columns** do not appear on it. Upgrade the integration to get them: an upgrade keeps the values you set and adds the new settings and the task that compares the files. See [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components). If no upgrade is offered, contact your Extole team.
+
 ## Delay a File Event
 
 On **Create Events**, under **Trigger Events**, **Event** and **Delayed Event** name an event the file rows produce. Campaigns select that component under **Triggered By**. They differ in when the event is sent.
