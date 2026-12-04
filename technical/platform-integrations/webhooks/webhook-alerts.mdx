@@ -64,6 +64,14 @@ Open **Tech Center** > **Outbound Webhooks**, select the webhook, and find **Web
 
 The list shows the 50 most recent results by default. The same results are available from the API at `/v6/webhooks/`, the webhook's id, `/dispatch-results/recent`, with `limit` and `offset` parameters, and the request is logged even when it failed to send.
 
+### Finding the Attempt an Alert Reports
+
+Every alert in the table except `webhook_filter_expression_failed` carries the `webhook_event_id`, `cause_event_id` and `root_event_id` of the attempt it reports, in the notification's `data`. Each of those attempts records a dispatch result, including an attempt that sent no request: a result for `webhook_request_url_internal_or_local` or `webhook_request_expression_failed` has an empty `url` and no `response_status_code`, and appears under **No Response**.
+
+When the attempt's dispatch result is in the list, match the notification's `data.webhook_event_id` to the `webhook_event_id` of a dispatch result to find it. Every attempt at one event shares that id, so the match returns one row for each of that event's attempts the list holds. `webhook_invalid_status_failure`, `webhook_missing_status_failure`, `webhook_response_handler_retrying_request` and `webhook_response_handler_invalid_status_failure` also carry `data.attempt`, which equals the `attempt_count` of the row they report. For the other alerts, take the row whose time is closest to the notification's.
+
+An alert can carry these ids and still match no row. The list returns results most recent first, 50 at a time unless you set `limit`, so an attempt past the page you asked for does not appear until you page back with `offset`. An attempt older than the results the list holds does not appear on any page. In both cases no row has the notification's `data.webhook_event_id`, and the notification's own `data` is the record of the attempt: for `webhook_request_url_internal_or_local`, its `url` and `error_message` name the local or internal address Extole would not send to. The notification's own `event_id` identifies the notification, so it matches no field of a dispatch result. `webhook_filter_expression_failed` fires before any attempt, so it carries none of these ids.
+
 ## What the Log Messages Mean
 
 | Log message contains | Meaning |
