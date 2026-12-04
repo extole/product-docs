@@ -9,7 +9,7 @@ Use this runbook when recorded data sits in the wrong container and Support must
 <Info>
 **Audience**
 
-Extole Support operators and agents. A move writes to the client's recorded data. Fixups, the step, journey, and referral updates, and an action removal need the client superuser scope; a client admin token can change only a reward's sandbox. Do not publish these steps to the customer.
+Extole Support operators and agents. A move writes to the client's recorded data. Creating a fixup, the step, journey, and referral updates, and an action removal need the client superuser scope. A fixup's filter, transformation, and execution need client admin. Do not publish these steps to the customer.
 </Info>
 
 ## When This Applies
@@ -62,7 +62,7 @@ A request to take a spike off the dashboard, such as a sudden jump in share clic
 
 Take the destination container from the request, and ask when the request does not name it. Test data usually moves from `production` to `test`, and real records from `test` to `production`. A move can also go to `bot`, to `blocked`, or to a container named for the request, such as its support ticket reference in lowercase.
 
-Say what the destination does to the dashboard. The dashboard offers `all`, `production`, `test`, `pending-review`, and `bot`. Records in any other container, `blocked` included, are kept but appear in none of those views.
+Say what the destination does to the dashboard. The My Extole program dashboard shows `production`, or `test` when test mode is on. Records in any other container, `bot` and `blocked` included, are kept but appear in no dashboard view. A report's container parameter accepts `all`, `production`, `test`, `bot`, and `pending-review`.
 
 ## Build the Target List
 
@@ -105,7 +105,7 @@ Each fixup takes these calls, in this order:
    `event_id_attribute_name` is the report column name exactly as the report writes it: `event_id` and `Event ID` are different columns.
 3. **Add one container transformation.** `POST /v2/fixups/<fixup_id>/transformations/container` with `container`: the destination, such as `production`, `test`, `bot`, `blocked`, or a container named for the request. Container names are lowercase.
 4. **Read the fixup back.** `GET /v2/fixups/<fixup_id>`. Check the data source, the filter, and the container before running it.
-5. **Run it.** `POST /v2/fixups/<fixup_id>/executions`, with no body. Read `GET /v2/fixups/<fixup_id>/executions/<execution_id>` until its `status` is `DONE` or `FAILED`. A fixup of a few dozen events takes about five minutes.
+5. **Run it.** `POST /v2/fixups/<fixup_id>/executions`, with no body. Read `GET /v2/fixups/<fixup_id>/executions/<execution_id>` until its `status` is `DONE` or `FAILED`.
 
 Each execution also creates a report of type `FIXUP` whose parameters name the fixup. Find it with `GET /v4/reports`, and read it with `GET /v4/reports/<report_id>/download.json`. Its `event_count` is the number of events moved. The fixup also moves each event's aliases, so expect about twice the number of event IDs. The execution's own `event_count` counts the job, so it is always 1.
 
@@ -120,7 +120,7 @@ Run this after the reporting fixup is `DONE`, on the same records. A person usua
    - Otherwise move the latest source journey. `PUT /v2/persons/<person_id>/journeys/<journey_id>` with `container`: the destination.
 4. **Move the referrals.** A referral credits the advocate only in its own container, so a referral left in the source container stops the friend's later events in the destination from crediting the advocate.
    - `GET /v5/persons/<person_id>/relationships` lists each referral with its `my_role`, `other_person_id`, and `container`. A relationship can name the other person by a device profile ID.
-   - Read the destination for the same two people first. The update recognizes a referral already in the destination only when it names the other person by the same profile ID. If the destination already holds a referral between the two people under any profile ID, move the source referral to `fixup` instead, so the pair does not get a second referral in the destination.
+   - Read the destination for the same two people first. The update recognizes a referral already in the destination only when it has the same role, other person ID, and container. If the destination already holds a referral between the two people, even under another profile ID of the other person, move the source referral to `fixup` instead, so the pair does not get a second referral in the destination.
    - For each referral in the source container, `PUT /v5/persons/<person_id>/relationships` with `my_role` and `other_person_id` exactly as the list shows them, `container`: the source container, `new_container`: the destination, and `include_duplicate_identities`: `true`.
    - One call moves both sides of the referral, on the device and identity profiles of both people. It returns the moved referral with its new `container`, records an input event for each update, and fires no referral event. Send each call once.
    - If the destination already holds a referral for the same pair, the newer of the two takes the destination and the older one moves to the `fixup_failed` container. Report any referral in `fixup_failed`.
@@ -155,7 +155,7 @@ Report what these reads returned, and what stays in the source container. A fixu
 
 After a move, a requester can ask for an event to disappear from a person's profile. The event's *action* is the record to remove. A removal is permanent: no operation restores a deleted action.
 
-A removal deletes the action and nothing else. Steps, journeys, reports, and rewards stay where the move left them. A reward has no removal: move it, or cancel it as a separate request.
+A removal deletes the action, keeps a copy in the deleted-actions record, and fires an action-deleted client event. It does not touch steps, journeys, or rewards. A reward has no removal of its own: move it, or cancel it as a separate request.
 
 1. **Find the action ID.** `GET /v0/actions/filter.json` with `person_id`, or with `search` set to an action ID, a partner conversion ID, or a coupon code. Each action shows its `action_id`, `action_type`, `action_date`, `campaign_id`, `container`, and `rewarded`.
 2. **Agree on the list.** Name each action by its type, date, and campaign, say that the removal cannot be undone, and get an explicit yes for that list. A yes to the move does not cover a removal.
@@ -169,11 +169,11 @@ A removal deletes the action and nothing else. Steps, journeys, reports, and rew
 | A fixup has no `data_source`, or no `name` | Both are required. `CONSUMER` for events, `REWARD` for rewards. |
 | More than 400 IDs in an `event_ids` or `profile_ids` filter | Use a report filter instead. |
 | `report_event_id` or `profile_ids` on a `REWARD` fixup | Those filters take `CONSUMER` only. Use `event_ids` or `report_event_id_time`. |
-| `event_id_attribute_name` left out | Always send it. Without it, the filter looks for the wrong column. |
+| `event_id_attribute_name` left out | Always send it. Without it, the `report_event_id` filter uses the report ID as the column name, and the `report_event_id_time` filter is refused as missing it. |
 | "Failed to find files for entity ... and format JSON" | The filter report has no JSON result. Run the report again with the JSON format. |
 | A second filter or transformation is refused as already existing | One of each per fixup. Create a new fixup. |
 | `fixup_not_editable` | The fixup has run or is running, and its definition is fixed. Create a new fixup. |
-| `fixup_executed` | A fixup runs once. Create a new fixup for another pass. |
+| `fixup_executed` | A fixup that has a `DONE` execution cannot run again. Create a new fixup for another pass. |
 | `fixup_execution_in_progress` | Only one fixup runs per account at a time. Wait for it to finish. |
 | An execution stays `IN_PROGRESS` with `SOFTWARE_ERROR` | The job did not start, and it blocks the account's next fixup. Hand it to Engineering with the fixup ID. |
 | An execution is `FAILED` | Read `error_code` and `error_message`, fix the definition in a new fixup, and run that. |
