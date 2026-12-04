@@ -127,6 +127,31 @@ If an upload or the rename fails, Extole removes the file with the temporary nam
 
 Extole's own SFTP server accepts the same setting. See [Receiving Reports Under a Temporary Name](/technical/platform-integrations/files/extoles-sftp-server#receiving-reports-under-a-temporary-name).
 
+## Checking Your Server's Connection
+
+[//]: # "How do I check that Extole can connect to my SFTP server?"
+
+Extole validates a client hosted server to check that it can deliver files there. In My Extole, navigate to [**Tech Center** > **SFTP Servers**](https://my.extole.com/tech-center/sftp). The **Status** column shows the result for each client hosted server. Click a server to see its **Connection status** and the reason for a failure. To run the same check with the Extole API, use [Validate an SFTP destination](/api-reference/sftp-servers/validate-an-sftp-destination). Extole hosted servers aren't validated, because Extole runs them.
+
+A validation does these things, in order:
+
+1. Connects to the server's host and port, and logs in with the server's username and login key.
+2. Opens the root path.
+3. Uploads an empty test file to the root path, and then removes it. With a temporary file suffix, Extole uploads the test file under the temporary name and renames it, as described in [Uploading Under a Temporary Name](#uploading-under-a-temporary-name).
+
+The validation passes when every step succeeds. It changes none of the server's settings. When it fails, the failure reason tells you what to check:
+
+| Reason | What to check on your server |
+| --- | --- |
+| Auth failed | The username and login key. Your server refused the login. |
+| Too many auth failed attempts | The username and login key. Your server refused the login after too many attempts. |
+| Account disabled | The SFTP user's account. Your server reports it as disabled. |
+| Validation unsupported for provided key type | The login key's type. Use an SSH key or a password. |
+| File write permission denied | The root path. It must exist, and the SFTP user must be able to write and remove files there. With a temporary file suffix, the user must also be able to rename files, as described in [Uploading Under a Temporary Name](#uploading-under-a-temporary-name). |
+| Invalid identity | The host and port, and that your server accepts connections from Extole. Extole couldn't connect or log in for a reason the other values don't name. |
+
+To change the server's host, username, root path, or login key, click **Edit client hosted SFTP server** on the server's page.
+
 ## Failed Deliveries
 
 [//]: # "What happens when Extole can't deliver a report to my SFTP server?"
