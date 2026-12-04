@@ -128,10 +128,10 @@ A code you request through the API follows these rules.
 | Rule | Detail |
 | :--- | :--- |
 | Length | 4 to 50 characters |
-| Characters | Letters, digits, period (`.`), underscore (`_`), and hyphen (`-`) |
+| Characters | Letters, digits, period (`.`), underscore (`_`), hyphen (`-`), forward slash (`/`), and backslash (`\`). The code cannot end with `/` |
 | Uniqueness | Unique across your entire account. Two people cannot hold the same code, even in different programs, and a code cannot match the code of a promotion link |
-| Blocked words | The code cannot contain a blocked word *anywhere inside it*, not only as a whole word. `cass.dani12` is refused because it contains `ass`. A request made with an access token that has the `USER_SUPPORT` scope skips this check |
-| Reserved words | The code cannot *begin with* a word Extole reserves for platform routes and site pages — `admin`, `login`, `help`, `blog`, `zone`, `core` and similar. A customer named Corey is refused `corey`, because it begins with `core` |
+| Blocked words | Not checked for a code you request through `POST /v5/persons/{person_id}/shareables`. Extole skips its blocked-word list when the access token has the `USER_SUPPORT` scope, and this endpoint accepts only tokens that have it or the `CLIENT_ADMIN` scope, which includes it. Codes Extole chooses itself, including the extension's preferred code, are checked against the list, and Extole moves on to another code when one matches |
+| Reserved words | The code cannot *begin with* a word Extole reserves for platform routes and site pages — `admin`, `login`, `help`, `blog`, `zone`, `core` and similar — or with `/`. A customer named Corey is refused `corey`, because it begins with `core` |
 
 When a requested code does not follow these rules, the API returns `400` with one of these error codes and creates no share link:
 
@@ -140,8 +140,8 @@ When a requested code does not follow these rules, the API returns `400` with on
 | `code_taken` | Another person holds the code. The error's `code_suggestions` parameter lists up to five available alternatives |
 | `code_taken_by_promotion` | A promotion link uses the code |
 | `code_out_of_range` | The code is shorter than 4 or longer than 50 characters |
-| `code_illegal_character` | The code contains a character other than a letter, digit, period, underscore, or hyphen |
-| `code_contains_reserved_word` | The code contains a blocked word or begins with a reserved word. The error's `reserved_word` parameter names the word |
+| `code_illegal_character` | The code contains a character the rules above do not allow, or ends with `/` |
+| `code_contains_reserved_word` | The code begins with a reserved word or with `/`. The error's `reserved_word` parameter names the reserved word it begins with |
 
 To create the share link, send the request again with a code from `code_suggestions`, or without `code` so Extole generates one.
 
