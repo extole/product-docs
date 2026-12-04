@@ -65,15 +65,42 @@ event.data."share.message"
 
 # Filter Syntax
 
-Filters are semicolon-separated boolean expressions. All entries must be satisfied (implicit AND between statements).
+Filters are semicolon-separated boolean expressions. All entries must be satisfied (implicit AND between statements). An empty filter is dropped, so the report type's default filter applies, or no filter at all if the report type has no default. To keep every row, use an always-true filter such as `"1"=="1"`.
 
 ```
-expression operator value
+expression operator expression
 ```
+
+Each side of a filter is an expression in the same language as your mappings, except that grouping functions aren't available in a filter. An expression can be:
+
+- **A column your mappings define**, by its exact name. Column names are case-sensitive: in a report that maps `Source=event.data.source`, write `Source=="email"`.
+- **A field of the report's primary record**, by its path from `event`, such as `event.data.source` or `event.quality`.
+- **A quoted value**, such as `"email"` or `"2"`. Quote every value, numbers included: an unquoted token is read as the name of a column or field.
+- **A function** of any of these, such as `CONCATENATE(Name, "-", Source)=="alpha-email"`.
+
+In an input records report that maps `Source=event.data.source`, the filter `source=="email"` matches no rows, because no column or field there is named `source`. On a step record report, `source` reads the step record's own `source` field instead.
+
+On a metrics report, a filter on a grouping column applies to the grouped rows. In a report that maps `Name=event.name;Events=GROUP_COUNT(event.id, name:"ALL");`, the filter `Events>"2"` keeps only the names counted more than twice, and compares the counts as numbers.
 
 **Operators:** `==`, `!=`, `>=`, `<=`, `>`, `<`, `like`, `not like`
 
-**Values** are quoted strings or column references:
+### Pattern Matching with `like`
+
+`like` is a regular expression match against the **whole** value, not a search for a substring and not SQL's `LIKE`. `%` is not a wildcard. A bare value therefore behaves like an equality test, and a pattern matches only when it spans the entire value:
+
+| Expression | Matches |
+| --- | --- |
+| `event.name like "purchase"` | Only the value `purchase` |
+| `event.name like "%purchase%"` | Nothing |
+| `event.name like ".*purchase.*"` | Any name containing `purchase` |
+
+Wrap a substring in `.*` on both sides. Add `(?s)` at the start when the value can contain a line break. The `pattern` parameter on event reports follows the same rule: it is matched against the whole serialized event.
+
+<Tip>
+Put a control column in the report: one mapping that asserts a value you know is present. Read a zero-row result as a pattern that did not match until that column says the rows are there.
+</Tip>
+
+Compare a field with a quoted value:
 
 ```
 event.quality=="HIGH";event.campaignId!="null"
@@ -91,11 +118,13 @@ Null checks:
 event.data.amount!="null"
 ```
 
-Within a `collection(...)` filter parameter, filters use `and`/`or`:
+In the **Filters** parameter, `and` and `or` join two filter statements wherever they appear, including inside a function's own `filter:` argument. To filter on a collection with more than one condition, give each condition its own `filter:` argument. Separate `filter:` arguments must all match:
 
 ```
-collection(person(event.personId).steps, filter:stepName=="converted" and quality=="HIGH")
+count(collection(person(event.personId).steps, filter:stepName=="converted", filter:quality=="HIGH"))>"0"
 ```
+
+In a mapping, one `filter:` argument can join its conditions with `and` or `or`, as shown under [COLLECTION](#collection).
 
 # Sort Order
 
@@ -377,6 +406,22 @@ CLIENT().shortName
 CLIENT().clientType
 ```
 
+### CLIENT_DOMAIN
+
+Loads a program domain by its ID. A shareable's `clientDomainId` is the program domain its share link belongs to.
+
+**Parameters:**
+- `(anonymous)` — column with program domain ID
+
+**Returns:** `api.ClientDomain` properties
+
+```
+CLIENT_DOMAIN(FIRST(COLLECTION(PERSON(event.personId).shareables, filter:label==event.programLabel)).clientDomainId).shareUri
+CLIENT_DOMAIN(FIRST(COLLECTION(PERSON(event.personId).shareables, filter:label==event.programLabel)).clientDomainId).domain
+```
+
+Key ClientDomain properties: `id`, `name`, `domain`, `shareUri`, `scheme`. To build a share link from `shareUri`, see [Advocate Share Link](#advocate-share-link).
+
 ### CLIENT_PROPERTIES
 
 Loads the property map associated with the current client. No join column required.
@@ -407,7 +452,7 @@ Loads a specific consumer event by ID.
 **Returns:** `api.ConsumerEvent` (or subtype: `StepConsumerEvent`, `RewardConsumerEvent`, `InputConsumerEvent`)
 
 ```
-event(event.rootEventId).name
+event(event.rootEventId).type
 EVENT(event.id).person.email
 EVENT(event.id).selectedCampaignContext.triggerResults
 ```
@@ -415,6 +460,10 @@ EVENT(event.id).selectedCampaignContext.triggerResults
 Key ConsumerEvent properties: `id`, `rootEventId`, `type`, `eventTime`, `person`, `data`, `sandbox`, `clientContext`.
 
 Additional StepConsumerEvent properties: `name`, `stepName`, `campaignId`, `personId`, `visitType`, `quality`, `attribution`.
+
+<Tip>
+To read the name or the `data` payload of the input event behind a step or reward, use [INPUT_RECORD](#input_record) with `event.rootEventId` instead of `event()`. `input_record()` loads only the inbound request, so it reads far less data and the report runs faster. `event()` searches the raw events around each ID's event time, so over a long report range it can read most of the client's events in that range. Use `event()` for properties that exist only on the consumer event, such as `person`, `selectedCampaignContext`, `referralContext`, and `causeEventId`.
+</Tip>
 
 ### REWARD
 
@@ -431,7 +480,7 @@ REWARD(event.data.reward_id).faceValue
 reward(event.rewardId).supplierId
 ```
 
-Key RewardSummary properties: `id`, `currentState`, `faceValue`, `supplierId`, `rewardType`, `partnerRewardId`, `email`, `data`. States: `EARNED`, `FULFILLED`, `SENT`, `REDEEMED`, `FAILED`, `CANCELED`, `REVOKED`.
+Key RewardSummary properties: `id`, `currentState`, `faceValue`, `supplierId`, `rewardType`, `partnerRewardId`, `code`, `link`, `instructions`, `image`, `expiryDate`, `email`, `data`. `code` and `link` hold what the recipient redeems. `partnerRewardId` is the reward supplier's reference for the reward. States: `EARNED`, `FULFILLED`, `SENT`, `REDEEMED`, `FAILED`, `CANCELED`, `REVOKED`.
 
 ### REWARD_SUPPLIER
 
@@ -473,17 +522,20 @@ Finds the input record corresponding to an input consumer event.
 **Parameters:**
 - `(anonymous)` — column with input consumer event ID
 - `event_name` *(optional)* — column with event name; omit to match any name
-- `event_time_name` *(required)* — column with event time
+- `event_time_name` *(optional)* — column with event time; omit to find the input record by its ID alone
 
 **Returns:** `api.InputRecord` properties
 
 ```
-input_record(event.rootEventId, event_time_name:event.eventTime).name
-input_record(event.rootEventId, event_name:"conversion", event_time_name:event.eventTime).apiType
+input_record(event.rootEventId).name
+input_record(event.rootEventId).data.amount
+input_record(event.rootEventId, event_name:"conversion").apiType
 INPUT_RECORD(event.rootEventId, event_time_name:event.eventTime).userAgent
 ```
 
-Key InputRecord properties: `id`, `clientId`, `eventTime`, `personId`, `name`, `locale`, `apiType`, `appType`, `deviceType`, `userAgent`, `data`.
+Key InputRecord properties: `id`, `clientId`, `eventTime`, `personId`, `name`, `locale`, `apiType`, `appType`, `deviceType`, `userAgent`, `ipAddress`, `httpHeaders`, `data`.
+
+From a step or reward event, `input_record(event.rootEventId)` is the fastest way to read the name and `data` of the input event behind it. The keys in an input record's `data` are the keys the client sent, and they can differ from the keys on the steps that event produced. Run an **Input Records** report for the event name first to see which keys it carries.
 
 ### DEVICE_TYPE
 
@@ -514,7 +566,7 @@ Filters and optionally extracts fields from a collection.
 
 **Parameters:**
 - `(anonymous)` — source collection expression
-- `filter` *(optional, repeatable)* — filter predicate; use `and`/`or` within one `filter:` parameter, or supply multiple separate `filter:` parameters (all must match)
+- `filter` *(optional, repeatable)* — filter predicate; in a mapping, use `and`/`or` within one `filter:` parameter, or supply multiple separate `filter:` parameters (all must match). In the **Filters** parameter, supply one condition per `filter:` parameter
 - `extracting` *(optional)* — extract a single field from each element
 
 ```
@@ -524,6 +576,14 @@ collection(person(event.personId).steps, extracting:stepName)
 collection(event(event.id).selectedCampaignContext.triggerResults, filter:passed=="false")
 COLLECTION(PERSON(event.personId).steps, filter:stepName=="transacted" AND campaignId!="null")
 ```
+
+Within one `filter:` argument, conditions combine from left to right. Each `and` or `or` joins everything before it with the next condition, and parentheses aren't supported. This filter matches a step whose name is `converted` or `shared` and whose quality is `HIGH`:
+
+```
+collection(person(event.personId).steps, filter:stepName=="converted" or stepName=="shared" and quality=="HIGH")
+```
+
+List the alternatives first, and the conditions that apply to all of them after. [PERSON_COLLECTION](#person_collection) reads its `filter:` argument the same way.
 
 Multiple separate `filter:` arguments (implicit AND between them):
 
@@ -654,12 +714,14 @@ All aggregation functions share a common set of optional filter parameters in ad
 | `name` | Input event name (required for input record metrics) |
 | `names` | Comma-separated list of input event names |
 | `audience_id` | Audience ID filter |
-| `attribution` | `ALL`, `ATTRIBUTED`, `UNATTRIBUTED` |
-| `quality` | `ALL`, `HIGH`, `LOW`, `NONE` |
+| `attribution` | `ALL`, `ATTRIBUTED`, `UNATTRIBUTED`. When you leave it out, the count follows the report's `unattributed_events` parameter, so steps with no campaign may be left out. |
+| `quality` | `ALL`, `HIGH`, `LOW`, `NONE`. A step with no campaign is neither `HIGH` nor `LOW`, so count steps with `attribution:"UNATTRIBUTED"` with `quality:"ALL"`. |
 | `visit_type` | `ALL`, `NEW_TO_CLIENT`, `NEW_TO_PROGRAM`, `NEW_TO_CAMPAIGN`, `NORMAL` |
 | `channel` | Channel filter string |
 | `source` | Source filter string |
 | `time_range` | `CURRENT`, `ALL_TIME`, `SAME_PERIOD_PRIOR_TIME_RANGE`, `SAME_PERIOD_PRIOR_YEAR`, `SAME_PERIOD_PRIOR_QUARTER`, `SAME_PERIOD_PRIOR_MONTH`, `SAME_PERIOD_PRIOR_WEEK` |
+
+A step is recorded under its own name and again under each of its aliases, so `step_name` matches an alias as well as a name. In a campaign whose `share_event` step carries the alias `shared`, `step_name:"shared"` counts those shares. A step name that isn't in your campaign's list of step names may still be one of its aliases, so check the aliases before you change a measure.
 
 ### GROUP_COUNT
 
@@ -688,10 +750,12 @@ GROUP_COUNT_DISTINCT(event.personId, step_name:"converted", attribution:"ALL", q
 
 Sums the values of the expression within the group.
 
+A step's amount is in its data, so sum `event.data.amount`. A step record has no top-level `amount` field, and a sum over `event.amount` returns 0 with no error.
+
 ```
 GROUP_SUM(event.data.amount, step_name:"converted")
 GROUP_SUM(reward(event.data.reward_id).faceValue, step_name:"advocate_reward_earned")
-GROUP_SUM(event.amount, step_name:"converted", attribution:"ALL", quality:"HIGH", visit_type:"NEW_TO_CLIENT", channel:"email", source:"source", time_range:"ALL_TIME")
+GROUP_SUM(event.data.amount, step_name:"converted", attribution:"ALL", quality:"HIGH", visit_type:"NEW_TO_CLIENT", channel:"email", source:"source", time_range:"ALL_TIME")
 ```
 
 ### GROUP_AVG
@@ -735,9 +799,9 @@ GROUP_FIRST(PERSON(event.personId).email, step_name:"converted", attribution:"AL
 Returns the last occurrence of the expression within the group.
 
 ```
-GROUP_LAST(event.amount, step_name:"converted")
+GROUP_LAST(event.data.amount, step_name:"converted")
 GROUP_LAST(event.data.channel, step_name:"converted", attribution:"ALL")
-GROUP_LAST(event.amount, step_name:"converted", attribution:"ALL", quality:"HIGH", visit_type:"NEW_TO_CLIENT", channel:"email", source:"source", time_range:"ALL_TIME")
+GROUP_LAST(event.data.amount, step_name:"converted", attribution:"ALL", quality:"HIGH", visit_type:"NEW_TO_CLIENT", channel:"email", source:"source", time_range:"ALL_TIME")
 ```
 
 ### GROUP_CONCATENATE
@@ -747,6 +811,18 @@ Concatenates all values of the expression within the group.
 ```
 GROUP_CONCATENATE(event.data.source, step_name:"converted")
 ```
+
+### Columns Calculated From Aggregation Columns
+
+A metrics report calculates its columns in two stages. It calculates every column that reads the event, groups the rows, and then calculates every column that reads a `GROUP_*` column. Such a column — `RATE(Convertors, Share Link Clickers)`, or a `BOOLEAN_FORMAT` that compares a count — is calculated once per grouped row.
+
+After grouping, the report has only these columns: the grouping columns, the `GROUP_*` columns, constant columns, and other columns calculated after grouping. A constant column is built only from fixed values, such as `"0"`, and from `REPORT_PARAMETERS`. A column calculated after grouping can compare or read any of these, so one `BOOLEAN_FORMAT` can nest inside another.
+
+A value built inside such a column's formula from `now()` or from a field of the event is none of these, so the report cannot calculate it after grouping. Wrap that value in a `GROUP_*` function so it becomes an aggregation column too.
+
+When a column calculated after grouping reads a value that is not one of these columns, the report fails with the error `Supplied column expressions are recursive`.
+
+For a status that compares a date with a rolling window, see the recipe [Compare an Aggregated Date Against a Rolling Window](#compare-an-aggregated-date-against-a-rolling-window).
 
 ## Arithmetic & Rate Functions
 
@@ -952,6 +1028,26 @@ Day=end_date(event.eventTime, period:"DAY"); Count=group_count_distinct(event.id
 Email=person(event.personId).email; First Name=person(event.personId).firstName; Last Name=person(event.personId).lastName; Campaign Name=campaign(event.campaignId).campaignName;
 ```
 
+## Advocate Share Link
+
+An advocate's share link is their program domain's share URI, a `/`, and their share code. A shareable holds the code and the program domain ID, and `CLIENT_DOMAIN` loads the share URI. Select the advocate's shareable by its `label`, then join the two parts.
+
+The examples below select the shareable whose label matches the event's program with `filter:label==event.programLabel`. If the advocate's shareables carry a different label from the events in the report, name that label instead, for example `filter:label=="refer-a-friend"`, in each place the filter appears.
+
+On friend-side rows such as `share_clicked`, `signup`, or `converted`, the advocate is `event.data.related_person_id`:
+
+```
+Advocate Share Code=FIRST(COLLECTION(PERSON(event.data.related_person_id).shareables, filter:label==event.programLabel)).code; Advocate Share Link=CONCATENATE(CLIENT_DOMAIN(FIRST(COLLECTION(PERSON(event.data.related_person_id).shareables, filter:label==event.programLabel)).clientDomainId).shareUri, "/", FIRST(COLLECTION(PERSON(event.data.related_person_id).shareables, filter:label==event.programLabel)).code);
+```
+
+On advocate-side rows such as `shared`, the advocate is `event.personId`:
+
+```
+Advocate Share Link=CONCATENATE(CLIENT_DOMAIN(FIRST(COLLECTION(PERSON(event.personId).shareables, filter:label==event.programLabel)).clientDomainId).shareUri, "/", FIRST(COLLECTION(PERSON(event.personId).shareables, filter:label==event.programLabel)).code);
+```
+
+Which side a step belongs to is set by the campaign's journeys. **Advocate vs. Friend Funnel** under [Aggregation Functions](#aggregation-functions-metrics-reports-only) lists examples of each.
+
 ## Conditional Column (Boolean Format)
 
 ```
@@ -975,6 +1071,24 @@ Device=device_type(user_agent:event.userAgent); OS=device_type(user_agent:event.
 ```
 count_converted=person_collection(person(event.personId).id, collection:"steps", filter:stepName=="converted", extracting:eventId, reduce:"count")
 ```
+
+## People With More Than One Reward
+
+List the rewards sent to people whose profile carries more than one sent reward of the same name, then count the rewards sent to those people by month. This example uses a reward named `friend_reward`. Replace it with the reward's name on the profile.
+
+In a **Rewards** report, one row per reward that has a reward event in the report's time range. The filter keeps the rewards whose current state is sent:
+
+- `mappings`: `Reward ID=event.rewardId; Sent Date=event.rewardSentDate; Person ID=person(event.personId).id; Email=person(event.personId).email; Sent Rewards On Profile=count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="friend_reward"));`
+- `filters`: `event.currentState=="reward_sent";count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="friend_reward"))>"1"`
+
+In a **Reward Metrics** report, one row per month, counting the `reward_sent` events in the report's time range:
+
+- `mappings`: `Month=date_format(event.eventTime, format:"yyyy-MM"); Rewards Sent=group_count_distinct(event.rewardId); People=group_count_distinct(person(event.personId).id);`
+- `filters`: `event.type=="reward_sent";count(collection(person(event.personId).rewards, filter:state=="SENT", filter:name=="friend_reward"))>"1"`
+
+The two reports read distinct records, so their totals can differ. The **Rewards** report reads each reward's current state: it leaves out a reward that has moved on from sent, for example to redeemed, and it includes a reward sent before the time range when that reward has a later event inside it. The **Reward Metrics** report counts each `reward_sent` event in the month it happened.
+
+The count reads every reward on the profile, including rewards earned outside the report's time range.
 
 ## Sum Total Rewards Issued
 
@@ -1004,6 +1118,14 @@ hidden(step)=FIRST(COLLECTION(PERSON(event.personId).steps, filter:stepName=="ap
 
 ```
 ACH_Event_Date=event.eventTime; hidden(45_Days_Offset)=DATE_FORMAT(replace(concatenate(number_format(SUBTRACT(date_format(ACH_Event_Date, format:"epoch"), "3888000000")), ""), search:".00", replacement:""), format:"YYYY-MM-dd'T'hh:mm:ss", timezone:"Z"); Application Completed Within 45 Days=LAST(COLLECTION(PERSON(event.personId).steps, filter:stepName=="application_completed" and programLabel=="refer-a-friend" and eventDate>=45_Days_Offset and quality=="HIGH"), sortBy:"createdDate").eventDate;
+```
+
+## Compare an Aggregated Date Against a Rolling Window
+
+The report reads only the steps that its `GROUP_*` columns name in `step_name`, here `signup` and `converted`. So it has one row for each person with one of those steps in the time range that the report's own parameters, such as `unattributed_events`, let through. The **Status** column has three values: converted, signed up in the 90 days before the end of the time range, or signed up earlier. The cutoff is built from `REPORT_PARAMETERS` and wrapped in `GROUP_LAST`, so the status compares two aggregation columns. See [Columns Calculated From Aggregation Columns](#columns-calculated-from-aggregation-columns).
+
+```
+Person Id=event.personId; Signed Up=GROUP_MIN(event.eventTime, step_name:"signup"); Conversions=GROUP_COUNT(event.id, step_name:"converted"); hidden(Cutoff)=GROUP_LAST(date_format(replace(concatenate("", number_format(sum(date_format(report_parameters().timeRange.endTime, format:"epoch"), "-7776000000"))), search:".00", replacement:""), format:"yyyy-MM-dd HH:mm:ss", timezone:"UTC"), step_name:"signup"); Status=BOOLEAN_FORMAT(Conversions > "0", "Converted", BOOLEAN_FORMAT(Signed Up >= Cutoff, "Signed up in the last 90 days", "Signed up earlier"));
 ```
 
 ## Parameterized Period (Using REPORT_PARAMETERS)
