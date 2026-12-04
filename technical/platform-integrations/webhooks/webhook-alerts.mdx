@@ -21,6 +21,8 @@ Every attempt runs the same four steps:
 
 A failed attempt is retried, whatever step it failed in. One failed attempt can therefore raise two alerts: the alert from the step that failed, and `webhook_missing_status_failure` from step 4, because no status was recorded.
 
+A disabled webhook runs none of these steps. It sends no requests and raises no delivery alerts until you enable it again.
+
 ## The Retry Schedule
 
 A webhook's `retry_intervals` sets its schedule: one value per attempt, in seconds. Extole makes as many attempts as the list has values. Each value is the wait after that attempt fails, and after the last attempt fails the event is set aside and is not retried.
@@ -49,7 +51,25 @@ An edit to a webhook's `request` or `response_handler` expression has no draft a
 
 The first four alerts in the table, plus `webhook_invalid_status_failure`, carry the same message: "We couldn't send an event for the *webhook name* webhook. Please see here for more information", followed by a link to the webhook's page. Read the alert name, not the message, to tell them apart. On the final attempt the retrying alert still says "retrying", but nothing further is retried.
 
-Every webhook alert carries the tags `technical` and `webhook:` followed by the webhook's id, which places it in the **Technical** category of [My Extole notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications).
+Every alert in the table carries the tags `technical` and `webhook:` followed by the webhook's id, which places it in the **Technical** category of [My Extole notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications). Because the tag names the webhook, each webhook's alerts reach you as separate notifications. See [Repeated Alerts and Snoozes](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications#repeated-alerts-and-snoozes) for how often a repeating alert is delivered.
+
+### The Client Key Token Alert
+
+When the `request` expression asks for an access token from a stored client key and the key can't provide one, the attempt raises `webhook_request_expression_failed` and a second alert, `get_client_key_token_error`, with the message "Failed to get a client key token." Its level is Warning, then Error on the last attempt. It carries the `technical` tag and no `webhook:` tag, so it does not name the webhook it came from. Its `error_message` holds the reason the token request failed. Read it together with the `webhook_request_expression_failed` alert raised at the same time.
+
+## What an Alert Carries
+
+Open a notification's details to read the data the alert carries. Use `webhook_event_id` to find the same attempt in the Live View.
+
+| Alerts | Data |
+|---|---|
+| Every alert in the table except `webhook_filter_expression_failed` | `webhook_event_id`, `webhook_name`, `webhook_id`, `cause_event_id`, `root_event_id` |
+| `webhook_request_expression_failed`, `webhook_dispatch_failed`, `webhook_response_handler_expression_failed`, `webhook_request_url_internal_or_local` | `error_message`: the error from the failed step |
+| `webhook_request_url_internal_or_local` | `url`: the address Extole refused to send to |
+| `webhook_invalid_status_failure`, `webhook_missing_status_failure`, `webhook_response_handler_retrying_request`, `webhook_response_handler_invalid_status_failure` | `status_code` (empty when no status was recorded), `response_body`, `request_body`, and `attempt`, which starts at 0 like `attempt_count` |
+| `webhook_response_handler_retrying_request` | `response_handler_status`: the value the handler returned |
+| `webhook_response_handler_invalid_status_failure` | `response_handler_invalid_status`: the value the handler returned |
+| `webhook_filter_expression_failed` | `webhook_name`, `webhook_id`, `error_message` |
 
 ## Reading the Live View
 
@@ -81,7 +101,7 @@ A webhook's `client_key_id` is its default key, used for the default request and
 - **`webhook_invalid_status_failure` with a 4xx status:** the destination rejected the request. Read `response_body` for the field or rule it names, and compare `request_body` with what the destination expects.
 - **A 5xx status or `webhook_dispatch_failed`:** see [Handling 5xx Responses](/technical/platform-integrations/webhooks/webhook-creation#handling-5xx-responses). Keep your endpoint's response under 20 seconds, and return 2xx as soon as the event is stored.
 - **`webhook_response_handler_retrying_request` on every attempt:** the handler's `RETRY` condition matches a permanent failure. Narrow the condition so a permanent error is reported instead of retried.
-- **A `client key=` error:** check the key under **Security Center**, and the credentials at the provider it points at.
+- **A `client key=` error, or a `get_client_key_token_error` alert:** check the key under **Security Center**, and the credentials at the provider it points at.
 - **Alerts with no matching dispatch result:** a busy webhook can push the failing attempt past the first page. Page further back with `offset`, or filter by response code.
 
 ## Related

@@ -1,0 +1,59 @@
+---
+title: "A Referral Funnel Metric Dropped"
+description: "When a program metric falls or an unusual traffic decrease alert fires, find the earliest funnel metric that dropped, then check the part of your integration that records it."
+---
+
+# Overview
+
+Each metric on a program dashboard counts one event in the referral journey, and each event happens only after the one before it. A drop that starts early in the funnel carries through every metric after it. To find the cause of a drop, find the **earliest** metric that dropped, and check the part of your site, app, or data feed that records that metric.
+
+Use this page when a metric on a program dashboard falls, or when the [Campaign Monitors](/technical/platform-integrations/extensions/campaign-monitors) extension sends an unusual traffic decrease alert. The dashboard metrics and rates are defined in [Program and Campaign Dashboards](/guides/platform-overview/exploring-my-extole/program-and-campaign-dashboards).
+
+## The Funnel Order
+
+A program dashboard counts these events, in this order:
+
+| Dashboard metric | Event | What records it |
+|---|---|---|
+| **Promotion Click-Throughs** | `promotion_clicked` | An advocate clicks a marketing placement: an onsite or in-app promotion, an email promotion, or a promotion link. |
+| **Shares** | `shared` | An advocate shares from the share experience, or copies their share link. |
+| **Share Clicks** | `share_clicked` | A friend clicks a share link. |
+| **Signups** | `signed_up` | A friend enters their email on the landing experience. |
+| **Conversions** | `converted` | The outcome event your systems send when the friend completes the program's goal, such as a purchase. |
+
+Every rate on the dashboard divides one of these counts by an earlier one. A rate can fall because its numerator fell or because its denominator rose, so read both counts before you act on a rate.
+
+## Find the First Metric That Dropped
+
+1. Open the program dashboard and select a date range that starts well before the drop.
+2. Plot the trend by day, and select each funnel metric card in turn, starting with **Promotion Click-Throughs**.
+3. Note the first metric whose daily count fell, and the first day it fell. That metric and that day are where to look. Every metric after it can fall for the same reason, so don't investigate those separately.
+4. If the first day of the drop is close to a campaign publish, compare the campaign versions on either side of it, as [Compare a Component Across Campaign Versions](/guides/programs-and-campaigns/managing-campaigns/compare-a-component-across-campaign-versions) describes.
+
+## What Each First Drop Points To
+
+| First metric that dropped | Where to look |
+|---|---|
+| **Promotion Click-Throughs** | The placements that send advocates to the program. Check that the Extole core tag and zone tags are still on the pages that showed the promotion, and that the promotion links are still in your emails and site navigation. A promotion that ended, or a limited-time campaign that gave way to an always-on one, also lowers this count. See the Tags section of the [Quick Troubleshooting Guide](/guides/notifications-and-troubleshooting/troubleshooting/quick-troubleshooting-guide). |
+| **Shares**, with Promotion Click-Throughs steady | The share experience. Check that it still loads and that its zone is enabled in the live campaign. If several programs share one zone name, see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience). |
+| **Share Clicks**, with Shares steady | Where share links send the friend. Check the landing page's tags, and that the program still has a live or paused campaign for its share links to resolve to. See the Advocate Share Links section of the [Quick Troubleshooting Guide](/guides/notifications-and-troubleshooting/troubleshooting/quick-troubleshooting-guide). |
+| **Signups**, with Share Clicks steady | The landing experience where the friend enters their email: its tags, and the zone it renders in. |
+| **Conversions** or another outcome event, with the earlier metrics steady | The integration that sends the outcome event: the site tag, app, server call, or file. See [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration). |
+
+**Outcomes**, and any metric that counts the events a campaign marks as outcome events, also moves when a campaign publish changes which event carries that mark. When the drop starts on a publish date, compare which events carry the mark before and after it. [Traffic Changed After a Campaign Upgrade](/technical/troubleshooting/traffic-changed-after-a-campaign-upgrade) explains how to compare both sides of a publish.
+
+## When Every Metric Dropped on the Same Day
+
+When every funnel metric, or every count in an account-level alert, falls to zero from the same period, the cause is upstream of any one program: no program or campaign change takes all of an account's activity to zero. Two causes fit:
+
+- **Events stopped arriving.** A tag was removed from your site, an app release stopped sending events, or a feed or file upload stopped.
+- **Events arrived but are not yet counted** in the period the dashboard or alert read.
+
+To tell them apart, run an **Input Record Metrics** report over the same days, by day. It counts the events Extole received, by event name, before any campaign acts on them. Days at zero mean events stopped arriving: start at [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration). Days with ordinary counts mean the events arrived; contact your Extole team with the dates and the report.
+
+## Related
+
+- [Campaign Monitors](/technical/platform-integrations/extensions/campaign-monitors)
+- [Program and Campaign Dashboards](/guides/platform-overview/exploring-my-extole/program-and-campaign-dashboards)
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
+- [Traffic Changed After a Campaign Upgrade](/technical/troubleshooting/traffic-changed-after-a-campaign-upgrade)
