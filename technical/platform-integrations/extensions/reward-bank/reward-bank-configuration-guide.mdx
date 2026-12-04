@@ -55,6 +55,8 @@ You can set when collectible rewards expire with **Expires After** or **Expirati
 
 You will use these rewards later on in your campaigns to link them to the rewardable events. See the "Update Program" section for more details on how to integrate these rewards into your promotional strategies.
 
+The Reward Bank extension fulfills each Collectible Reward, not the reward supplier. A Collectible Reward's supplier has automatic fulfillment turned off. When a member earns the reward, the extension fulfills it. With the supplier's default email auto-send setting, Extole then marks it Sent and fires a send-reward event. That event sends the Earned Reward email only if your campaign has one set up (see step 11). The reward stays in the member's balance until they redeem it, it expires, or it is revoked.
+
 <img src="/images/extole/54a4e4585d68f9e7556920b84f618ecace66538a1a1cba7a3f8d44f3be350e27.png" alt="Screenshot showing You will use these rewards later on in your campaigns to link them to the rewardable events. See the 'Update Program' section for more details on how to..." />
 
 <img src="/images/extole/e96f20dbfc46c73ca3ad269b7b961e26c989aff5c8e089764b01e5a3663b4c59.png" alt="Screenshot showing You will use these rewards later on in your campaigns to link them to the rewardable events. See the 'Update Program' section for more details on how to..." />
@@ -123,6 +125,8 @@ To enable the use of Tango Rewards for redemptions, please follow these steps:
 
   <img src="/images/extole/de1adcca6e44614503b85e943b7ae283524235b50291735bb6a22c24534743d5.png" alt="Screenshot showing Hit 'Apply' to save your changes." />
 
+The Reward Bank sends this one Gift Card Template ID for every Tango redemption, whichever program earned the rewards being redeemed. Each Reward Bank has its own Gift Card Template ID. To use a distinct Tango template for one program, give that program its own Reward Bank, as described in the **Multiple Reward Banks** section.
+
 ### Update Program
 
 10. #### Add Collectible Rewards to the Campaign:
@@ -135,16 +139,79 @@ When a customer earns a Collectible Reward, they will receive the Earned Reward 
 If you have multiple banks, **please contact the Extole Support Team** to configure the email links to target the correct integration (for more details, refer to the **Multiple Reward Banks:** section).  
 Extole JWT (JSON Web Tokens) can be used to authenticate users to the Reward Bank via email. Set an appropriate expiration timeframe for the tokens—typically between 1 to 3 years, depending on your reward program’s objectives. For assistance with JWT configuration and email integration, **please contact Extole Support**.
 
-12. #### Publish the campaign.
+12. #### Publish the campaign and the Reward Bank extension.
+
+When you add a Collectible Reward, publish the Reward Bank extension as well as the campaign that issues the reward. The extension fulfills a Collectible Reward only after its published version includes that reward, so a reward earned before then stays Earned.
+
+### When Points Are Earned but the Balance Shows Zero
+
+A Collectible Reward counts toward a member's balance only after it reaches **Fulfilled** or **Sent**. The Redemption Center does not show rewards that are still **Earned**. The Reward Bank extension moves each Collectible Reward from Earned to Fulfilled on its own when both of these are true:
+
+* **The published Reward Bank extension includes the Collectible Reward.** See step 12.
+* **The Reward Bank extension's Authentication setting names a key.** Fulfillment signs the member's link to the Redemption Center with this key. When the setting is empty, the extension can't build that link, and the reward stays Earned.
+
+To check a program, send a test event for one way to earn, then open that member in **User Support**. The reward should move from Earned to Fulfilled or Sent. If it stays Earned, check both settings. If both are set, **contact the Extole Support Team**.
 
 ## Multiple Reward Banks:
 
-For different programs and varying reward types, set up multiple Reward Bank extensions.  Give each Reward Bank a unique name to make identification easier.
+One Reward Bank can collect rewards from any number of programs. Every campaign that grants one of its Collectible Rewards adds to the same balance, and the participant redeems that balance in one Redemption Center.
 
-When using multiple integrations, include `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` in the links leading to the Reward Bank to ensure correct functionality.
+Set up another Reward Bank extension when programs need separate balances, distinct Redemption Options, or rewards with distinct value types, such as dollars and points. Each bank keeps its own balance, and every link to a bank must name that bank, as described in **When Two Reward Banks Are Live** below. Give each Reward Bank a unique name to make identification easier.
 
-Example link:  
-`https://test.extole.io/zone/bankable_rewards_redemption_center?target=campaign_id:<CAMPAIGN_ID>&jwt=<JWT_TOKEN>`
+### When Two Reward Banks Are Live
+
+By default, every Reward Bank answers the same zone, `bankable_rewards`, and that's the zone the Extole-hosted Redemption Center asks for. If two banks are live, a link doesn't say which bank it wants, and the member hasn't visited either bank before, Extole can pick either one for that member. If it picks the bank that doesn't hold the member's rewards, the Redemption Center still loads, but it shows an empty balance.
+
+To send members to the right bank, add `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` to every link and request that leads to a Reward Bank. Each Reward Bank has its own campaign ID. With one Reward Bank live, you don't need the parameter.
+
+### Find the Campaign ID of a Reward Bank
+
+The ID in the URL of a Reward Bank's page in My Extole is a component ID, not the campaign ID. For example, in `https://my.extole.com/integrations/<COMPONENT_ID>`, the last part of the path is the component ID. The ID in a program's campaign URL, such as `https://my.extole.com/campaigns/<CAMPAIGN_ID>/flow`, is that program's campaign ID, not the Reward Bank's: the Reward Bank is a campaign of its own, with its own ID. To get the Reward Bank's campaign ID:
+
+1. Navigate to **Partners** > **Extensions** and open the Reward Bank.
+2. Copy the component ID, the part of the URL after `/integrations/`.
+3. Call [Get a Component](/api-reference/components/get-a-component) with that ID, using an access token from the [Security Center](https://my.extole.com/security-center). See [Authentication](/api-reference/getting-started/authentication-overview).
+
+   ```bash
+   curl https://api.extole.io/v1/components/<COMPONENT_ID> \
+     -H "Authorization: Bearer <ACCESS_TOKEN>"
+   ```
+
+4. Copy the `campaign_id` value from the response. That's the Reward Bank's campaign ID.
+
+Repeat these steps for each Reward Bank.
+
+### Where to Add the Campaign ID
+
+Add the campaign ID everywhere a member can reach a Reward Bank:
+
+| Where members reach the bank | What to do |
+| --- | --- |
+| A link to the Extole-hosted Redemption Center, such as one on your site, in your app, or in an email you build | Add `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` to the link's query string. |
+| The Redemption Center embedded on your own page with `extole.createZone` | Add `"target": "campaign_id:<REWARD_BANK_CAMPAIGN_ID>"` to the zone's `data`. |
+| The **Reward Bank Redemption Center Panel** on a program's page | Enter the campaign ID in the panel's **Reward Bank Campaign ID** setting. The panel adds `target=campaign_id:` for you. See **Show the Right Bank on a Program's Page** below. |
+| A headless request to the `bankable_rewards` zone | Add `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` to the request. See [Headless Integration](#headless-integration). |
+| The Redemption Center link in a reward email | The extension builds this link and doesn't add the parameter. See below. |
+
+The **Redemption Center URL** setting defaults to `redemption_center_microsite`, the zone of the Extole-hosted Redemption Center. A link to that zone with the parameter looks like this:  
+`https://test.extole.io/zone/redemption_center_microsite?target=campaign_id:<CAMPAIGN_ID>&jwt=<JWT_TOKEN>`
+
+The extension builds the Redemption Center link in a reward email from the **Redemption Center URL** setting:
+
+* If the setting is a zone name, the link is `https://<Program_Domain>/zones/<ZONE_NAME>?jwt=<JWT_TOKEN>`, with no `target=campaign_id:`.
+* If the setting is a full URL that starts with `https://`, the email uses that URL exactly as you entered it, without a JWT. A `target=campaign_id:` parameter you include in that URL stays in the link.
+
+To point reward email links at the right bank while they keep their JWT, **contact the Extole Support Team**, as described in step 11, **Update Earned Reward Emails**.
+
+### Show the Right Bank on a Program's Page
+
+To show a Reward Bank inside one of your program's pages, use the **Reward Bank Redemption Center Panel** content block. The block ships with the **Composable Page** template.
+
+The **Microsite V2 with Authentication and Enrollment** page already includes the panel. In My Extole, it's listed on that page as **Reward Bank Redemption Center**, in the **Right Content** area that enrolled members see.
+
+The panel opens the bank whose campaign ID you enter in its **Reward Bank Campaign ID** setting. To get the ID, see [Find the Campaign ID of a Reward Bank](#find-the-campaign-id-of-a-reward-bank). If the setting is empty, the panel shows "Reward Bank Campaign ID is required" instead of a balance.
+
+Each program's panel has its own **Reward Bank Campaign ID**, and it doesn't change when you move rewards.
 
 ## Reading a Balance
 
