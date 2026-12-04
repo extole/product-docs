@@ -30,6 +30,28 @@ If every request has its step, the zone served the friend list, and the cause is
 - **For the advocate**: verify through a route your campaign offers, such as an email verification link or your own login with a JWT. See [Verifying Consumers](/technical/operational-tasks/security-and-compliance/verifying-consumers).
 - **For the campaign**: when the stats request is refused, show a prompt to verify instead of the empty state. Work with your Extole Customer Success Manager to change the dashboard.
 
+## A Friend Shows, but Not Their Progress
+
+A verified advocate sees a friend on the dashboard, but not how far that friend got, such as signed up or installation completed. The dashboard can show a friend's progress only when that progress is recorded on the advocate's profile.
+
+### What the Dashboard Can Read About a Friend
+
+The dashboard reads with the advocate's own access token, so it sees what the advocate's profile holds:
+
+- The friends the advocate referred, from `GET /api/v4/me/referrals-from-me`. Each friend comes with their first name and their public profile data.
+- The advocate's own events and the data on each one, from `GET /api/v4/me/steps`.
+- The advocate's own rewards.
+
+A friend's events are recorded on the friend's profile. Each event keeps the scope its business event had when the event was recorded, and events are private by default. The advocate's token can't read a friend's private events, so no request from the dashboard returns them.
+
+### Record Each Friend's Progress on the Advocate
+
+To show a milestone, such as a friend signing up, publish the friend's business event to the advocate. Add a business event on the advocate's side that the friend's event triggers. That business event records an event on the advocate's profile each time a friend reaches the milestone, and the dashboard reads it with the advocate's other events. [Step 2 of How to Set Up Bonus Rewards on a Specific Referral Count](/guides/flow-campaigns/how-to-set-up-bonus-rewards-on-a-specific-referral-count-2nd-3rd-5th-etc#step-2-add-a-business-event-to-count-referrals) shows how to add a business event to the advocate from a friend's event.
+
+Give the advocate's business event a data item that identifies the friend. The dashboard then matches each of the advocate's events to a friend in its friend list.
+
+The advocate's profile holds only the milestones friends reach after you publish this change. A milestone a friend reached earlier stays private on the friend's profile, and the dashboard can't show it. To show earlier milestones, work with your Extole Customer Success Manager.
+
 ## Related
 
 - [Add an Advocate Stats Dashboard](/guides/programs-and-campaigns/add-an-advocate-stats-dashboard)
