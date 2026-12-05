@@ -47,13 +47,18 @@ jobs:
         with:
           node-version: 22
 
-      - name: Test the comparison script
-        run: python3 -m unittest scripts/test_check_new_findings.py
+      - name: Test the comparison scripts
+        run: python3 -m unittest scripts/test_check_new_findings.py scripts/test_check_api_versions.py
 
       - name: No new navigation findings
         id: navigation
         run: python3 scripts/check_new_findings.py --base-is-merge-parent navigation
 
       - name: No new broken links
+        id: broken_links
         if: success() || steps.navigation.outcome == 'failure'
         run: python3 scripts/check_new_findings.py --base-is-merge-parent broken-links
+
+      - name: No new API version findings
+        if: success() || steps.navigation.outcome == 'failure' || steps.broken_links.outcome == 'failure'
+        run: python3 scripts/check_new_findings.py --base-is-merge-parent api-versions
