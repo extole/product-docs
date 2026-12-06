@@ -37,7 +37,7 @@ only when no source can answer it. The reserved questions below list those cases
 | Verdict | Claim | What happens next |
 |---|---|---|
 | `merge-floor` | Every floor check passes. The judge settled every product claim from source at the scope the page states. No reserved question applies | The docs owner approves it from a weekly digest. The one thing she reads in the digest is the `claims` list, for scope, because a source read can pass on a claim that is too wide (#107). Nothing merges without her until the owners decide otherwise (plan §11.2) |
-| `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. It repeats each earlier ask that is still open (see "Earlier asks"), and it carries only suggested wording the source check verified (see "Suggested wording"). Ada and Garry act on that marker on their own pull requests, and each stops after two such rounds until a person comments. When the author has stopped, the verdict is `needs-human` (step 7). Otherwise no person reads it first |
+| `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. It repeats each earlier ask that is still open (see "Earlier asks"), and it carries only suggested wording the source check verified (see "Suggested wording"). Ada and Garry act on that marker on their own pull requests. Each stops after two rounds that do not shrink the asks, or four in all, until a person comments, and posts a pause marker when it stops. When the author has stopped, the verdict is `needs-human` (step 7). Otherwise no person reads it first |
 | `needs-human` | A reserved question applies, and the comment states it in one sentence | The docs owner answers that question, not the whole diff |
 | `consolidate` | Another open pull request changes the same section, or the same fact on another page | Held. Both fold into one change, and the older pull request closes with a link |
 | `route-elsewhere` | The content belongs somewhere other than customer docs | The change goes to its home, and this pull request closes with the link |
@@ -223,11 +223,13 @@ comment lists every finding, not only the one that decided.
    - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
 
-   If the author's agent has stopped, the verdict is `needs-human` instead. Garry has stopped when he
-   posted `<!-- garry:pr-review-paused -->` after the last comment by a person. He keeps working
-   while each round shrinks the asks, so his round count does not decide. Ada has stopped when the
-   judge has posted 2 send-back reviews on earlier commits since a person last commented. A person
-   who authors a pull request never counts as stopped.
+   If the author's agent has stopped, the verdict is `needs-human` instead. An agent has stopped
+   when it posted its pause marker after the last comment by a person: Garry's
+   `<!-- garry:pr-review-paused -->`, or Ada's `<!-- ada-automated-review-paused -->` from either of
+   her accounts. Each keeps working while its rounds shrink the asks, so a round count does not
+   decide. As a backstop, an agent has also stopped after 4 send-back reviews on earlier commits
+   since a person last commented, its own cap. A person who authors a pull request never counts as
+   stopped.
    The question asks the docs owner to decide the open asks, or to comment so the author starts
    again. The comment lists each item as one to send back after a person decides. The judge still
    posts the send-back review, so the author has the current list when a person restarts it.
@@ -273,7 +275,7 @@ author's reason, or `withdrawn`. An `open` with no reason counts as left out. Th
 answer under "Answers to the author's disputes".
 
 Do not ask for the opposite of an open ask without withdrawing it. An author's agent stops after two
-rounds, so an ask that changes or vanishes between rounds costs a round.
+rounds that do not shrink the asks, so an ask that changes or vanishes between rounds costs a round.
 
 The review and the comment open with one line that says how each earlier ask was decided, for
 example "Earlier asks from `<sha>`: E1 done, E2 open, E3 withdrawn."

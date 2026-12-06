@@ -945,9 +945,8 @@ def send_back_review_body(pull, verdict: dict) -> str:
     return "\n".join(lines + ["", "🤖 _Posted by an AI agent._"])
 
 
-AGENT_SEND_BACK_ROUNDS = 2
-AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
-PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
+AGENT_SEND_BACK_ROUNDS = 4
+PAUSE_MARKERS = ("<!-- garry:pr-review-paused -->", "<!-- ada-automated-review-paused -->")
 
 
 def is_a_person(account: dict | None) -> bool:
@@ -963,9 +962,10 @@ def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
 
 
 def author_paused(comments: list[dict], author_login: str, last_person: str) -> bool:
-    login = reason_ab.github_login(author_login)
+    accounts = author_replies.accounts_of(reason_ab.github_login(author_login))
     return any(
-        (comment.get("user") or {}).get("login") == login and PAUSED_MARKER in (comment.get("body") or "")
+        (comment.get("user") or {}).get("login") in accounts
+        and any(marker in (comment.get("body") or "") for marker in PAUSE_MARKERS)
         and (comment.get("created_at") or "") > last_person
         for comment in comments
     )
@@ -981,7 +981,7 @@ def why_the_author_stopped(floor: FloorResult) -> str | None:
 
 def stops_by_round_count(author_login: str) -> bool:
     login = reason_ab.github_login(author_login)
-    return login in reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS and login not in AUTHORS_THAT_POST_A_PAUSE
+    return login in reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS
 
 
 def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], head: str) -> int:
