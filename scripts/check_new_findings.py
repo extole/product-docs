@@ -9,6 +9,11 @@ Exit status: 0 when the change adds no finding, 1 when it adds one, 2 when the c
 Usage:
   python3 scripts/check_new_findings.py --base <ref> navigation
   python3 scripts/check_new_findings.py --base <ref> broken-links
+  python3 scripts/check_new_findings.py --base-is-merge-parent navigation   # in CI on a pull request
+
+In CI the checkout is GitHub's merge of the pull request into `main`, so the base is that merge's
+first parent: the `main` commit the merge was built on. `github.event.pull_request.base.sha` can be
+weeks older than that commit.
 """
 from __future__ import annotations
 
@@ -104,11 +109,15 @@ CHECKS = {"navigation": navigation_findings, "broken-links": broken_link_finding
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--base", required=True, help="the commit the change is compared with")
+    base_choice = parser.add_mutually_exclusive_group(required=True)
+    base_choice.add_argument("--base", help="the commit the change is compared with")
+    base_choice.add_argument("--base-is-merge-parent", action="store_true",
+                             help="compare with the first parent of HEAD, which must be a merge commit")
     parser.add_argument("check", choices=sorted(CHECKS))
     args = parser.parse_args()
     try:
-        base_findings, added = compare_with_base(CHECKS[args.check], args.base)
+        base = merge_parent() if args.base_is_merge_parent else args.base
+        base_findings, added = compare_with_base(CHECKS[args.check], base)
     except (CheckDidNotRun, subprocess.CalledProcessError) as error:
         reason = (getattr(error, "stderr", None) or str(error)).strip()
         annotate("error", f"{args.check} check did not run", reason)
@@ -118,8 +127,16 @@ def main() -> int:
     for finding in added:
         annotate("error", f"New {args.check} finding", finding)
         print(finding)
-    print(f"{args.check}: {len(added)} new findings against {args.base} ({len(base_findings)} already there)")
+    print(f"{args.check}: {len(added)} new findings against {base} ({len(base_findings)} already there)")
     return NEW_FINDINGS if added else 0
+
+
+def merge_parent(repository: Path = ROOT) -> str:
+    parents = subprocess.run(["git", "-C", str(repository), "rev-list", "--parents", "-n", "1", "HEAD"],
+                             capture_output=True, text=True, check=True).stdout.split()[1:]
+    if len(parents) != 2:
+        raise CheckDidNotRun(f"HEAD has {len(parents)} parents, not 2, so it is not the merge of a pull request")
+    return parents[0]
 
 
 def compare_with_base(find, base: str) -> tuple[set[str], list[str]]:
