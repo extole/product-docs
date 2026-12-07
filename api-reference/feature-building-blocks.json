@@ -2791,6 +2791,16 @@
           "unique_id": "00000000-0000-0000-0000-000000000000"
         }
       },
+      "invalid_step_data_id": {
+        "summary": "invalid_step_data_id",
+        "value": {
+          "code": "invalid_step_data_id",
+          "http_status_code": 400,
+          "message": "Invalid step data id",
+          "parameters": {},
+          "unique_id": "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "invalid_trigger_phase": {
         "summary": "invalid_trigger_phase",
         "value": {
@@ -10471,16 +10481,20 @@
             "$ref": "#/components/schemas/DefaultValueInBuiltStepDataResponse"
           },
           "dimension": {
+            "description": "Whether the step event's data properties mark this field as a dimension.",
             "type": "boolean"
           },
           "enabled": {
+            "description": "Whether Extole evaluates and stores the field. Extole skips a disabled field.",
             "type": "boolean"
           },
           "id": {
+            "description": "The step data field's id.",
             "readOnly": true,
             "type": "string"
           },
           "key_type": {
+            "description": "What the field means to Extole. `VALUE` sets the step's value. `PARTNER_PROFILE_KEY`, `PARTNER_EVENT_KEY` and `UNIQUE_PARTNER_EVENT_KEY` identify the person, and `UNIQUE_PARTNER_EVENT_KEY` also de-duplicates the event. `NONE` only stores the value.",
             "enum": [
               "NONE",
               "PARTNER_EVENT_KEY",
@@ -10492,9 +10506,11 @@
             "type": "string"
           },
           "name": {
+            "description": "Name of the data field. Extole stores the field's value under this name.",
             "type": "string"
           },
           "persist_types": {
+            "description": "Where Extole stores the value: `STEP` on the step event, `JOURNEY` on the person's journey, and `PROFILE` on the person's profile.",
             "items": {
               "enum": [
                 "JOURNEY",
@@ -10506,6 +10522,7 @@
             "type": "array"
           },
           "scope": {
+            "description": "Who can read the stored value: `PUBLIC`, `PRIVATE` or `CLIENT`, the same scopes as person data.",
             "enum": [
               "CLIENT",
               "PRIVATE",
@@ -20515,7 +20532,7 @@
         ]
       },
       "DefaultValueInBuiltStepDataResponse": {
-        "description": "The default value as configured: a literal value, or an expression (type:string) when defined dynamically. Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "description": "Expression used when `value` gives no value. On a journey or a profile, Extole writes it only if the journey or profile does not hold the field yet. Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
         "externalDocs": {
           "description": "StepDataContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts"
@@ -20607,7 +20624,7 @@
         ]
       },
       "DefaultValueInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic default value. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "description": "Expression used when `value` gives no value. On a journey or a profile, Extole writes it only if the journey or profile does not hold the field yet. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
         "oneOf": [
           {
             "description": "Static default value",
@@ -20662,10 +20679,65 @@
         ]
       },
       "DefaultValueInStepDataResponse": {
-        "description": "The default value as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "description": "Expression used when `value` gives no value. On a journey or a profile, Extole writes it only if the journey or profile does not hold the field yet. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
         "oneOf": [
           {
             "description": "Literal default value",
+            "title": "Static Value",
+            "type": "object"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{defaultValue}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('defaultValue');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          },
+          {
+            "description": "Handlebars expression with [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+            "example": "handlebars@runtime:{{defaultValue}}",
+            "externalDocs": {
+              "description": "StepDataContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts"
+            },
+            "pattern": "^handlebars@runtime:.*",
+            "title": "Runtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+            "example": "javascript@runtime:function() { return context.get('defaultValue');}",
+            "externalDocs": {
+              "description": "StepDataContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts"
+            },
+            "pattern": "^javascript@runtime:.*",
+            "title": "Runtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "DefaultValueInStepDataUpdateRequest": {
+        "description": "Expression used when `value` gives no value. On a journey or a profile, Extole writes it only if the journey or profile does not hold the field yet. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "oneOf": [
+          {
+            "description": "Static default value",
+            "nullable": true,
             "title": "Static Value",
             "type": "object"
           },
@@ -21056,7 +21128,7 @@
         "type": "string"
       },
       "DimensionInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic dimension. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Whether the step event's data properties mark this field as a dimension. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -21092,7 +21164,7 @@
         ]
       },
       "DimensionInStepDataResponse": {
-        "description": "The dimension as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Whether the step event's data properties mark this field as a dimension. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -21100,6 +21172,42 @@
         "oneOf": [
           {
             "description": "Literal dimension",
+            "title": "Static Value",
+            "type": "boolean"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{dimension}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('dimension');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "DimensionInStepDataUpdateRequest": {
+        "description": "Whether the step event's data properties mark this field as a dimension. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "externalDocs": {
+          "description": "CampaignBuildtimeContext",
+          "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+        },
+        "oneOf": [
+          {
+            "description": "Static dimension",
             "title": "Static Value",
             "type": "boolean"
           },
@@ -23409,7 +23517,7 @@
         ]
       },
       "EnabledInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic enabled. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Whether Extole evaluates and stores the field. Extole skips a disabled field. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -23445,7 +23553,7 @@
         ]
       },
       "EnabledInStepDataResponse": {
-        "description": "The enabled as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Whether Extole evaluates and stores the field. Extole skips a disabled field. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -23453,6 +23561,42 @@
         "oneOf": [
           {
             "description": "Literal enabled",
+            "title": "Static Value",
+            "type": "boolean"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{enabled}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('enabled');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "EnabledInStepDataUpdateRequest": {
+        "description": "Whether Extole evaluates and stores the field. Extole skips a disabled field. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "externalDocs": {
+          "description": "CampaignBuildtimeContext",
+          "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+        },
+        "oneOf": [
+          {
+            "description": "Static enabled",
             "title": "Static Value",
             "type": "boolean"
           },
@@ -34287,7 +34431,7 @@
         ]
       },
       "KeyTypeInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic key type. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "What the field means to Extole. `VALUE` sets the step's value. `PARTNER_PROFILE_KEY`, `PARTNER_EVENT_KEY` and `UNIQUE_PARTNER_EVENT_KEY` identify the person, and `UNIQUE_PARTNER_EVENT_KEY` also de-duplicates the event. `NONE` only stores the value. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -34331,7 +34475,7 @@
         ]
       },
       "KeyTypeInStepDataResponse": {
-        "description": "The key type as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "What the field means to Extole. `VALUE` sets the step's value. `PARTNER_PROFILE_KEY`, `PARTNER_EVENT_KEY` and `UNIQUE_PARTNER_EVENT_KEY` identify the person, and `UNIQUE_PARTNER_EVENT_KEY` also de-duplicates the event. `NONE` only stores the value. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -34339,6 +34483,50 @@
         "oneOf": [
           {
             "description": "Literal key type",
+            "enum": [
+              "NONE",
+              "PARTNER_EVENT_KEY",
+              "PARTNER_PROFILE_KEY",
+              "UNIQUE_EVENT",
+              "UNIQUE_PARTNER_EVENT_KEY",
+              "VALUE"
+            ],
+            "title": "Static Value",
+            "type": "string"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{keyType}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('keyType');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "KeyTypeInStepDataUpdateRequest": {
+        "description": "What the field means to Extole. `VALUE` sets the step's value. `PARTNER_PROFILE_KEY`, `PARTNER_EVENT_KEY` and `UNIQUE_PARTNER_EVENT_KEY` identify the person, and `UNIQUE_PARTNER_EVENT_KEY` also de-duplicates the event. `NONE` only stores the value. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "externalDocs": {
+          "description": "CampaignBuildtimeContext",
+          "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+        },
+        "oneOf": [
+          {
+            "description": "Static key type",
             "enum": [
               "NONE",
               "PARTNER_EVENT_KEY",
@@ -35977,7 +36165,7 @@
         ]
       },
       "NameInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic name. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Name of the data field. Extole stores the field's value under this name. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -36032,7 +36220,7 @@
         ]
       },
       "NameInStepDataResponse": {
-        "description": "The name as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Name of the data field. Extole stores the field's value under this name. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -36060,6 +36248,61 @@
               }
             ],
             "description": "Literal name",
+            "title": "Static Value"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{name}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('name');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "NameInStepDataUpdateRequest": {
+        "description": "Name of the data field. Extole stores the field's value under this name. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "externalDocs": {
+          "description": "CampaignBuildtimeContext",
+          "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+        },
+        "oneOf": [
+          {
+            "allOf": [
+              {
+                "type": "string"
+              },
+              {
+                "not": {
+                  "anyOf": [
+                    {
+                      "pattern": "^handlebars@buildtime:.*",
+                      "type": "string"
+                    },
+                    {
+                      "pattern": "^javascript@buildtime:.*",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            ],
+            "description": "Static name",
             "title": "Static Value"
           },
           {
@@ -37282,7 +37525,7 @@
         "type": "object"
       },
       "PersistTypesInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic persist types. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Where Extole stores the value: `STEP` on the step event, `JOURNEY` on the person's journey, and `PROFILE` on the person's profile. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -37291,6 +37534,7 @@
           {
             "description": "Static persist types",
             "items": {
+              "description": "Where Extole stores the value: `STEP` on the step event, `JOURNEY` on the person's journey, and `PROFILE` on the person's profile.",
               "enum": [
                 "JOURNEY",
                 "PROFILE",
@@ -37326,7 +37570,7 @@
         ]
       },
       "PersistTypesInStepDataResponse": {
-        "description": "The persist types as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Where Extole stores the value: `STEP` on the step event, `JOURNEY` on the person's journey, and `PROFILE` on the person's profile. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -37335,6 +37579,52 @@
           {
             "description": "Literal persist types",
             "items": {
+              "description": "Where Extole stores the value: `STEP` on the step event, `JOURNEY` on the person's journey, and `PROFILE` on the person's profile.",
+              "enum": [
+                "JOURNEY",
+                "PROFILE",
+                "STEP"
+              ],
+              "type": "string"
+            },
+            "title": "Static Value",
+            "type": "array"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{persistTypes}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('persistTypes');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "PersistTypesInStepDataUpdateRequest": {
+        "description": "Where Extole stores the value: `STEP` on the step event, `JOURNEY` on the person's journey, and `PROFILE` on the person's profile. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "externalDocs": {
+          "description": "CampaignBuildtimeContext",
+          "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+        },
+        "oneOf": [
+          {
+            "description": "Static persist types",
+            "items": {
+              "description": "Where Extole stores the value: `STEP` on the step event, `JOURNEY` on the person's journey, and `PROFILE` on the person's profile.",
               "enum": [
                 "JOURNEY",
                 "PROFILE",
@@ -42015,7 +42305,7 @@
         ]
       },
       "ScopeInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic scope. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Who can read the stored value: `PUBLIC`, `PRIVATE` or `CLIENT`, the same scopes as person data. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -42056,7 +42346,7 @@
         ]
       },
       "ScopeInStepDataResponse": {
-        "description": "The scope as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "description": "Who can read the stored value: `PUBLIC`, `PRIVATE` or `CLIENT`, the same scopes as person data. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
         "externalDocs": {
           "description": "CampaignBuildtimeContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
@@ -42064,6 +42354,47 @@
         "oneOf": [
           {
             "description": "Literal scope",
+            "enum": [
+              "CLIENT",
+              "PRIVATE",
+              "PUBLIC"
+            ],
+            "title": "Static Value",
+            "type": "string"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{scope}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('scope');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "ScopeInStepDataUpdateRequest": {
+        "description": "Who can read the stored value: `PUBLIC`, `PRIVATE` or `CLIENT`, the same scopes as person data. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "externalDocs": {
+          "description": "CampaignBuildtimeContext",
+          "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+        },
+        "oneOf": [
+          {
+            "description": "Static scope",
             "enum": [
               "CLIENT",
               "PRIVATE",
@@ -43631,6 +43962,7 @@
             "$ref": "#/components/schemas/EnabledInStepDataResponse"
           },
           "id": {
+            "description": "The step data field's id.",
             "readOnly": true,
             "type": "string"
           },
@@ -43663,6 +43995,48 @@
           "scope",
           "value"
         ],
+        "type": "object"
+      },
+      "StepDataUpdateRequest": {
+        "description": "Body of a `PUT /v2/campaigns/{campaignId}{version:(/version/.+)?}/steps/{stepId}/data/{stepDataId}` request.",
+        "properties": {
+          "component_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "component_references": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentReferenceRequest"
+            },
+            "type": "array"
+          },
+          "default_value": {
+            "$ref": "#/components/schemas/DefaultValueInStepDataUpdateRequest"
+          },
+          "dimension": {
+            "$ref": "#/components/schemas/DimensionInStepDataUpdateRequest"
+          },
+          "enabled": {
+            "$ref": "#/components/schemas/EnabledInStepDataUpdateRequest"
+          },
+          "key_type": {
+            "$ref": "#/components/schemas/KeyTypeInStepDataUpdateRequest"
+          },
+          "name": {
+            "$ref": "#/components/schemas/NameInStepDataUpdateRequest"
+          },
+          "persist_types": {
+            "$ref": "#/components/schemas/PersistTypesInStepDataUpdateRequest"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeInStepDataUpdateRequest"
+          },
+          "value": {
+            "$ref": "#/components/schemas/ValueInStepDataUpdateRequest"
+          }
+        },
         "type": "object"
       },
       "StepNameInCampaignControllerTriggerZoneStateResponse": {
@@ -45693,7 +46067,7 @@
         ]
       },
       "ValueInBuiltStepDataResponse": {
-        "description": "The value as configured: a literal value, or an expression (type:string) when defined dynamically. Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "description": "Expression that gives the field's value when the step is recorded. If it gives no value, Extole uses `default_value`. Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
         "externalDocs": {
           "description": "StepDataContext",
           "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts"
@@ -45891,7 +46265,7 @@
         ]
       },
       "ValueInStepDataCreateRequest": {
-        "description": "Choose between static or dynamic value. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "description": "Expression that gives the field's value when the step is recorded. If it gives no value, Extole uses `default_value`. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
         "oneOf": [
           {
             "description": "Static value",
@@ -45945,10 +46319,65 @@
         ]
       },
       "ValueInStepDataResponse": {
-        "description": "The value as configured: a literal value, or an expression (type:string) when defined dynamically. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "description": "Expression that gives the field's value when the step is recorded. If it gives no value, Extole uses `default_value`. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
         "oneOf": [
           {
             "description": "Literal value",
+            "title": "Static Value",
+            "type": "object"
+          },
+          {
+            "description": "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "handlebars@buildtime:{{value}}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^handlebars@buildtime:.*",
+            "title": "Buildtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+            "example": "javascript@buildtime:function() { return context.getVariableContext().get('value');}",
+            "externalDocs": {
+              "description": "CampaignBuildtimeContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+            },
+            "pattern": "^javascript@buildtime:.*",
+            "title": "Buildtime - Javascript",
+            "type": "string"
+          },
+          {
+            "description": "Handlebars expression with [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+            "example": "handlebars@runtime:{{value}}",
+            "externalDocs": {
+              "description": "StepDataContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts"
+            },
+            "pattern": "^handlebars@runtime:.*",
+            "title": "Runtime - Handlebars",
+            "type": "string"
+          },
+          {
+            "description": "Javascript expression with [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+            "example": "javascript@runtime:function() { return context.get('value');}",
+            "externalDocs": {
+              "description": "StepDataContext",
+              "url": "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts"
+            },
+            "pattern": "^javascript@runtime:.*",
+            "title": "Runtime - Javascript",
+            "type": "string"
+          }
+        ]
+      },
+      "ValueInStepDataUpdateRequest": {
+        "description": "Expression that gives the field's value when the step is recorded. If it gives no value, Extole uses `default_value`. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts). Runtime expressions use [StepDataContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/step/data/StepDataContext.d.ts).",
+        "oneOf": [
+          {
+            "description": "Static value",
+            "nullable": true,
             "title": "Static Value",
             "type": "object"
           },
@@ -84799,6 +85228,1822 @@
         }
       }
     },
+    "/v2/campaigns/{campaignId}/steps/{stepId}/data": {
+      "get": {
+        "description": "Returns all custom data entries for the specified campaign step.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StepDataResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "List campaign step data",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "List campaign step data (EXPERT)",
+            "sidebarTitle": "List campaign step data"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      },
+      "post": {
+        "description": "Adds a new custom data entry to the specified campaign step for personalization or tracking. Returns the created step data with its server-assigned id.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "component_ids": [
+                  "component_id"
+                ],
+                "component_references": [
+                  {
+                    "component_id": "component_id",
+                    "socket_names": [
+                      "socket_name"
+                    ]
+                  }
+                ],
+                "default_value": {},
+                "dimension": true,
+                "enabled": true,
+                "key_type": "NONE",
+                "name": "name",
+                "persist_types": [
+                  "JOURNEY"
+                ],
+                "scope": "CLIENT",
+                "value": {}
+              },
+              "schema": {
+                "$ref": "#/components/schemas/StepDataCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDataResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_build_failed": {
+                    "$ref": "#/components/examples/campaign_build_failed"
+                  },
+                  "campaign_component_absolute_name_missing": {
+                    "$ref": "#/components/examples/campaign_component_absolute_name_missing"
+                  },
+                  "campaign_component_description_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_description_out_of_range"
+                  },
+                  "campaign_component_display_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/campaign_component_display_name_contains_illegal_character"
+                  },
+                  "campaign_component_display_name_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_display_name_out_of_range"
+                  },
+                  "campaign_component_id_missing": {
+                    "$ref": "#/components/examples/campaign_component_id_missing"
+                  },
+                  "campaign_component_name_already_in_use": {
+                    "$ref": "#/components/examples/campaign_component_name_already_in_use"
+                  },
+                  "campaign_component_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/campaign_component_name_contains_illegal_character"
+                  },
+                  "campaign_component_name_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_name_out_of_range"
+                  },
+                  "campaign_component_type_operation_missing": {
+                    "$ref": "#/components/examples/campaign_component_type_operation_missing"
+                  },
+                  "campaign_component_type_validation_failed": {
+                    "$ref": "#/components/examples/campaign_component_type_validation_failed"
+                  },
+                  "campaign_concurrent_client_change_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_client_change_update"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_controller_data_legacy_action_id_step_data_deletion": {
+                    "$ref": "#/components/examples/campaign_controller_data_legacy_action_id_step_data_deletion"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_stale_version": {
+                    "$ref": "#/components/examples/campaign_stale_version"
+                  },
+                  "campaign_step_data_default_value_expression_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_default_value_expression_length_out_of_range"
+                  },
+                  "campaign_step_data_name_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_name_length_out_of_range"
+                  },
+                  "campaign_step_data_value_expression_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_value_expression_length_out_of_range"
+                  },
+                  "campaign_step_duplicate_data_name": {
+                    "$ref": "#/components/examples/campaign_step_duplicate_data_name"
+                  },
+                  "campaign_step_missing_data_name": {
+                    "$ref": "#/components/examples/campaign_step_missing_data_name"
+                  },
+                  "campaign_step_missing_data_value": {
+                    "$ref": "#/components/examples/campaign_step_missing_data_value"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "circular_component_reference": {
+                    "$ref": "#/components/examples/circular_component_reference"
+                  },
+                  "client_key_name_already_in_use": {
+                    "$ref": "#/components/examples/client_key_name_already_in_use"
+                  },
+                  "component_facets_not_found": {
+                    "$ref": "#/components/examples/component_facets_not_found"
+                  },
+                  "component_ids_and_references_both_provided": {
+                    "$ref": "#/components/examples/component_ids_and_references_both_provided"
+                  },
+                  "component_operation_code_sample_invalid": {
+                    "$ref": "#/components/examples/component_operation_code_sample_invalid"
+                  },
+                  "component_operation_method_missing": {
+                    "$ref": "#/components/examples/component_operation_method_missing"
+                  },
+                  "component_operation_name_already_in_use": {
+                    "$ref": "#/components/examples/component_operation_name_already_in_use"
+                  },
+                  "component_operation_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/component_operation_name_contains_illegal_character"
+                  },
+                  "component_operation_name_missing": {
+                    "$ref": "#/components/examples/component_operation_name_missing"
+                  },
+                  "component_operation_name_out_of_range": {
+                    "$ref": "#/components/examples/component_operation_name_out_of_range"
+                  },
+                  "component_operation_name_reserved": {
+                    "$ref": "#/components/examples/component_operation_name_reserved"
+                  },
+                  "component_operation_parameter_invalid": {
+                    "$ref": "#/components/examples/component_operation_parameter_invalid"
+                  },
+                  "component_operation_path_malformed": {
+                    "$ref": "#/components/examples/component_operation_path_malformed"
+                  },
+                  "component_operation_path_missing": {
+                    "$ref": "#/components/examples/component_operation_path_missing"
+                  },
+                  "component_operation_schema_invalid": {
+                    "$ref": "#/components/examples/component_operation_schema_invalid"
+                  },
+                  "component_operation_schema_too_large": {
+                    "$ref": "#/components/examples/component_operation_schema_too_large"
+                  },
+                  "component_operation_tag_length_out_of_range": {
+                    "$ref": "#/components/examples/component_operation_tag_length_out_of_range"
+                  },
+                  "component_operation_type_missing": {
+                    "$ref": "#/components/examples/component_operation_type_missing"
+                  },
+                  "component_reference_still_pinned": {
+                    "$ref": "#/components/examples/component_reference_still_pinned"
+                  },
+                  "component_reference_unmatched_on_publish": {
+                    "$ref": "#/components/examples/component_reference_unmatched_on_publish"
+                  },
+                  "controller_state_misconfiguration": {
+                    "$ref": "#/components/examples/controller_state_misconfiguration"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "excessive_component_reference": {
+                    "$ref": "#/components/examples/excessive_component_reference"
+                  },
+                  "expression_invalid_syntax": {
+                    "$ref": "#/components/examples/expression_invalid_syntax"
+                  },
+                  "external_element_is_referenced_by_active_configuration": {
+                    "$ref": "#/components/examples/external_element_is_referenced_by_active_configuration"
+                  },
+                  "external_elements_cannot_have_multiple_references": {
+                    "$ref": "#/components/examples/external_elements_cannot_have_multiple_references"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_component_installed_into_socket": {
+                    "$ref": "#/components/examples/invalid_component_installed_into_socket"
+                  },
+                  "invalid_component_reference": {
+                    "$ref": "#/components/examples/invalid_component_reference"
+                  },
+                  "invalid_component_reference_socket_name": {
+                    "$ref": "#/components/examples/invalid_component_reference_socket_name"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_external_component_reference": {
+                    "$ref": "#/components/examples/invalid_external_component_reference"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_persist_type_for_step": {
+                    "$ref": "#/components/examples/missing_persist_type_for_step"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "multiple_keys_not_allowed": {
+                    "$ref": "#/components/examples/multiple_keys_not_allowed"
+                  },
+                  "orphan_external_component_reference": {
+                    "$ref": "#/components/examples/orphan_external_component_reference"
+                  },
+                  "rebuild_campaigns_build_failed": {
+                    "$ref": "#/components/examples/rebuild_campaigns_build_failed"
+                  },
+                  "redundant_component_reference": {
+                    "$ref": "#/components/examples/redundant_component_reference"
+                  },
+                  "self_component_reference": {
+                    "$ref": "#/components/examples/self_component_reference"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Create campaign step data",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "Create campaign step data (EXPERT)",
+            "sidebarTitle": "Create campaign step data"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
+    "/v2/campaigns/{campaignId}/steps/{stepId}/data/built": {
+      "get": {
+        "description": "Returns all campaign step data entries in their fully evaluated runtime form.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuiltStepDataResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "List built campaign step data",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "List built campaign step data (EXPERT)",
+            "sidebarTitle": "List built campaign step data"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
+    "/v2/campaigns/{campaignId}/steps/{stepId}/data/{stepDataId}": {
+      "get": {
+        "description": "Returns the campaign step data entry for the specified id.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepDataId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDataResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_step_data_id": {
+                    "$ref": "#/components/examples/invalid_step_data_id"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Get campaign step data",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "Get campaign step data (EXPERT)",
+            "sidebarTitle": "Get campaign step data"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      },
+      "put": {
+        "description": "Updates the specified campaign step data entry. Only fields present in the request body are changed. Returns the updated step data.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepDataId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "component_ids": [
+                  "component_id"
+                ],
+                "component_references": [
+                  {
+                    "component_id": "component_id",
+                    "socket_names": [
+                      "socket_name"
+                    ]
+                  }
+                ],
+                "default_value": {},
+                "dimension": true,
+                "enabled": true,
+                "key_type": "NONE",
+                "name": "name",
+                "persist_types": [
+                  "JOURNEY"
+                ],
+                "scope": "CLIENT",
+                "value": {}
+              },
+              "schema": {
+                "$ref": "#/components/schemas/StepDataUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDataResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_build_failed": {
+                    "$ref": "#/components/examples/campaign_build_failed"
+                  },
+                  "campaign_component_absolute_name_missing": {
+                    "$ref": "#/components/examples/campaign_component_absolute_name_missing"
+                  },
+                  "campaign_component_description_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_description_out_of_range"
+                  },
+                  "campaign_component_display_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/campaign_component_display_name_contains_illegal_character"
+                  },
+                  "campaign_component_display_name_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_display_name_out_of_range"
+                  },
+                  "campaign_component_id_missing": {
+                    "$ref": "#/components/examples/campaign_component_id_missing"
+                  },
+                  "campaign_component_name_already_in_use": {
+                    "$ref": "#/components/examples/campaign_component_name_already_in_use"
+                  },
+                  "campaign_component_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/campaign_component_name_contains_illegal_character"
+                  },
+                  "campaign_component_name_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_name_out_of_range"
+                  },
+                  "campaign_component_type_operation_missing": {
+                    "$ref": "#/components/examples/campaign_component_type_operation_missing"
+                  },
+                  "campaign_component_type_validation_failed": {
+                    "$ref": "#/components/examples/campaign_component_type_validation_failed"
+                  },
+                  "campaign_concurrent_client_change_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_client_change_update"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_controller_data_legacy_action_id_step_data_deletion": {
+                    "$ref": "#/components/examples/campaign_controller_data_legacy_action_id_step_data_deletion"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_stale_version": {
+                    "$ref": "#/components/examples/campaign_stale_version"
+                  },
+                  "campaign_step_data_default_value_expression_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_default_value_expression_length_out_of_range"
+                  },
+                  "campaign_step_data_name_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_name_length_out_of_range"
+                  },
+                  "campaign_step_data_value_expression_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_value_expression_length_out_of_range"
+                  },
+                  "campaign_step_duplicate_data_name": {
+                    "$ref": "#/components/examples/campaign_step_duplicate_data_name"
+                  },
+                  "campaign_step_missing_data_name": {
+                    "$ref": "#/components/examples/campaign_step_missing_data_name"
+                  },
+                  "campaign_step_missing_data_value": {
+                    "$ref": "#/components/examples/campaign_step_missing_data_value"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "circular_component_reference": {
+                    "$ref": "#/components/examples/circular_component_reference"
+                  },
+                  "client_key_name_already_in_use": {
+                    "$ref": "#/components/examples/client_key_name_already_in_use"
+                  },
+                  "component_facets_not_found": {
+                    "$ref": "#/components/examples/component_facets_not_found"
+                  },
+                  "component_ids_and_references_both_provided": {
+                    "$ref": "#/components/examples/component_ids_and_references_both_provided"
+                  },
+                  "component_operation_code_sample_invalid": {
+                    "$ref": "#/components/examples/component_operation_code_sample_invalid"
+                  },
+                  "component_operation_method_missing": {
+                    "$ref": "#/components/examples/component_operation_method_missing"
+                  },
+                  "component_operation_name_already_in_use": {
+                    "$ref": "#/components/examples/component_operation_name_already_in_use"
+                  },
+                  "component_operation_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/component_operation_name_contains_illegal_character"
+                  },
+                  "component_operation_name_missing": {
+                    "$ref": "#/components/examples/component_operation_name_missing"
+                  },
+                  "component_operation_name_out_of_range": {
+                    "$ref": "#/components/examples/component_operation_name_out_of_range"
+                  },
+                  "component_operation_name_reserved": {
+                    "$ref": "#/components/examples/component_operation_name_reserved"
+                  },
+                  "component_operation_parameter_invalid": {
+                    "$ref": "#/components/examples/component_operation_parameter_invalid"
+                  },
+                  "component_operation_path_malformed": {
+                    "$ref": "#/components/examples/component_operation_path_malformed"
+                  },
+                  "component_operation_path_missing": {
+                    "$ref": "#/components/examples/component_operation_path_missing"
+                  },
+                  "component_operation_schema_invalid": {
+                    "$ref": "#/components/examples/component_operation_schema_invalid"
+                  },
+                  "component_operation_schema_too_large": {
+                    "$ref": "#/components/examples/component_operation_schema_too_large"
+                  },
+                  "component_operation_tag_length_out_of_range": {
+                    "$ref": "#/components/examples/component_operation_tag_length_out_of_range"
+                  },
+                  "component_operation_type_missing": {
+                    "$ref": "#/components/examples/component_operation_type_missing"
+                  },
+                  "component_reference_still_pinned": {
+                    "$ref": "#/components/examples/component_reference_still_pinned"
+                  },
+                  "component_reference_unmatched_on_publish": {
+                    "$ref": "#/components/examples/component_reference_unmatched_on_publish"
+                  },
+                  "controller_state_misconfiguration": {
+                    "$ref": "#/components/examples/controller_state_misconfiguration"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "excessive_component_reference": {
+                    "$ref": "#/components/examples/excessive_component_reference"
+                  },
+                  "expression_invalid_syntax": {
+                    "$ref": "#/components/examples/expression_invalid_syntax"
+                  },
+                  "external_element_is_referenced_by_active_configuration": {
+                    "$ref": "#/components/examples/external_element_is_referenced_by_active_configuration"
+                  },
+                  "external_elements_cannot_have_multiple_references": {
+                    "$ref": "#/components/examples/external_elements_cannot_have_multiple_references"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_component_installed_into_socket": {
+                    "$ref": "#/components/examples/invalid_component_installed_into_socket"
+                  },
+                  "invalid_component_reference": {
+                    "$ref": "#/components/examples/invalid_component_reference"
+                  },
+                  "invalid_component_reference_socket_name": {
+                    "$ref": "#/components/examples/invalid_component_reference_socket_name"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_external_component_reference": {
+                    "$ref": "#/components/examples/invalid_external_component_reference"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_step_data_id": {
+                    "$ref": "#/components/examples/invalid_step_data_id"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_persist_type_for_step": {
+                    "$ref": "#/components/examples/missing_persist_type_for_step"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "multiple_keys_not_allowed": {
+                    "$ref": "#/components/examples/multiple_keys_not_allowed"
+                  },
+                  "orphan_external_component_reference": {
+                    "$ref": "#/components/examples/orphan_external_component_reference"
+                  },
+                  "rebuild_campaigns_build_failed": {
+                    "$ref": "#/components/examples/rebuild_campaigns_build_failed"
+                  },
+                  "redundant_component_reference": {
+                    "$ref": "#/components/examples/redundant_component_reference"
+                  },
+                  "self_component_reference": {
+                    "$ref": "#/components/examples/self_component_reference"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Update campaign step data",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "Update campaign step data (EXPERT)",
+            "sidebarTitle": "Update campaign step data"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      },
+      "delete": {
+        "description": "Removes the specified campaign step data entry and returns the deleted record.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepDataId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDataResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_build_failed": {
+                    "$ref": "#/components/examples/campaign_build_failed"
+                  },
+                  "campaign_component_absolute_name_missing": {
+                    "$ref": "#/components/examples/campaign_component_absolute_name_missing"
+                  },
+                  "campaign_component_description_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_description_out_of_range"
+                  },
+                  "campaign_component_display_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/campaign_component_display_name_contains_illegal_character"
+                  },
+                  "campaign_component_display_name_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_display_name_out_of_range"
+                  },
+                  "campaign_component_id_missing": {
+                    "$ref": "#/components/examples/campaign_component_id_missing"
+                  },
+                  "campaign_component_name_already_in_use": {
+                    "$ref": "#/components/examples/campaign_component_name_already_in_use"
+                  },
+                  "campaign_component_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/campaign_component_name_contains_illegal_character"
+                  },
+                  "campaign_component_name_out_of_range": {
+                    "$ref": "#/components/examples/campaign_component_name_out_of_range"
+                  },
+                  "campaign_component_type_operation_missing": {
+                    "$ref": "#/components/examples/campaign_component_type_operation_missing"
+                  },
+                  "campaign_component_type_validation_failed": {
+                    "$ref": "#/components/examples/campaign_component_type_validation_failed"
+                  },
+                  "campaign_concurrent_client_change_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_client_change_update"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_controller_data_legacy_action_id_step_data_deletion": {
+                    "$ref": "#/components/examples/campaign_controller_data_legacy_action_id_step_data_deletion"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_stale_version": {
+                    "$ref": "#/components/examples/campaign_stale_version"
+                  },
+                  "campaign_step_data_default_value_expression_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_default_value_expression_length_out_of_range"
+                  },
+                  "campaign_step_data_name_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_name_length_out_of_range"
+                  },
+                  "campaign_step_data_value_expression_length_out_of_range": {
+                    "$ref": "#/components/examples/campaign_step_data_value_expression_length_out_of_range"
+                  },
+                  "campaign_step_duplicate_data_name": {
+                    "$ref": "#/components/examples/campaign_step_duplicate_data_name"
+                  },
+                  "campaign_step_missing_data_name": {
+                    "$ref": "#/components/examples/campaign_step_missing_data_name"
+                  },
+                  "campaign_step_missing_data_value": {
+                    "$ref": "#/components/examples/campaign_step_missing_data_value"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "circular_component_reference": {
+                    "$ref": "#/components/examples/circular_component_reference"
+                  },
+                  "client_key_name_already_in_use": {
+                    "$ref": "#/components/examples/client_key_name_already_in_use"
+                  },
+                  "component_facets_not_found": {
+                    "$ref": "#/components/examples/component_facets_not_found"
+                  },
+                  "component_ids_and_references_both_provided": {
+                    "$ref": "#/components/examples/component_ids_and_references_both_provided"
+                  },
+                  "component_operation_code_sample_invalid": {
+                    "$ref": "#/components/examples/component_operation_code_sample_invalid"
+                  },
+                  "component_operation_method_missing": {
+                    "$ref": "#/components/examples/component_operation_method_missing"
+                  },
+                  "component_operation_name_already_in_use": {
+                    "$ref": "#/components/examples/component_operation_name_already_in_use"
+                  },
+                  "component_operation_name_contains_illegal_character": {
+                    "$ref": "#/components/examples/component_operation_name_contains_illegal_character"
+                  },
+                  "component_operation_name_missing": {
+                    "$ref": "#/components/examples/component_operation_name_missing"
+                  },
+                  "component_operation_name_out_of_range": {
+                    "$ref": "#/components/examples/component_operation_name_out_of_range"
+                  },
+                  "component_operation_name_reserved": {
+                    "$ref": "#/components/examples/component_operation_name_reserved"
+                  },
+                  "component_operation_parameter_invalid": {
+                    "$ref": "#/components/examples/component_operation_parameter_invalid"
+                  },
+                  "component_operation_path_malformed": {
+                    "$ref": "#/components/examples/component_operation_path_malformed"
+                  },
+                  "component_operation_path_missing": {
+                    "$ref": "#/components/examples/component_operation_path_missing"
+                  },
+                  "component_operation_schema_invalid": {
+                    "$ref": "#/components/examples/component_operation_schema_invalid"
+                  },
+                  "component_operation_schema_too_large": {
+                    "$ref": "#/components/examples/component_operation_schema_too_large"
+                  },
+                  "component_operation_tag_length_out_of_range": {
+                    "$ref": "#/components/examples/component_operation_tag_length_out_of_range"
+                  },
+                  "component_operation_type_missing": {
+                    "$ref": "#/components/examples/component_operation_type_missing"
+                  },
+                  "component_reference_still_pinned": {
+                    "$ref": "#/components/examples/component_reference_still_pinned"
+                  },
+                  "component_reference_unmatched_on_publish": {
+                    "$ref": "#/components/examples/component_reference_unmatched_on_publish"
+                  },
+                  "controller_state_misconfiguration": {
+                    "$ref": "#/components/examples/controller_state_misconfiguration"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "excessive_component_reference": {
+                    "$ref": "#/components/examples/excessive_component_reference"
+                  },
+                  "expression_invalid_syntax": {
+                    "$ref": "#/components/examples/expression_invalid_syntax"
+                  },
+                  "external_element_is_referenced_by_active_configuration": {
+                    "$ref": "#/components/examples/external_element_is_referenced_by_active_configuration"
+                  },
+                  "external_elements_cannot_have_multiple_references": {
+                    "$ref": "#/components/examples/external_elements_cannot_have_multiple_references"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_component_installed_into_socket": {
+                    "$ref": "#/components/examples/invalid_component_installed_into_socket"
+                  },
+                  "invalid_component_reference": {
+                    "$ref": "#/components/examples/invalid_component_reference"
+                  },
+                  "invalid_component_reference_socket_name": {
+                    "$ref": "#/components/examples/invalid_component_reference_socket_name"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_external_component_reference": {
+                    "$ref": "#/components/examples/invalid_external_component_reference"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_step_data_id": {
+                    "$ref": "#/components/examples/invalid_step_data_id"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_persist_type_for_step": {
+                    "$ref": "#/components/examples/missing_persist_type_for_step"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "multiple_keys_not_allowed": {
+                    "$ref": "#/components/examples/multiple_keys_not_allowed"
+                  },
+                  "orphan_external_component_reference": {
+                    "$ref": "#/components/examples/orphan_external_component_reference"
+                  },
+                  "rebuild_campaigns_build_failed": {
+                    "$ref": "#/components/examples/rebuild_campaigns_build_failed"
+                  },
+                  "redundant_component_reference": {
+                    "$ref": "#/components/examples/redundant_component_reference"
+                  },
+                  "self_component_reference": {
+                    "$ref": "#/components/examples/self_component_reference"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Delete campaign step data",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "Delete campaign step data (EXPERT)",
+            "sidebarTitle": "Delete campaign step data"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
     "/v2/campaigns/{campaignId}/version/{version}/controllers": {
       "get": {
         "description": "Returns all controllers for the specified campaign.",
@@ -96653,6 +98898,659 @@
           "metadata": {
             "title": "Get a built trigger by id by version (EXPERT)",
             "sidebarTitle": "Get a built trigger by id by version"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
+    "/v2/campaigns/{campaignId}/version/{version}/steps/{stepId}/data": {
+      "get": {
+        "description": "Returns all custom data entries for the specified campaign step.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StepDataResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "List campaign step data by version",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "List campaign step data by version (EXPERT)",
+            "sidebarTitle": "List campaign step data by version"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
+    "/v2/campaigns/{campaignId}/version/{version}/steps/{stepId}/data/built": {
+      "get": {
+        "description": "Returns all campaign step data entries in their fully evaluated runtime form.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuiltStepDataResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "List built campaign step data by version",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "List built campaign step data by version (EXPERT)",
+            "sidebarTitle": "List built campaign step data by version"
+          },
+          "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
+    "/v2/campaigns/{campaignId}/version/{version}/steps/{stepId}/data/{stepDataId}": {
+      "get": {
+        "description": "Returns the campaign step data entry for the specified id.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stepDataId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDataResponse"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "campaign_concurrent_update": {
+                    "$ref": "#/components/examples/campaign_concurrent_update"
+                  },
+                  "campaign_has_pending_changes": {
+                    "$ref": "#/components/examples/campaign_has_pending_changes"
+                  },
+                  "campaign_locked": {
+                    "$ref": "#/components/examples/campaign_locked"
+                  },
+                  "campaign_version_malformed": {
+                    "$ref": "#/components/examples/campaign_version_malformed"
+                  },
+                  "campaign_version_state_malformed": {
+                    "$ref": "#/components/examples/campaign_version_state_malformed"
+                  },
+                  "date_invalid": {
+                    "$ref": "#/components/examples/date_invalid"
+                  },
+                  "invalid_campaign_controller_id": {
+                    "$ref": "#/components/examples/invalid_campaign_controller_id"
+                  },
+                  "invalid_campaign_id": {
+                    "$ref": "#/components/examples/invalid_campaign_id"
+                  },
+                  "invalid_campaign_state": {
+                    "$ref": "#/components/examples/invalid_campaign_state"
+                  },
+                  "invalid_campaign_version": {
+                    "$ref": "#/components/examples/invalid_campaign_version"
+                  },
+                  "invalid_controller_action_id": {
+                    "$ref": "#/components/examples/invalid_controller_action_id"
+                  },
+                  "invalid_controller_trigger_id": {
+                    "$ref": "#/components/examples/invalid_controller_trigger_id"
+                  },
+                  "invalid_incoming_url": {
+                    "$ref": "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_step_data_id": {
+                    "$ref": "#/components/examples/invalid_step_data_id"
+                  },
+                  "invalid_uri_in_json": {
+                    "$ref": "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter": {
+                    "$ref": "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "lock_missing_lock_types": {
+                    "$ref": "#/components/examples/lock_missing_lock_types"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  },
+                  "unlock_missing_lock_types": {
+                    "$ref": "#/components/examples/unlock_missing_lock_types"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "payment_required": {
+                    "$ref": "#/components/examples/payment_required"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Payment Required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "$ref": "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "too_many_requests": {
+                    "$ref": "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Get campaign step data by version",
+        "tags": [
+          "Campaign Controllers"
+        ],
+        "x-extole-bundle": "feature-building-blocks",
+        "x-extole-visibility": "expert",
+        "x-mint": {
+          "metadata": {
+            "title": "Get campaign step data by version (EXPERT)",
+            "sidebarTitle": "Get campaign step data by version"
           },
           "content": "<Info>**EXPERT.** This operation is in the [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Read that page before you use it.</Info>"
         }
