@@ -13,18 +13,24 @@ For the list of cookies Extole uses, see [Cookie Handling](/product/product-over
 
 | Setting | Values | Default |
 | :-- | :-- | :-- |
-| `cookie_policy` | `DEFAULT_TO_YEAR`: set cookies for one year, with or without consent. `REQUIRE_COOKIE_CONSENT`: set one-year cookies only for a person with recorded consent. | `DEFAULT_TO_YEAR` |
+| `cookie_policy` | `DEFAULT_TO_YEAR`: the access token cookie lasts one year, with or without consent. `REQUIRE_COOKIE_CONSENT`: the access token cookie lasts one year only for a person with recorded consent. For anyone else, `cookie_consent_policy` decides. | `DEFAULT_TO_YEAR` |
 | `cookie_consent_policy` | `COOKIE_CONSENT_OR_SESSION_COOKIE`: before consent, the access token cookie lasts for the browser session. `COOKIE_CONSENT_OR_NO_COOKIE`: before consent, Extole sets no cookies on the responses listed below. | `COOKIE_CONSENT_OR_SESSION_COOKIE` |
 
 `cookie_consent_policy` takes effect only when `cookie_policy` is `REQUIRE_COOKIE_CONSENT`.
 
+Neither setting changes how long `xtl_bid` lasts. When Extole sets `xtl_bid`, it lasts one year. The only case where the settings stop it is the no-cookie case below.
+
+If the account setting `third_party_cookies_disabled` is `true`, the access token cookie lasts for the browser session, whatever `cookie_policy` says.
+
 ## What Each Combination Does
+
+Extole sets the access token cookie only on zone, web event, share link and `/api/v4/token` responses, the responses listed in the next section. On those responses, with `third_party_cookies_disabled` off, each combination does this:
 
 | `cookie_policy` | `cookie_consent_policy` | Person without recorded consent | Person with recorded consent |
 | :-- | :-- | :-- | :-- |
-| `DEFAULT_TO_YEAR` | Either value | Access token cookie and `xtl_bid` for one year | Access token cookie and `xtl_bid` for one year |
-| `REQUIRE_COOKIE_CONSENT` | `COOKIE_CONSENT_OR_SESSION_COOKIE` | Access token cookie for the browser session, `xtl_bid` for one year | Access token cookie and `xtl_bid` for one year |
-| `REQUIRE_COOKIE_CONSENT` | `COOKIE_CONSENT_OR_NO_COOKIE` | No cookies on zone, event, share link, and v4 token responses | Access token cookie and `xtl_bid` for one year |
+| `DEFAULT_TO_YEAR` | Either value | Access token cookie for one year | Access token cookie for one year |
+| `REQUIRE_COOKIE_CONSENT` | `COOKIE_CONSENT_OR_SESSION_COOKIE` | Access token cookie for the browser session | Access token cookie for one year |
+| `REQUIRE_COOKIE_CONSENT` | `COOKIE_CONSENT_OR_NO_COOKIE` | No cookies, `xtl_bid` included | Access token cookie for one year |
 
 ## What No Cookie Covers
 
@@ -37,17 +43,14 @@ With `REQUIRE_COOKIE_CONSENT` and `COOKIE_CONSENT_OR_NO_COOKIE`, a response to a
 
 Other consumer API responses set `xtl_bid` whatever the policy, for example creating a token with `POST /api/v5/token`, or saving profile parameters with `/api/v4/me/parameters`. The policy alone does not guarantee that a browser receives no Extole cookie. To confirm what a page sets, load it in a browser with no cookies for your program domain and read the `Set-Cookie` headers of every request to that domain.
 
-Changing the policy does not remove cookies that a browser already holds. They stay until they expire or the person clears them.
-
-Without a cookie, the JavaScript SDK keeps the person's access token in memory for the page. Zones still render, and a person who identifies, for example by entering an email address in the share experience, can get a share link and share. On a later visit, the browser starts as a new anonymous person until the person identifies again.
+In the no-cookie case, the JavaScript SDK does not keep the person's access token in a cookie, and it removes an access token cookie that it set on your site earlier. Zones still render, and a person who identifies, for example by entering an email address in the share experience, can get a share link and share.
 
 ## Recording Consent
 
-When `cookie_policy` is `REQUIRE_COOKIE_CONSENT`, Extole sets one-year cookies for a person once their profile holds a cookie consent. Record it in one of these ways:
+When `cookie_policy` is `REQUIRE_COOKIE_CONSENT` and a person's profile holds a cookie consent, the access token cookie on zone, web event, share link and `/api/v4/token` responses lasts one year, unless `third_party_cookies_disabled` is `true`. With `COOKIE_CONSENT_OR_NO_COOKIE`, those responses also set `xtl_bid` again. Record consent in one of these ways:
 
 - Add the zone parameters `cookie_consent`, the time of consent in milliseconds since the epoch, and `cookie_consent_type`, `CLIENT` when your own consent tool collected it.
 - Send `person.cookie_consent` and `person.cookie_consent_type` in event data. See [Set Person Profile Data from an Event](/technical/integration-overview/set-person-profile-data-from-an-event).
-- Turn on cookie consent on a standalone share page, which records consent with type `EXTOLE`. See [GDPR / CCPA](/product/product-overview/security-and-compliance/gdpr-ccpa).
 
 Because the settings cover the whole account, a different consent rule for some visitors comes from your site, not from Extole. For example, to keep one-year cookies for visitors in one region and none for unconsented visitors in another, set `REQUIRE_COOKIE_CONSENT` with `COOKIE_CONSENT_OR_NO_COOKIE`, and pass `cookie_consent` for every visitor whose consent your policy records.
 
