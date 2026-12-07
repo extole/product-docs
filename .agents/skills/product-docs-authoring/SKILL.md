@@ -88,11 +88,12 @@ publishes docs.extole.com.
   per PR and comments the link; see `mintlify-branch-preview` for what to do when it
   doesn't.
 - **Agent reads:** the AI assistants read this documentation through `extole_docs_search` /
-  `extole_docs_get` — the published site for `main`, and for any other branch the branch's
-  own `docs.json` navigation and `.mdx` sources read straight from this repository. A
-  pushed branch is therefore queryable by an agent immediately, with no preview build; a
-  page missing from `docs.json` navigation is fetchable by exact path but never appears in
-  search.
+  `extole_docs_get` — the published site for `main`, and for any other branch that branch's
+  Mintlify preview, with no fallback to GitHub or to `main`. A branch is queryable only
+  after its preview builds and the preview's search catches up, a few minutes later. A
+  branch with no pull request has no preview until one is requested. See
+  `mintlify-branch-preview` » **What merging does and does not publish**. A page missing
+  from `docs.json` navigation is fetchable by exact path but never appears in search.
 
 ## Authoring workflow
 
@@ -116,7 +117,10 @@ publishes docs.extole.com.
    **`validate`** check, so this is a gate you clear before review, not after.
 6. **Check the claims against source before you push**, when your session can run the
    check (see **Checking claims before you push** below).
-7. **Self-review** against the checklist below, then open the PR.
+7. **Self-review** against the checklist below, then open the PR as a draft, with the body
+   lines in **Before you mark the pull request ready** below.
+8. **Run the author's check and the replay** in
+   [`references/before-ready.md`](references/before-ready.md), then mark the PR ready.
 
 ## Checking claims before you push
 
@@ -151,6 +155,18 @@ $E_HOME/bin/lib/e-docs-claim-verify record <pull request number>
 Use the `supported_sentence` as page text. Keep the `receipt` out of everything this repository
 shows: a source path, a class or method name, or a quote from source in a page, a commit
 message, the PR body or a comment publishes private code.
+
+## Before you mark the pull request ready
+
+Read [`references/before-ready.md`](references/before-ready.md) before you open the PR. The docs
+judge sends back a PR that skips it.
+
+- **The author's check:** steps 1 to 6 before the draft, the `main` merge and the replay after
+  its preview builds.
+- **The body lines:** `Question:`, `Claims:`, `Changes live text:`, `Replay:` and `Placement:`
+  open the body, above the **Preview** section.
+- **The replay:** `scripts/replay_probe.py` fills the `Replay:` line, on a preview whose search
+  answers.
 
 ## Replacing a live page with a supplied draft
 
@@ -201,6 +217,8 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
       answer", "unless you know", "nothing tells you", "silently", "answers `200` and"), per
       **Write how it works, never how it fails** in `.mintlify/AGENTS.md`. Text promoted from an
       internal source is rewritten sentence by sentence before placement.
+- [ ] **Written in the reader's words**, per **Write in the reader's words, not the code's** in
+      `.mintlify/AGENTS.md`.
 - [ ] **Title and headings** in Title Case; real `##` headings, not bold lines.
 - [ ] **Imperative** how-to steps; reader addressed as "you".
 - [ ] **Navigation paths and UI elements** bolded, not quoted.
@@ -276,8 +294,8 @@ To read and resolve inline PR comments — the common "apply the reviewer's sugg
 - Doc changes end with an **open PR** (`gh pr create`), which is what produces the
   reviewable Mintlify preview. A docs-standards or terminology PR is a good candidate for
   **draft**, so the docs team can ratify wording before merge.
-- The PR body carries a **Preview** section with a working Mintlify link to every page the
-  PR adds or changes. Build and check the links as
+- The PR body opens with the body lines above, and carries a **Preview** section with a
+  working Mintlify link to every page the PR adds or changes. Build and check the links as
   [`mintlify-branch-preview`](../mintlify-branch-preview/SKILL.md) » **Put a preview link
   to every changed page in the PR body** says.
 - Keep the PR scoped to docs. Don't touch `api-reference/` specs, `scripts/`, or
