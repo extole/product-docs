@@ -22,7 +22,7 @@ A preview request is a request for the share link, so Extole records it as it re
 
 Extole puts the request in the `bot` container when the request names no sandbox or container, sends no `Origin` header, and one of these is true:
 
-- **Its user agent is on a blocked user agents list.** Extole checks your account's own user-agent rules first, then Extole's global list. A rule matches when its value appears anywhere in the user agent, ignoring case, and the first rule that matches wins. The global list holds several thousand entries, including `bot`, `crawler`, `facebookexternalhit`, `whatsapp`, `pinterest`, and `linkedinbot`. The `bot` entry matches any user agent that contains it, such as `Slackbot`, `Twitterbot`, `Discordbot`, and `TelegramBot`. A user agent shorter than five characters also counts as blocked.
+- **Its user agent is on a blocked user agents list.** Extole checks your account's own user-agent rules first, then Extole's global list, and in each it checks permit rules before block rules. A rule matches when its value appears anywhere in the user agent, ignoring case. The first match decides: a permit rule keeps the request out of `bot`, and a block rule sends it there. The global list holds several thousand entries, including `bot`, `crawler`, `facebookexternalhit`, `whatsapp`, `pinterest`, and `linkedinbot`. The `bot` entry matches any user agent that contains it, such as `Slackbot`, `Twitterbot`, `Discordbot`, and `TelegramBot`. A user agent shorter than five characters also counts as blocked.
 - **It sends the header `x-purpose: preview`.** Extole checks only this header. It does not check the browser prefetch headers `Purpose` and `Sec-Purpose`.
 
 A request that names no sandbox or container, sends no `Origin` header, and meets neither condition goes to `production`, unless a prehandler on your account sets another container. It counts as a person's click, even when an app sent it to build a preview. Your campaign's quality rules then score it like any other click.
@@ -38,7 +38,7 @@ You can add your own user-agent rules with [`POST /v2/blocks`](/api-reference/bl
 - **`filter_type` `BLACK`** adds a user agent to your blocked list, so its requests go to `bot`.
 - **`filter_type` `WHITE`** permits a user agent that the global list blocks, so its user agent no longer sends its requests to `bot`.
 
-Your account's rules apply before the global list. [`GET /v2/blocks/global`](/api-reference/blocks/list-global-fraud-control-rules) lists Extole's global rules.
+Your account's rules apply before the global list, so a `WHITE` rule on your account overrides a global block. [`GET /v2/blocks/global`](/api-reference/blocks/list-global-fraud-control-rules) lists Extole's global rules.
 
 ## Which Settings Fill the Preview
 
