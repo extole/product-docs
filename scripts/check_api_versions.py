@@ -11,6 +11,9 @@ operations in `api-reference/*.json`, which are the published, approved API. It 
   MIXED        a page that names one endpoint at two versions, so its samples and its prose
                disagree about which version they show
 
+A path on a program's own host, such as `acme.extole.io/v6/zones`, is also compared with the
+`/api` form the consumer API reference publishes, `/api/v6/zones`.
+
 A path on another company's host, such as `https://api.segment.io/v1/track`, is not checked, and
 nor is a path with no host whose first resource the API reference does not publish under any
 version, such as Stripe's `POST /v1/coupons`.
@@ -56,7 +59,7 @@ class Mention:
     page: str
     method: str | None
     path: str
-    has_host: bool
+    host: str | None
 
 
 def load_operations(root: Path) -> list[Operation]:
@@ -90,17 +93,32 @@ def mentions_in(page: str, text: str) -> list[Mention]:
             continue
         path = match.group("path").rstrip(TRAILING_PUNCTUATION).rstrip("/")
         method = match.group("method")
-        mentions.append(Mention(page, method.lower() if method else None, path, match.group("host") is not None))
+        mentions.append(Mention(page, method.lower() if method else None, path, match.group("host")))
     return mentions
 
 
-def candidate_paths(path: str) -> list[str]:
-    """A path on my.extole.com carries `/api` before the version that api.extole.io does not."""
-    return [path, path.removeprefix("/api")] if path.startswith("/api/") else [path]
+SERVER_HOSTS = {"api.extole.io", "my.extole.com"}
 
 
-def matching_operation(path: str, operations: list[Operation]) -> Operation | None:
-    for candidate in candidate_paths(path):
+def is_brand_host(host: str | None) -> bool:
+    """A program's own host, such as `acme.extole.io`, rather than api.extole.io or my.extole.com."""
+    return host is not None and host.lower() not in SERVER_HOSTS
+
+
+def candidate_paths(path: str, host: str | None = None) -> list[str]:
+    """The forms of a path the API reference may publish it under.
+
+    A path on my.extole.com carries `/api` before the version that api.extole.io does not. The
+    consumer bundle publishes a brand host's API endpoints with `/api` before the version, such as
+    `/api/v6/zones`, and pages often write them without it, such as `acme.extole.io/v6/zones`.
+    """
+    if path.startswith("/api/"):
+        return [path, path.removeprefix("/api")]
+    return [path, "/api" + path] if is_brand_host(host) else [path]
+
+
+def matching_operation(path: str, host: str | None, operations: list[Operation]) -> Operation | None:
+    for candidate in candidate_paths(path, host):
         exact = [operation for operation in operations if operation.template == candidate]
         matched = exact or [operation for operation in operations if operation.pattern.fullmatch(candidate)]
         if matched:
@@ -121,14 +139,14 @@ def version_of(path: str) -> int:
     return int(VERSION_SEGMENT.search(path).group(1))
 
 
-def published_elsewhere(path: str, operations: list[Operation]) -> list[str]:
+def published_elsewhere(path: str, host: str | None, operations: list[Operation]) -> list[str]:
     version = version_of(path)
     templates = set()
     for operation in operations:
         if not VERSION_SEGMENT.search(operation.template) or version_of(operation.template) == version:
             continue
         retargeted = VERSION_SEGMENT.sub(f"/v{version_of(operation.template)}", path, count=1)
-        if any(operation.pattern.fullmatch(candidate) for candidate in candidate_paths(retargeted)):
+        if any(operation.pattern.fullmatch(candidate) for candidate in candidate_paths(retargeted, host)):
             templates.add(operation.template)
     return sorted(templates, key=lambda template: (-version_of(template), template))
 
@@ -137,11 +155,11 @@ def findings_for(mentions: list[Mention], operations: list[Operation]) -> set[st
     findings = set()
     versions_by_page_endpoint: dict[tuple[str, str], set[int]] = defaultdict(set)
     for mention in mentions:
-        operation = matching_operation(mention.path, operations)
+        operation = matching_operation(mention.path, mention.host, operations)
         key = endpoint_key(operation.template if operation else mention.path)
         versions_by_page_endpoint[(mention.page, key)].add(version_of(mention.path))
         if operation is None:
-            elsewhere = published_elsewhere(mention.path, operations)
+            elsewhere = published_elsewhere(mention.path, mention.host, operations)
             if elsewhere:
                 findings.add(f"SUPERSEDED   {mention.page}  {mention.path}  (published: {', '.join(elsewhere)})")
             else:
@@ -172,7 +190,7 @@ def api_version_findings(root: Path) -> set[str]:
                        if VERSION_SEGMENT.search(operation.template)}
     mentions = [mention for path in pages(root)
                 for mention in mentions_in(str(path.relative_to(root)), path.read_text())
-                if mention.has_host or resource_root(mention.path) in published_roots]
+                if mention.host is not None or resource_root(mention.path) in published_roots]
     return findings_for(mentions, operations)
 
 

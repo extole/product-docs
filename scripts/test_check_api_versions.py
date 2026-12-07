@@ -55,6 +55,13 @@ class ApiVersionTests(unittest.TestCase):
             findings_for_page("GET https://api.extole.io/v3/events/approve?event_status=approve"),
             {"SUPERSEDED   technical/page.mdx  /v3/events/approve  (published: /v6/events/{event_name})"})
 
+    def test_a_brand_host_path_is_compared_with_the_consumer_api_prefix(self):
+        self.assertEqual(findings_for_page("```text\nhttps://acme.extole.io/v6/zones\n```\n"), set())
+
+    def test_an_api_extole_io_path_is_not_given_the_consumer_api_prefix(self):
+        self.assertEqual(findings_for_page("POST https://api.extole.io/v6/zones"),
+                         {"UNPUBLISHED  technical/page.mdx  /v6/zones"})
+
     def test_my_extole_api_prefix_is_compared_without_it(self):
         self.assertEqual(findings_for_page("GET https://my.extole.com/api/v2/persons?email=a%40b.com"),
                          {"SUPERSEDED   technical/page.mdx  /api/v2/persons  (published: /v5/persons)"})

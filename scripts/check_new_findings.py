@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when a change adds a navigation, broken-link or API version finding that its base does not have.
 
-`main` already carries findings of both kinds, so the plain checks fail on every pull request.
+`main` already carries findings of all three kinds, so the plain checks fail on every pull request.
 This compares the checkout with its base and reports only the findings the change adds.
 
 Exit status: 0 when the change adds no finding, 1 when it adds one, 2 when the check could not run.
