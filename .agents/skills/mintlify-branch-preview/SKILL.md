@@ -65,17 +65,20 @@ The workflow deliberately carries no `paths:` filter. A required check that is s
 
 ## Shared preview: open the PR, or ask the API
 
-Mintlify serves any branch of this repo at
-`https://extole-<branch>.mintlify.site`, and that is the shareable rendered
-preview to send a reviewer.
+Mintlify serves a branch of this repo at
+`https://extole-<branch>.mintlify.site` once it has built a preview of that
+branch, and that is the shareable rendered preview to send a reviewer.
 
-**Normal path: open the PR.** The Mintlify GitHub App deploys each branch it
-sees and posts a `Preview deployment for your docs` comment with a **View
+**Normal path: open the PR.** The Mintlify GitHub App deploys each branch that
+has a pull request and posts a `Preview deployment for your docs` comment with a **View
 Preview** link on the pull request. Push, open the PR, use that link.
 
-**When there is no PR, ask for the preview directly.** The bot comments on pull
-requests, so a branch pushed without one gets a deployment but no link handed to
-you anywhere. That is exactly the OpenAPI preview pipeline's situation — it
+**When there is no PR, ask for the preview directly.** The GitHub App builds a
+preview for a branch that has a pull request. A branch with no pull request, for
+example one created through the GitHub API, has no preview: its host answers
+`404` until you request a build with the call below. Measured on 2026-12-01, such
+a branch still answered `404` 612 seconds after it was created, and answered
+once the call was made. The OpenAPI preview pipeline is in this situation — it
 pushes `openapi-preview-*` branches here and needs the URL back in order to
 comment it on a *pluribus* PR — so it calls the API instead:
 
@@ -93,9 +96,9 @@ Poll `GET https://api.mintlify.com/v1/project/update-status/{statusId}` until
 and only then share the link. `POST /v1/project/update/{projectId}` does the
 same for `main`, forcing a publish of docs.extole.com.
 
-The branch name becomes a DNS label in that host, so it must be lowercase
-`[a-z0-9-]` and the whole `extole-<branch>` subdomain must stay under 63
-characters. A `/` in the branch name becomes a `-`:
+The branch name becomes a DNS label in that host, so it is lowercased, it must
+otherwise be `[a-z0-9-]`, and the whole `extole-<branch>` subdomain must stay
+under 63 characters. A `/` in the branch name becomes a `-`:
 `docs/loyalty-content-gaps` is served at
 `extole-docs-loyalty-content-gaps.mintlify.site`.
 
@@ -196,6 +199,36 @@ URL yourself — the host is `extole-` plus the branch with slashes as hyphens, 
 path is the page's path with `.mdx` dropped — and check it returns 200 before you
 send it.
 
+### Put a preview link to every changed page in the PR body
+
+Every PR body has a **Preview** section with one link for each page the PR adds or changes.
+A reviewer opens the page they need from the description, and does not have to work it out
+from the bot comment, which links only one page.
+
+1. List the changed pages:
+   `git diff --name-only origin/main...HEAD -- '*.mdx'`. Skip `api-reference/` and
+   `.agents/`. If only `docs.json` changed, link the pages whose navigation moved.
+2. Build each URL: `https://extole-<branch>.mintlify.site/<path>`. For `<branch>`, lowercase
+   the branch name and change each `/` to `-`. For `<path>`, drop `.mdx` from the file path.
+   Branch `Find-components-over-rest` and the file
+   `technical/platform-integrations/rest-apis/find-components-over-rest.mdx` give
+   `https://extole-find-components-over-rest.mintlify.site/technical/platform-integrations/rest-apis/find-components-over-rest`.
+3. Write the section with the page title as the link text, and open the PR:
+
+   ```markdown
+   ## Preview
+
+   - [Find Components Over REST](https://extole-find-components-over-rest.mintlify.site/technical/platform-integrations/rest-apis/find-components-over-rest) (new)
+   - [Configuration Concepts](https://extole-find-components-over-rest.mintlify.site/technical/configuring-extole/configuration-concepts)
+   ```
+
+4. Wait for the bot comment to show 🟢 Ready. Then check each link:
+   `curl -s -m 10 -o /dev/null -w '%{http_code}' <url>`. Every link must return `200`.
+5. If a link returns `404`, follow
+   **A preview can 404 on the one page the branch changed** below. Until the link returns
+   `200`, say in the Preview section that the page does not load yet. Do not remove the link.
+6. If a later push adds or removes a changed page, update the Preview section.
+
 ### A missing preview comment is a signal, not the norm
 
 The App went silent for about 19 hours — no deployment of any kind between
@@ -291,7 +324,10 @@ Use a bare ticket id (`ENG-12345`) or a short kebab-case slug, matching the conv
 
 - Merging to `main` triggers the Mintlify GitHub App to deploy the default branch.
 - **It publishes docs.extole.com.** This repo now serves the live customer site, so a merge to `main` is a publish — review it as one.
-- **It does not gate the AI assistants.** They can read an unmerged branch already: `extole_docs_search` / `extole_docs_get` with a `docsBranch` read this repository at that branch directly. Pushing is enough; no PR and no preview build are required.
+- **It does not gate the AI assistants.** They can read an unmerged branch already, but only through its preview. `extole_docs_search` / `extole_docs_get` with a `docsBranch` read the preview's `https://extole-<branch>.mintlify.site/mcp`, with no fallback to GitHub and none to `main`. So a branch is readable only when:
+  - it has a preview. A branch with a pull request gets one from the GitHub App. A branch with no pull request needs the `POST /v1/project/preview` call in **When there is no PR, ask for the preview directly** above.
+  - the preview's search answers. The search index lags the finished build: 263 seconds were measured between build `success` and the first good search answer. Run [`scripts/replay_probe.py`](../../../scripts/replay_probe.py) against the preview, and rely on the branch only when its search returns the text you changed.
+  - `docsBranch` names it in a form the assistants accept: the branch lowercased, `[a-z0-9-]+`. They do not accept a `/`, so for a branch whose name has one, pass the full preview URL.
 
 ## Scope
 
