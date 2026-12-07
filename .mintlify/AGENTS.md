@@ -90,8 +90,10 @@ Programs & Campaigns.
 says, not by the page the reader landed on: a mechanism or request form goes on the
 Technical Docs counterpart even when the page in hand is in Guides.
 
-**Do not duplicate across tabs.** Search the corpus for the topic before writing. If another
-tab already covers it, link to it rather than restating it.
+**Do not duplicate across tabs.** Search the corpus for the topic before writing, and for
+each rule, setting, event, and UI label the change names. A page that describes one of them
+covers it, even when that page has no steps. If another page already covers the topic or a
+name, link to it rather than restating it, and put any new fact about that name on that page.
 
 **A partner page is for the marketer who sets the partner up.** It says what to configure in
 the partner's console and in My Extole, and the values that are specific to that partner.
@@ -145,6 +147,53 @@ written from the behavior.
 Text promoted from an internal source (an agent's lessons, an investigation, a support thread)
 is rewritten under this rule before it is placed, sentence by sentence. The source's facts
 carry over; its register does not.
+
+## Write in the reader's words, not the code's
+
+A claim on a page is often checked against platform source code. The code is the evidence for
+the claim, not the wording of it. Write each sentence the way you'd explain it to the reader,
+in the **Brand voice** above.
+
+Apply this section to the text you write or rewrite. Leave older text on the page as it is
+unless rewriting it is the task.
+
+- **Name things with words the reader already has**: a UI label, a part of the URL they can
+  see, a term in the Terminology table, or an industry term they use, such as CNAME. Do not
+  coin a term. Say "the root path (`/`)", not "the bare domain" or "the bare address". If the
+  page needs a new name, check the corpus and the platform for it first, as **Accuracy** below
+  says. Then define it in one sentence the first time and use that one name everywhere on the
+  page.
+- **Describe what the reader sees, not how the code does it.** A link "works on" a domain, not
+  "answers on" it. Extole "checks the link's path", not "looks up the request's path". Method
+  names, lookups and request handling stay out of the page. On a Technical Docs page, keep
+  the behavior a developer acts on: a status code, an error, a value the API rejects, or a
+  request.
+- **Lead a procedure with its outcome.** In a section that tells the reader how to do
+  something, open with what they get, then give an example, then the steps. Don't open with
+  one long sentence that carries every condition first.
+- **One point per sentence, and one item per bullet.** A bullet can name its item and say one
+  thing about it. Move anything more into its own sentence after the list.
+- **Keep how it works apart from what to do.** When a section explains behavior and then gives
+  a procedure, and each part is longer than a paragraph, give each part its own `###` heading.
+  Join them with one short sentence that says why the reader needs the first part.
+- **Write "if" for a condition that may not hold.** "If there's no share link either, the
+  visitor sees a not-found page", not "When there is no share link either, …". Keep "when" for
+  something that will happen: "When a reward expires, it moves to **Expired**."
+- **Cut a sentence that doesn't help the reader.** If a sentence doesn't change what the reader
+  understands or does, delete it.
+- **Use the house register here, not an engineering one.** Engineer-facing writing rules from
+  other repositories, such as no contractions, a word cap per sentence, or "does not" in every
+  negative, do not apply to a page in this repository.
+
+| Written from the code | Written for the reader |
+|---|---|
+| You can use a second branded domain for one program, such as `rewards.mycompany.com`, once the domain has its own CNAME and you have added it as a new domain in Tech Center. | You can give a program its own branded domain. For example, if your first program runs on `refer.mycompany.com`, a second program can run on `rewards.mycompany.com`. Set up the new domain the same way as the first: create a CNAME for it, then add it in Tech Center. |
+| On a program domain that does not forward, Extole looks up the request's path among your account's promotion links. | On a program domain that doesn't forward, Extole checks the link's path against your account's promotion links. |
+| Each code is unique across your account, so it names one promotion link, and that link answers on every program domain that does not forward. | Promotion link codes are unique across your account, so each code points to one promotion link. That link works on every program domain that doesn't forward. |
+| A promotion link's program label narrows the visit to the campaigns that carry that label. | A promotion link's program label limits the visit to the campaigns that carry that label. |
+
+Before you finish the page, read each new paragraph once as the reader would. If a sentence
+uses a word the reader wouldn't know, rewrite it.
 
 ## Voice and grammar
 
