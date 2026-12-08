@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from closing_references import armed_references
+import reason_ab
 
 REQUIRED_CHECK = "validate"
 MECHANISM_PREFIXES = (
@@ -102,6 +103,11 @@ class FloorResult:
     preview_unreachable: bool = False
     preview_host: str | None = None
     tool_failures: list[str] = field(default_factory=list)
+    reason_ab_decision: str = reason_ab.NOT_REQUIRED
+    reason_ab_reason: str = "no hypothesis, not required"
+    send_back_rounds: int = 0
+    author_paused: bool = False
+    author_stops_by_round_count: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -316,8 +322,7 @@ def new_page_titles(files: list[dict], head_sha: str) -> dict[str, str]:
 def pages_with_same_title(titles: dict[str, str], base_sha: str) -> list[str]:
     listing = run(["git", "grep", "-i", "-E", r"^title:", base_sha, "--", *CONTENT_PREFIXES]).stdout
     existing: dict[str, str] = {}
-    for line in listing.splitlines():
-        _, path, rest = line.split(":", 2)
+    for path, rest in grep_matches(listing):
         match = FRONTMATTER_TITLE.search(rest)
         if match:
             existing.setdefault(normalized_title(match.group(1)), path)
@@ -351,12 +356,17 @@ def lines_naming_on(base_sha: str) -> Callable[[str], list[tuple[str, str]]]:
         result = run(["git", "grep", "-i", "-F", "-e", subject, base_sha, "--", *CONTENT_PREFIXES])
         if result.returncode > GIT_GREP_NO_MATCH:
             raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
-        lines: list[tuple[str, str]] = []
-        for line in result.stdout.splitlines():
-            _, path, text = line.split(":", 2)
-            lines.append((path, text.strip()))
-        return lines
+        return grep_matches(result.stdout)
     return lines_naming
+
+
+def grep_matches(output: str) -> list[tuple[str, str]]:
+    matches: list[tuple[str, str]] = []
+    for line in output.split("\n"):
+        if line:
+            _, path, text = line.split(":", 2)
+            matches.append((path, text.strip()))
+    return matches
 
 
 def subjects_on_other_pages(
@@ -519,6 +529,11 @@ def compute_floor(
     for key, pattern in BODY_LINE_PATTERNS.items():
         if not pattern.search(body):
             floor.body_lines_missing.append(key)
+    decision = reason_ab.decide(body, pull["reason_ab"], head_sha)
+    floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
+    floor.send_back_rounds = pull["send_back_rounds"]
+    floor.author_paused = pull.get("author_paused", False)
+    floor.author_stops_by_round_count = pull.get("author_stops_by_round_count", True)
 
     if skip_preview or is_fork:
         return floor
