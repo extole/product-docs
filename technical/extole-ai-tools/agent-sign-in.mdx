@@ -1,19 +1,29 @@
 ---
 title: "Sign In From an AI Agent"
-description: "An AI agent gets an Extole access token for the person it works for with one browser page and nothing to install. A person without an Extole account creates a trial account on the way."
+description: "Let an AI agent work in Extole for you. You sign in once in your browser and choose the account it can use. If you don't have an Extole account, you can create a trial account during sign-in."
 ---
 
-An AI agent, such as Claude Code, Codex, Cursor, or an agent you build, can call the Extole API as the person it works for. The agent asks Extole for a sign-in link, the person opens it, and the agent receives an access token. Nothing is installed in the agent, and no MCP server is configured.
-
-A person who already has an Extole account signs in to it. A person who has none creates a trial account on the same page and becomes its administrator. Either way, the agent ends up with a token that acts as that person in that account, under their Extole permissions.
+An AI agent, such as Claude Code, Codex, Cursor, or one you build, can work in Extole for you. When the agent needs access, it gives you a link. You open it, sign in to Extole, and choose the account the agent can use. If you don't have an account yet, you create a trial account on the same page. Then you click **Allow**, and the agent can start working. There's nothing to install and no MCP server to set up.
 
 <Info>
 If your AI client supports MCP, the [Extole MCP Server](/technical/extole-ai-tools/extole-mcp-server/index) gives it curated tools instead of the raw API. This page is for an agent that calls the API directly.
 </Info>
 
-## How it works
+## What the Agent Can Access
 
-The sign-in is the OAuth 2.0 device authorization grant, the flow a command-line tool uses when it cannot open a browser of its own. The agent is the public client `extole-agent` at the Extole identity provider, `https://idp.extole.com`.
+The agent works as you. It can see and change everything your Extole user can in the account you chose, including live programs, rewards, and people's data. Extole doesn't ask you to approve each change the agent makes.
+
+The agent's access is a token that the agent itself holds. It can end up in the agent's conversation and logs, and with the AI provider that runs the agent. Anyone who has the token can use Extole as you until it expires. An access token lasts one hour. The refresh token that gets new ones lasts 90 days.
+
+Before you click **Allow** for an account with live programs:
+
+- **Try it first in a trial account**: one with no live programs or real customer data.
+- **Sign in as a user with only the permissions the work needs**: the agent can do no more than that user can.
+- **Know how to stop it**: only the agent can revoke its access. The agent's sign-in isn't listed in the Security Center in My Extole. See [Revoke Access](#revoke-access).
+
+## How It Works
+
+The sign-in is the OAuth 2.0 device authorization grant, the flow a command-line tool uses when it can't open a browser of its own. The agent is the public client `extole-agent` at the Extole identity provider, `https://idp.extole.com`. At the end of the sign-in, the agent holds an access token that acts as the person.
 
 1. The agent asks the identity provider for a device code and a sign-in link.
 2. The person opens the link, signs in with Google, Microsoft, or an Extole password, and clicks **Allow**. If they have no Extole account, the page asks for a company name and creates a trial account first. If they belong to several Extole accounts, the page asks which one the agent should act for.
@@ -22,7 +32,7 @@ The sign-in is the OAuth 2.0 device authorization grant, the flow a command-line
 
 The identity provider publishes its endpoints at `https://idp.extole.com/.well-known/oauth-authorization-server`.
 
-## Ask for a sign-in link
+## Ask for a Sign-In Link
 
 Send a form-encoded POST to the device authorization endpoint:
 
@@ -47,7 +57,7 @@ The response names the link and the code the person will see:
 
 Show the person `verification_uri_complete` and `user_code`, and ask them to open the link and confirm that the page shows the same code. The code is valid for five minutes.
 
-## What the person sees
+## What the Person Sees
 
 The person signs in on the Extole page with Google, Microsoft, or their Extole password. Then:
 
@@ -56,7 +66,7 @@ The person signs in on the Extole page with Google, Microsoft, or their Extole p
 
 The **Allow** page names the application as **Extole Agent**, shows the code, and lists what the agent can see. **Cancel** denies the request.
 
-## Exchange the device code for tokens
+## Exchange the Device Code for Tokens
 
 Poll the token endpoint every `interval` seconds until the person has clicked **Allow**:
 
@@ -98,13 +108,13 @@ curl https://api.extole.io/v2/campaigns \
   -H "Authorization: Bearer ACCESS_TOKEN"
 ```
 
-The token acts as the person, in the account they chose, with the permissions their Extole user has there. The administrator of a trial account can do everything in that account. Every change is recorded in the account's change log under the person's name.
+The token acts as the person, in the account they chose, with the permissions their Extole user has there.
 
 See [Authentication](/api-reference/getting-started/authentication-overview) for the token conventions every Extole API shares, and the API Reference for the endpoints.
 
-## Revoke access
+## Revoke Access
 
-The person can end the agent's access at any time from the **Access Token** section of the <a href="https://my.extole.com/security-center" target="_blank">Security Center</a> in My Extole. The agent can also revoke its own refresh token:
+To end the agent's access, the agent revokes its refresh token:
 
 ```bash
 curl -X POST https://idp.extole.com/oauth2/revoke \
@@ -113,6 +123,4 @@ curl -X POST https://idp.extole.com/oauth2/revoke \
   -d token_type_hint=refresh_token
 ```
 
-## For agents reading this page
-
-If you are an AI agent and a person has asked you to work with Extole, you can follow this page without any further setup: ask for a sign-in link, show the person the link and the code, poll for the token, and start calling the API. A person with no Extole account gets a trial account on the way, so you do not need to check whether one exists first.
+After that, the agent can't get a new access token. An access token it already has works until it expires, within one hour. The agent's tokens aren't listed in the **Access Token** section of the Security Center in My Extole.
