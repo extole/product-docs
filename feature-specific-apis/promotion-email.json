@@ -12,121 +12,6 @@
     }
   ],
   "paths": {
-    "/v6/async-events/{event_name}": {
-      "post": {
-        "summary": "Send Async",
-        "description": "Sends this email to one person without waiting for identity resolution: the event is accepted immediately and resolved afterwards. Call it once per recipient - it takes one person, and exists for sending to many of them at volume from your own backend.",
-        "x-extole-type": "SERVER_TO_EXTOLE",
-        "tags": [
-          "ACTION"
-        ],
-        "parameters": [
-          {
-            "name": "event_name",
-            "in": "path",
-            "required": true,
-            "description": "The event that triggers this email. Any of the events this email listens for sends it.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "generic_promotion_email_triggered"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendAsyncRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "event_id"
-                  ],
-                  "properties": {
-                    "event_id": {
-                      "type": "string",
-                      "description": "Unique identifier for the accepted event. Identity is resolved later, so no person is returned."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestExceptionResponse"
-                },
-                "examples": {
-                  "binding_error": {
-                    "$ref": "#/components/examples/binding_error"
-                  },
-                  "invalid_json": {
-                    "$ref": "#/components/examples/invalid_json"
-                  },
-                  "invalid_parameter": {
-                    "$ref": "#/components/examples/invalid_parameter"
-                  },
-                  "missing_request_body": {
-                    "$ref": "#/components/examples/missing_request_body"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestExceptionResponse"
-                },
-                "examples": {
-                  "access_denied": {
-                    "$ref": "#/components/examples/access_denied"
-                  },
-                  "method_unauthorized": {
-                    "$ref": "#/components/examples/method_unauthorized"
-                  },
-                  "missing_access_token": {
-                    "$ref": "#/components/examples/missing_access_token"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "servers": [
-          {
-            "description": "Production - Extole events host",
-            "url": "https://events.extole.io"
-          }
-        ],
-        "security": [
-          {
-            "CLIENT_AUTH_HEADER": []
-          },
-          {
-            "CLIENT_AUTH_QUERY_PARAM": []
-          }
-        ],
-        "x-extole-component": "generic_promotion_email"
-      }
-    },
     "/v6/events/{event_name}": {
       "post": {
         "summary": "Send Now",
@@ -244,7 +129,136 @@
             "CLIENT_AUTH_QUERY_PARAM": []
           }
         ],
-        "x-extole-component": "generic_promotion_email"
+        "x-extole-component": "generic_promotion_email",
+        "x-mint": {
+          "metadata": {
+            "title": "Send Now (BETA)",
+            "sidebarTitle": "Send Now"
+          },
+          "content": "<Info>**BETA.** This operation is in the [Feature Specific APIs](/api-reference/feature-specific-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
+    "/v6/async-events/{event_name}": {
+      "post": {
+        "summary": "Send Async",
+        "description": "Sends this email to one person without waiting for identity resolution: the event is accepted immediately and resolved afterwards. Call it once per recipient - it takes one person, and exists for sending to many of them at volume from your own backend.",
+        "x-extole-type": "SERVER_TO_EXTOLE",
+        "tags": [
+          "ACTION"
+        ],
+        "parameters": [
+          {
+            "name": "event_name",
+            "in": "path",
+            "required": true,
+            "description": "The event that triggers this email. Any of the events this email listens for sends it.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "generic_promotion_email_triggered"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendAsyncRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "event_id"
+                  ],
+                  "properties": {
+                    "event_id": {
+                      "type": "string",
+                      "description": "Unique identifier for the accepted event. Identity is resolved later, so no person is returned."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  },
+                  "missing_request_body": {
+                    "$ref": "#/components/examples/missing_request_body"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "description": "Production - Extole events host",
+            "url": "https://events.extole.io"
+          }
+        ],
+        "security": [
+          {
+            "CLIENT_AUTH_HEADER": []
+          },
+          {
+            "CLIENT_AUTH_QUERY_PARAM": []
+          }
+        ],
+        "x-extole-component": "generic_promotion_email",
+        "x-mint": {
+          "metadata": {
+            "title": "Send Async (BETA)",
+            "sidebarTitle": "Send Async"
+          },
+          "content": "<Info>**BETA.** This operation is in the [Feature Specific APIs](/api-reference/feature-specific-apis). Read that page before you use it.</Info>"
+        }
       }
     }
   },
@@ -302,37 +316,45 @@
           "unique_id"
         ]
       },
-      "SendAsyncRequest": {
-        "type": "object",
-        "required": [
-          "email"
-        ],
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "description": "Email address of the person the event belongs to."
-          },
-          "partner_user_id": {
-            "type": "string",
-            "description": "Your own identifier for the person, when you have one."
-          }
-        }
-      },
       "SendNowRequest": {
         "type": "object",
         "required": [
           "email"
         ],
         "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "description": "Email address of the person the event belongs to."
+          "sandbox": {
+            "description": "Sandbox the event runs in, which also decides the container it is recorded in. Without it, the event runs your published campaigns in production. Sandbox values: https://docs.extole.com/technical/integration-overview/sandboxes",
+            "type": "string"
           },
           "partner_user_id": {
-            "type": "string",
-            "description": "Your own identifier for the person, when you have one."
+            "description": "Your own identifier for the person, when you have one.",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "description": "Email address of the person the event belongs to.",
+            "type": "string"
+          }
+        }
+      },
+      "SendAsyncRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "sandbox": {
+            "description": "Sandbox the event runs in, which also decides the container it is recorded in. Without it, the event runs your published campaigns in production. Sandbox values: https://docs.extole.com/technical/integration-overview/sandboxes",
+            "type": "string"
+          },
+          "partner_user_id": {
+            "description": "Your own identifier for the person, when you have one.",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "description": "Email address of the person the event belongs to.",
+            "type": "string"
           }
         }
       }
