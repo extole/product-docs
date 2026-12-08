@@ -5,7 +5,7 @@ description: "Open an event stream for the person or event you're testing, repro
 
 # Overview
 
-An event stream records the events Extole processes for your account that pass its filters, such as `INPUT`, `STEP`, `SHARE`, `MESSAGE`, and `REWARD` events, with their full payload, from the moment the stream starts. When something doesn't work — a reward isn't issued, an email isn't sent, a conversion doesn't count — a stream shows you what Extole did with each event while you reproduce the problem. You see the chain as it happens instead of rebuilding it from reports afterward.
+An event stream records the events Extole processes for your account that pass its filters, such as `INPUT`, `STEP`, `SHARE`, `MESSAGE`, and `REWARD` events. Recording starts when the stream starts, and each entry holds the event's full payload. When something doesn't work — a reward isn't issued, an email isn't sent, a conversion doesn't count — a stream shows you what Extole did with each event while you reproduce the problem. You see the chain as it happens instead of rebuilding it from reports afterward.
 
 Every debugging session with a stream has four parts:
 
@@ -20,13 +20,18 @@ You can run each part in My Extole, over the REST API, or by asking Extole AI to
 
 A stream records only the events that happen after it starts, so open it before you reproduce the problem. It records every event for your account that passes all of its filters. Filter it to the test you're about to run, so the events you need aren't mixed in with your live traffic. [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview) describes each filter.
 
-Filter by **Person ID** for your test person. An **Event Name** filter checks only events that carry a name, such as `INPUT` and `STEP` events, and events with no name, such as shares and messages, pass it. Pair it with a **Person ID** filter to keep other people's shares and messages out of the stream.
+To see the whole chain, filter by **Person ID** alone. You can include more than one person ID, such as both the advocate and the friend when testing a referral.
 
-These filters also leave out parts of the chain you may need. An **Event Type** filter leaves out every kind of event it doesn't list. An **Event Name** filter leaves out every named event it doesn't list, such as a `STEP` whose name differs from the `INPUT` that caused it. To see the whole chain, filter by **Person ID** alone. If you add either filter, list every type or name you expect the chain to produce.
+If you add an **Event Name** or **Event Type** filter, list every name or type you expect the chain to produce:
+
+- **Event Name**: checks only events that carry a name, such as `INPUT` and `STEP` events, and leaves out any named event not in the list (such as a `STEP` whose name differs from the `INPUT` that caused it).
+- **Event Type**: leaves out every kind of event not in the list.
+
+Events with no name, such as shares and messages, pass an **Event Name** filter, so pair it with **Person ID** to keep other people's shares and messages out of the stream.
 
 ### In My Extole
 
-Go to **Tech Center** > **Event Streams**, create a stream, add its filters, and click **Start Streaming**. Choose a stop date close enough that the stream stops soon after your test.
+Go to **Tech Center** > **Event Streams** and click **+ New Stream**. Name the stream, pick a **Stop Date** close enough that it stops soon after your test, add your filters with **+ New Filter**, and click **Create**. The stream starts recording right away. If you leave **Stop Date** unset when you create the stream, click **Start Streaming** next to it in the list, choose a **Stop Date**, and click **Start Event Stream**.
 
 ### Over the REST API
 
@@ -53,6 +58,8 @@ The response carries the stream's `id`. The stream starts recording as soon as i
 | **Sandbox** | `SANDBOX` | `sandboxes`, `containers` |
 | **Application Type** | `APPLICATION_TYPE` | `app_types` |
 
+For `SANDBOX`, pass `sandboxes`, `containers`, or both, with at least one value across them.
+
 ```bash
 curl -X POST "https://api.extole.io/v6/event-streams/<event stream id>/filters" \
      -H "Authorization: Bearer <access token>" \
@@ -60,7 +67,7 @@ curl -X POST "https://api.extole.io/v6/event-streams/<event stream id>/filters" 
      -d '{"type": "PERSON_ID", "person_ids": ["<person id>"]}'
 ```
 
-Events the stream recorded before you added a filter stay in the stream. To leave them out, read the stream from the time you started your test, as **Read What Happened** below shows.
+Events the stream recorded before you added a filter stay in the stream. To leave them out, read the stream from the time you started your test, as [Read What Happened](#read-what-happened) shows.
 
 ## Reproduce the Problem
 
@@ -84,15 +91,19 @@ curl -G "https://api.extole.io/v6/event-streams/<event stream id>/events" \
      --data-urlencode "json_path_filters=type = STEP"
 ```
 
-The stream returns its newest events first, 50 at a time unless you set `limit`. To read older events, set `end_date` to the `event_time` of the oldest event you've read, and read again.
+The stream returns its newest events first, 50 at a time unless you set `limit`. Each item in the response wraps the event payload:
 
-- `event_time` is when the stream recorded the event, and `event` is the full event.
-- `start_date` and `end_date` keep the events the stream recorded after `start_date` and before `end_date`.
-- `json_path_filters` keeps the events whose fields match, in the same syntax as the [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). Separate conditions with `|`. An event must match all of them. For a text field, the value is a pattern that must match the whole field. Any other field matches when it's present and not empty.
+- `event_id`: the ID of the stream record (distinct from `event.event_id` inside the payload).
+- `event_time`: when the stream recorded the event.
+- `event`: the full event payload.
+
+To read older events, set `end_date` to the top-level `event_time` of the oldest item you've read, and read again. `start_date` and `end_date` compare against the top-level `event_time`, keeping events recorded after `start_date` and before `end_date`.
+
+`json_path_filters` evaluates against the nested `event` object using the [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). Separate conditions with `|`. An event must match all of them. For a text field, the value after `=` is a regular expression that must match the whole field. For any other field (such as a number, boolean, array, or object), any value after `=` is ignored and the condition checks only that the field is present and not empty. To filter inside an array or compare a non-text value, use a JSONPath filter expression such as `$.person_profile.identity.steps[?(@.id == '123')]`.
 
 ### Follow the Chain
 
-One action you reproduce produces a chain of events. Each event names the event that caused it in `cause_event_id`, and carries the ID of the event that started the chain in `root_event_id`. Group the events by `root_event_id` to see everything one action led to, and follow `cause_event_id` from one event to the next.
+One action you reproduce produces a chain of events. Inside each event payload (`event` in the REST response, or the JSON view in My Extole), `cause_event_id` names the `event_id` of the event that caused it, and `root_event_id` carries the `event_id` of the event that started the chain. Group the events by `root_event_id` to see everything one action led to, and follow `cause_event_id` to each event's `event_id` (not the outer wrapper's `event_id`).
 
 Find the last event you expected to see, then look at what should have followed it:
 
@@ -105,7 +116,7 @@ For what each stage means, and what it usually means when one is missing, see [D
 
 ## Close the Stream
 
-Read everything you need before you close the stream. A closed stream stops recording and leaves your list of streams, and its events can no longer be read.
+Read everything you need before you close the stream. A closed stream stops recording and leaves your list of streams, and its events can't be read while it's archived.
 
 ### In My Extole
 
@@ -128,8 +139,8 @@ Extole Chat, and AI tools connected to the [Extole MCP Server](/technical/extole
 
 The assistant follows the same four parts:
 
-1. It opens a stream named for the problem, filtered to the person you named.
-2. It waits while you reproduce the problem.
+1. It opens a stream named for the problem, filtered to the person you named, and tells you it's ready.
+2. You reproduce the problem and reply when you're done.
 3. It reads the events, follows the chain, and tells you which stage stopped and what the events show.
 4. It closes the stream.
 
