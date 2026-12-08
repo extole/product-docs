@@ -1,0 +1,141 @@
+---
+title: "Debug a Problem with an Event Stream"
+description: "Open an event stream for the person or event you're testing, reproduce the problem, read what Extole did at each stage, and close the stream. Run it in My Extole, over the REST API, or ask Extole AI to run it for you."
+---
+
+# Overview
+
+An event stream records every event Extole processes for your account, with its full payload, from the moment the stream starts. When something doesn't work — a reward isn't issued, an email isn't sent, a conversion doesn't count — a stream shows you what Extole did with each event while you reproduce the problem. You see the chain as it happens instead of rebuilding it from reports afterward.
+
+Every debugging session with a stream has four parts:
+
+1. Open a stream for the person or event you're testing.
+2. Reproduce the problem.
+3. Read the events and find the stage where the chain stopped.
+4. Close the stream.
+
+You can run each part in My Extole, over the REST API, or by asking Extole AI to run the whole session for you. For a tour of the Event Streams screen, see [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview).
+
+## Open a Stream for What You're Testing
+
+A stream records only the events that happen after it starts, so open it before you reproduce the problem. It records every event for your account that passes all of its filters. Filter it to the test you're about to run, so the events you need aren't mixed in with your live traffic.
+
+| Filter | Keeps | API `type` | API field |
+| --- | --- | --- | --- |
+| **Person ID** | Events of the people you list, by Extole person ID | `PERSON_ID` | `person_ids` |
+| **Event Name** | Input events and steps with the names you list | `EVENT_NAME` | `event_names` |
+| **Event Type** | The kinds of events you list, such as `INPUT`, `STEP`, `REWARD`, `SHARE`, or `MESSAGE` | `EVENT_TYPE` | `event_types` |
+| **Sandbox** | Events recorded in the sandboxes or containers you list | `SANDBOX` | `sandboxes`, `containers` |
+| **Application Type** | Events from the kinds of senders you list | `APPLICATION_TYPE` | `app_types` |
+
+An event passes a stream when it matches every filter. An **Event Name** filter checks only events that carry an event name, such as input events and steps. Events of other types, such as shares and messages, pass it. Pair it with a **Person ID** filter to keep other people's shares and messages out of the stream.
+
+### In My Extole
+
+Go to **Tech Center** > **Event Streams**, create a stream, add its filters, and click **Start Streaming**. Choose a stop date close enough that the stream stops soon after your test.
+
+### Over the REST API
+
+Opening, filtering, and closing a stream need an access token with the `CLIENT_ADMIN` scope.
+
+Create the stream. `stop_at` is the time the stream stops recording, in UTC. If you leave it out, the stream stops one hour after you create it.
+
+```bash
+curl -X POST "https://api.extole.io/v6/event-streams" \
+     -H "Authorization: Bearer <access token>" \
+     -H "Content-Type: application/json" \
+     -d '{"name": "Debug friend reward",
+          "stop_at": "2026-12-08T19:30:00Z",
+          "tags": ["debugging"]}'
+```
+
+The response carries the stream's `id`. The stream starts recording as soon as it's created, so add its filters next, with one request for each filter. Each filter needs at least one value.
+
+```bash
+curl -X POST "https://api.extole.io/v6/event-streams/<event stream id>/filters" \
+     -H "Authorization: Bearer <access token>" \
+     -H "Content-Type: application/json" \
+     -d '{"type": "PERSON_ID", "person_ids": ["<person id>"]}'
+```
+
+Events the stream recorded before you added a filter stay in the stream. To leave them out, read the stream from the time you started your test, as **Read What Happened** below shows.
+
+## Reproduce the Problem
+
+While the stream runs, do the thing that doesn't work: open the share link as the friend, sign up with a test email address, place a test order, or send the event from your server. Note the time you start.
+
+Use a test person you can recognize. To keep the test out of your production reports, send it to a test sandbox — see [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest) and [Sandboxes](/technical/integration-overview/sandboxes).
+
+## Read What Happened
+
+### In My Extole
+
+Open the stream, click refresh to load the new events, and open each event as JSON. The search box takes the [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language).
+
+### Over the REST API
+
+```bash
+curl -G "https://api.extole.io/v6/event-streams/<event stream id>/events" \
+     -H "Authorization: Bearer <access token>" \
+     --data-urlencode "limit=100" \
+     --data-urlencode "start_date=2026-12-08T18:45:00Z" \
+     --data-urlencode "json_path_filters=type = STEP"
+```
+
+The stream returns its newest events first, 50 at a time unless you set `limit`. Page through older events with `offset`.
+
+- `event_time` is when the stream recorded the event, and `event` is the full event.
+- `start_date` and `end_date` keep the events the stream recorded between those times.
+- `json_path_filters` keeps the events whose fields match, in the same syntax as the [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). Separate conditions with `|`. An event must match all of them, and each value is a pattern that must match the whole field.
+
+### Follow the Chain
+
+One action you reproduce produces a chain of events. Each event names the event that caused it in `cause_event_id`, and carries the ID of the event that started the chain in `root_event_id`. Group the events by `root_event_id` to see everything one action led to, and follow `cause_event_id` from one event to the next.
+
+Find the last event you expected to see, then look at what should have followed it:
+
+- **Nothing arrived.** The action didn't reach Extole, or it reached Extole as a person your filters don't keep. Check the sender, then widen the stream's filters and try again.
+- **An `INPUT` event arrived with no `STEP` after it.** No live campaign listens for that event name, or the campaign's trigger rules rejected the event.
+- **A later stage is missing.** Read the last event that did arrive. Its `data`, `sandbox`, and `person_profile` show what the next stage had to work with, such as the person it was recorded on and the container it ran in.
+
+For the stages an inbound event goes through and the tools that show each one, see [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration).
+
+## Close the Stream
+
+Read everything you need before you close the stream. A closed stream stops recording and leaves your list of streams, and its events can no longer be read.
+
+### In My Extole
+
+Delete the stream from its page in **Tech Center** > **Event Streams**.
+
+### Over the REST API
+
+```bash
+curl -X DELETE "https://api.extole.io/v6/event-streams/<event stream id>" \
+     -H "Authorization: Bearer <access token>"
+```
+
+This archives the stream. Reading its events then returns `event_stream_not_found`. To restore it, send `POST /v6/event-streams/<event stream id>/unarchive`. To delete it permanently, send `POST /v6/event-streams/<event stream id>/delete`.
+
+A stream you don't close stops recording at its stop time, and stays in your list until you archive it.
+
+## Have Extole AI Run It
+
+Extole Chat, and AI tools connected to the [Extole MCP Server](/technical/extole-ai-tools/extole-mcp-server/index), can run the whole session for you. Tell the assistant what's wrong and who you'll test with. For example: "The friend reward isn't issued for test orders. Open an event stream for person `<person id>`, wait while I place a test order, then tell me where it stopped and close the stream."
+
+The assistant follows the same four parts:
+
+1. It opens a stream named for the problem, with filters for the person or event you named.
+2. It waits while you reproduce the problem.
+3. It reads the events, follows the chain, and tells you which stage stopped and what the events show.
+4. It closes the stream.
+
+In **Build**, the assistant can open a stream, add its filters, read it, and close it. A new conversation starts in **Build**. Sending test events for you, changing a stream's stop time, changing or removing a filter, restoring a closed stream, and deleting a stream permanently need **Full access**. See [Access Modes and Data](/product/extole-chat/advanced).
+
+## Related
+
+- [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview)
+- [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language)
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
+- [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
+- [Access Modes and Data](/product/extole-chat/advanced)
