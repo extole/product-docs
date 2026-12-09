@@ -37,7 +37,11 @@ Find why the records reached the wrong container before you move them. Check the
 
 - **Test Data Rules** in the Tech Center, which send events by site, user, or email domain to another container, as described in [How Do I Prevent Testing Data from Appearing in my Analytics Dashboard?](/guides/dashboards-and-reporting/extole-dashboards-and-metrics/how-do-i-prevent-testing-data-from-appearing-in-my-analytics-dashboard).
 - Prehandlers with a `SET_SANDBOX` action, described in [Normalize Partner Events with a Prehandler](/technical/building-partner-integrations/integration-types/partner-events-prehandlers).
-- The other causes in **How Extole Picks an Event's Container** on [Exclude Test Data from Analytics](/technical/operational-tasks/program-testing/exclude-test-data-from-analytics): a [sandbox](/technical/integration-overview/sandboxes) header or value, a container cookie, header, or parameter, a test site, or the bot rules.
+- **Test sites.** `GET /v1/client-domain-patterns` lists the account's site patterns. A pattern with `test` set to `true` is a test site, and an event from it goes to `test` when its request carries an `Origin` header. A pattern of plain `localhost`, or `ionic://localhost`, usually matches a mobile app's web view, which real members use. `localhost` with a port, such as `localhost:3000`, is a developer's machine. To send a site's events to `production` again, call `PUT /v1/client-domain-patterns/<pattern_id>` with `test`: `false`. That changes the container of every later event from the site, so it needs its own yes.
+- **The bot rules.** An event goes to `bot` when its user agent matches a `USER_AGENT` entry on the account's block list, and its request has no `Origin` header. This choice reads no other kind of block entry, so an IP address or IP range entry does not send events to `bot`.
+- The other causes in **How Extole Picks an Event's Container** on [Exclude Test Data from Analytics](/technical/operational-tasks/program-testing/exclude-test-data-from-analytics): a [sandbox](/technical/integration-overview/sandboxes) header or value, or a container cookie, header, or parameter.
+
+To see what the client sent with each event, add these columns to a Configurable Events report: `Sandbox Sent=input_record(event.rootEventId).data.sandbox; HTTP Headers=input_record(event.rootEventId).httpHeaders`. The `event.sandbox` column is blank in that report.
 
 If a rule sends real events to the wrong container, fix it, or hand it to whoever owns it, and confirm that a new event lands in the right container. While the cause is in place, new events keep landing in the wrong container, and each of them needs another move.
 
@@ -50,19 +54,25 @@ A request to take a spike off the dashboard, such as a sudden jump in share clic
    - `IP Address=input_record(event.rootEventId).ipAddress`
    - `User Agent=input_record(event.rootEventId).userAgent`
    - `HTTP Headers=input_record(event.rootEventId).httpHeaders`
-   - the input event's `referrer` and `url`
-3. Look up the addresses that carry most of the spike: their network, and whether each is a data center, a VPN, a proxy, or a Tor exit node.
+   - `Referrer=event(event.rootEventId).referrer; URL=event(event.rootEventId).url`
+
+   The report needs a count column, such as `Events=GROUP_COUNT(event.id)`.
+3. Look up the network of the addresses that carry most of the spike, with these columns in the same report: `IP=input_record(event.rootEventId).ipAddress; Hosting Provider=geo_ip(IP).hostingProvider; VPN=geo_ip(IP).anonymousVpn; Public Proxy=geo_ip(IP).publicProxy; Residential Proxy=geo_ip(IP).residentialProxy; Tor Exit Node=geo_ip(IP).torExitNode; AS Org=geo_ip(IP).autonomousSystemOrganization`. Do not search an address on the web.
 4. Read the result:
    - A spike carried by a few addresses, a data center, a VPN or proxy, a crawler's user agent, or a security scanner's headers is automated traffic.
-   - Clicks from many addresses with current browser user agents and no referrer are usually real people clicking from email, because email clients drop the referrer.
-5. For automated traffic, stop it first: add its addresses to the account's block list, then move its events to the container the requester chooses.
+   - Traffic from data center networks is automated even when it uses many addresses and current browser user agents. The network decides, not the user agent.
+   - Clicks from many home and mobile networks with current browser user agents and no referrer are usually real people clicking from email, because email clients drop the referrer.
+5. For automated traffic, ask to stop it first. Name the source, and say that a block applies to all of its traffic on the account. A yes to the move does not cover a block.
+   - When the traffic has a user agent of its own, add a `USER_AGENT` entry to the block list with `POST /v2/blocks`.
+   - When only its addresses identify it, an IP address entry does not keep its new events out of `production`. Hand a prehandler that sets the container by address to whoever owns the account's prehandlers.
+   - Check that a new event from the source lands outside `production`. Then move its events to the container the requester chooses.
 6. For real traffic, report what drove it and move nothing.
 
 ## Confirm the Destination
 
 Take the destination container from the request, and ask when the request does not name it. Test data usually moves from `production` to `test`, and real records from `test` to `production`. A move can also go to `bot`, to `blocked`, or to a container named for the request, such as its support ticket reference in lowercase.
 
-Say what the destination does to the dashboard. The My Extole program dashboard shows `production`, or `test` when test mode is on. Records in any other container, `bot` and `blocked` included, are kept but appear in no dashboard view. A report's container parameter accepts `all`, `production`, `test`, `bot`, and `pending-review`.
+Say what the destination does to the dashboard. The My Extole program dashboard shows `production`, or `test` when test mode is on. Records in any other container, `bot` and `blocked` included, are kept but appear in no dashboard view. A report's container parameter accepts `all`, `production`, `test`, `bot`, `pending-review`, `blocked`, and a container named for a request. A report on `all` also counts the records in a container named for a request.
 
 ## Build the Target List
 
@@ -71,20 +81,23 @@ Build the list of exact records, and compare it with the request before any writ
 1. Pick the report:
    - **Step events:** a Step Events By Event Time report, or a Configurable Events report with an event ID column.
    - **Rewards:** a Reward Metrics report, not the Rewards report.
-2. Run it in the source container for the date range and people in the request, with the **JSON** format. A fixup reads only the JSON result.
+2. Run it in the source container for the date range and people in the request, with the **JSON** format. A fixup's report filter reads only the JSON result. The Extole AI's report tool makes only JSONL and CSV results, so for a list it builds, use the `event_ids` filter.
 3. Add the columns the move needs. These mappings work in a Configurable Events report:
    - `Event ID=event.id`
    - `Device Profile ID=event.deviceProfileId; Identity Profile ID=event.identityProfileId`, both profile IDs, since the profile side moves both.
-   - `Last Journey Container=LAST(COLLECTION(PERSON(event.personId).journeys, filter:journeyName!="FRIEND" and journeyName!="MAKEGOOD"), sortBy:"updatedDate").container`, to compare before and after.
-   - For rewards in a Reward Metrics report: `event_id=event.id; reward_id=event.rewardId; reward_time=event.eventTime`, filtered on `event.container` for the source container.
+   - `Last Journey Container=LAST(COLLECTION(PERSON(event.personId).journeys, filter:journeyName!="MAKEGOOD"), sortBy:"updatedDate").container`, to compare before and after.
+   - For rewards in a Reward Metrics report: `event_id=event.id; reward_id=event.rewardId; reward_time=event.eventTime; n=GROUP_COUNT(event.id)`, filtered on `event.container` for the source container. The report is refused without a count column.
+   - `Sandbox Sent=input_record(event.rootEventId).data.sandbox`, to find campaign previews.
 4. Check for events the report does not hold. One action can record an `INPUT` event, its `STEP` events, and internal events such as `REFERRED` and `REFERRED_BY`, each with its own ID. Two steps can share one event ID, such as `referred` and `advocated`. If an [Event Stream](/technical/platform-integrations/extensions/event-streams-overview) on the account was running when the events arrived, it lists every event of every type with its ID, its sandbox, and both profile IDs. A sandbox names its container after the dash: `production-test` is the `test` container.
-5. If the account captures referrals in branch, look for the staff capture. The staff member who captured a referral has the capture event on their own profile, and it counts on the dashboard. Ask whether those events move.
-6. Compare the list with the request. Name people the list does not hold, records the request did not name, and people the request says to keep.
-7. Count the people, events, steps, journeys, and rewards. That count is what the requester agrees to.
+5. In a move out of `test`, leave campaign previews out. A preview's `Sandbox Sent` value starts with `campaign_preview`, in any case. Previews belong in `test`.
+6. Check the date of the oldest event. The `event_ids` filter finds no event written more than 465 days ago, about 15 months, and the fixup still reports `DONE`. The `report_event_id_time` filter looks events up by their event time in a separate store that reaches further back. Where that store starts differs by account, so read an Events By Event Time report for the oldest day before you promise the move. Say which records cannot move.
+7. If the account captures referrals in branch, look for the staff capture. The staff member who captured a referral has the capture event on their own profile, and it counts on the dashboard. Ask whether those events move.
+8. Compare the list with the request. Name people the list does not hold, records the request did not name, and people the request says to keep.
+9. Count the people, events, steps, journeys, and rewards. That count is what the requester agrees to.
 
 ## Agree Before Any Write
 
-Before the first write, state what the move reaches: the account and whether it is a customer or test account, the counts from the target list, the source and destination containers, the dashboards and reports that change, and what does not change. Get an explicit yes. A fixup's filter and transformation cannot change after it runs.
+Before the first write, state what the move reaches: the account and whether it is a customer or test account, the counts from the target list, the source and destination containers, the dashboards and reports that change, and what does not change. Get an explicit yes. A fixup's filter and transformation cannot change after it runs. A block, a test site change, or a rule change needs its own yes, because it applies to all later traffic on the account.
 
 ## Run the Reporting Fixup
 
@@ -107,7 +120,7 @@ Each fixup takes these calls, in this order:
 4. **Read the fixup back.** `GET /v2/fixups/<fixup_id>`. Check the data source, the filter, and the container before running it.
 5. **Run it.** `POST /v2/fixups/<fixup_id>/executions`, with no body. Read `GET /v2/fixups/<fixup_id>/executions/<execution_id>` until its `status` is `DONE` or `FAILED`.
 
-Each execution also creates a report of type `FIXUP` whose parameters name the fixup. Find it with `GET /v4/reports`, and read it with `GET /v4/reports/<report_id>/download.json`. Its `event_count` is the number of events moved. The fixup also moves each event's aliases, so expect about twice the number of event IDs. The execution's own `event_count` counts the job, so it is always 1.
+Each execution also creates a report of type `FIXUP` whose parameters name the fixup. Find it with `GET /v4/reports`, and read it with `GET /v4/reports/<report_id>/download.json`. Its `event_count` counts each moved event twice: the old copy, marked deleted, and the new copy in the destination. So expect about twice the number of event IDs. A lower count means the filter did not find some events, and the execution still reports `DONE`. The execution's own `event_count` counts the job, so it is always 1.
 
 ## Move the Profile Side
 
@@ -119,12 +132,12 @@ Run this after the reporting fixup is `DONE`, on the same records. A person usua
    - If the destination already holds a journey for that journey name and campaign, update a data value on it so it becomes the latest. `PUT /v2/persons/<person_id>/journeys/<journey_id>` with `data`.
    - Otherwise move the latest source journey. `PUT /v2/persons/<person_id>/journeys/<journey_id>` with `container`: the destination.
 4. **Move the referrals.** A referral credits the advocate only in its own container, so a referral left in the source container stops the friend's later events in the destination from crediting the advocate.
-   - `GET /v5/persons/<person_id>/relationships` lists each referral with its `my_role`, `other_person_id`, and `container`. A relationship can name the other person by a device profile ID.
+   - `GET /v5/persons/<person_id>/relationships?include_duplicate_identities=true` lists each referral with its `my_role`, `other_person_id`, and `container`. Without `include_duplicate_identities`, the list keeps one referral for each other person. A relationship can name the other person by a device profile ID.
    - Read the destination for the same two people first. The update recognizes a referral already in the destination only when it has the same role, other person ID, and container. If the destination already holds a referral between the two people, even under another profile ID of the other person, move the source referral to `fixup` instead, so the pair does not get a second referral in the destination.
    - For each referral in the source container, `PUT /v5/persons/<person_id>/relationships` with `my_role` and `other_person_id` exactly as the list shows them, `container`: the source container, `new_container`: the destination, and `include_duplicate_identities`: `true`.
    - One call moves both sides of the referral, on the device and identity profiles of both people. It returns the moved referral with its new `container`, records an input event for each update, and fires no referral event. Send each call once.
-   - If the destination already holds a referral for the same pair, the newer of the two takes the destination and the older one moves to the `fixup_failed` container. Report any referral in `fixup_failed`.
-5. **Read the person back.** A step update returns no record, so read each moved step and journey in the destination. A step or journey that returns not found was already moved by an earlier pass. Read it in the destination to confirm.
+   - If the destination already holds a referral for the same pair, the newer of the two takes the destination and the older one moves to the `fixup_failed` container. Compare the two dates before the move, and say in the plan which one stays. If the source referral is the older one, the move only retires it. Report any referral in `fixup_failed`.
+5. **Read the person back.** A step update returns no record, so read each moved step and journey and check its `container`. A moved step still reads under the person, with its new container. The step list does not filter by container.
 
 ## Move the Rewards
 
@@ -146,10 +159,19 @@ A move keeps the reward's state. A reward already sent stays sent. Revoking or c
 1. Run the target report twice, for the same time range and steps: once in the source container and once in the destination. The destination lists each moved event ID, and the source lists none of them. A Configurable Events report needs `step_names`. Set `visit_type` to `ALL`.
 2. Read a sample person's steps and journeys, and the **Last Journey Container** column. Both show the destination.
 3. Read the moved rewards and check their sandbox.
-4. Read the referrals of both people in each pair in the runtime view, `GET /v4/runtime-persons/<person_id>/relationships`, which is what crediting reads. Each shows the destination, and none shows `fixup_failed`. The v5 list reads the full stored profile, which keeps the old referral in the source container, with the same ID and its original `updated_date`. That is expected: the runtime profile no longer holds it, so judge the move by the runtime view.
+4. Read the referrals of both people in each pair in the runtime view, `GET /v4/runtime-persons/<person_id>/relationships`, which is what crediting reads. Each shows the destination. None shows `fixup_failed`, unless the destination already held a referral for that pair: then the older one does. The runtime view names the role `role`, not `my_role`. The v5 list reads the full stored profile, which keeps the old referral in the source container, with the same ID and its original `updated_date`. That is expected: the runtime profile no longer holds it, so judge the move by the runtime view.
 5. After the dashboard lag, check the dashboard for the source and destination containers.
 
-Report what these reads returned, and what stays in the source container. A fixup's `DONE` status says the job ran, not which records moved.
+Report what these reads returned, and what stays in the source container. A fixup's `DONE` status says the job ran, not which records moved. Count the moved IDs in the destination.
+
+## Undo a Move
+
+When a requester asks to undo an earlier move, move back exactly the records that move took.
+
+1. Read the earlier fixup with `GET /v2/fixups/<fixup_id>`. Its filter holds the list: the event IDs, the profile IDs, or the report it read. A fixup records no source container, so take the original container from its `description` or from the request. Do not build the list again from a report, which can select a different set.
+2. Create a new fixup with the same filter and a container transformation to the original container. Name it after the fixup it reverses. A fixup that has run cannot run again.
+3. Move the profile side back the same way. Remove any block or rule change the first move added, with its own yes.
+4. Verify both containers, as **Verify** says.
 
 ## Remove an Action from a Person's Profile
 
@@ -173,13 +195,14 @@ A removal deletes the action, keeps a copy in the deleted-actions record, and fi
 | "Failed to find files for entity ... and format JSON" | The filter report has no JSON result. Run the report again with the JSON format. |
 | A second filter or transformation is refused as already existing | One of each per fixup. Create a new fixup. |
 | `fixup_not_editable` | The fixup has run or is running, and its definition is fixed. Create a new fixup. |
+| A fixup is `DONE`, but the destination is missing events | The filter did not find them. The `event_ids` filter finds no event written more than 465 days ago. Check the dates, and use the `report_event_id_time` filter for older events. |
 | `fixup_executed` | A fixup that has a `DONE` execution cannot run again. Create a new fixup for another pass. |
 | `fixup_execution_in_progress` | Only one fixup runs per account at a time. Wait for it to finish. |
 | An execution stays `IN_PROGRESS` with `SOFTWARE_ERROR` | The job did not start, and it blocks the account's next fixup. Hand it to Engineering with the fixup ID. |
 | An execution is `FAILED` | Read `error_code` and `error_message`, fix the definition in a new fixup, and run that. |
 | A relationship update answers `404 method_not_found` | That is the removed `PUT /v2/persons/<person_id>/relationships/...` route, which older scripts and notes still call. Use `PUT /v5/persons/<person_id>/relationships` with `new_container`. |
 | `no_relationships_to_update` | Read both people in the runtime view before anything else. The call checks for the referral in `container` before it writes, so this answer also comes when an earlier call already moved it. If the runtime view shows the destination, the move took effect: stop there. If nothing moved, no referral matched `my_role`, `other_person_id`, and `container`. Copy them from the relationship list, check that `container` is the source container, and send `include_duplicate_identities` `true`. |
-| The update returns the referral still in the source container | `new_container` was left out, so the call changed nothing but the campaign or program. Send it again with `new_container`. |
+| The update returns the referral still in the source container | `new_container` was left out. Without `new_container`, `program`, or `campaign_id`, the call changes nothing. Send it again with `new_container`. |
 | A referral is in `fixup_failed` after the update | The destination already held a referral for that pair. The newer one is in the destination, and the older one is in `fixup_failed`. Report both. |
 | `invalid_action_id` on an action removal | An action ID is a number. Read it from `GET /v0/actions/filter.json`. |
 | `action_not_found` on an action removal | The action does not exist on this account, or it was already deleted. Check the account and the ID. |
