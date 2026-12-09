@@ -197,9 +197,9 @@ The model answers these with this context:
   text match the surrounding page?
 - **J9. Route.** Does the content belong in customer docs? Some content goes somewhere else:
   - **a product defect written up as behavior:** file the defect
-  - **a feature gap written up as a procedure,** steps that change a setting meant for something
-    else to get an effect no setting provides: state the gap on the page and file it.
-    `documenting-a-feature-gap` has the test
+  - **a feature gap written up as a procedure:** `send-back`, never `route-elsewhere`, because the
+    page still owes the reader the gap. The author replaces the steps with the sentence that
+    `.mintlify/AGENTS.md` » Write how it works asks for, and files the gap
   - **how to investigate one account:** a catalog skill
   - **how an agent answers:** catalog guidance
   - **an internal checklist:** `runbooks/`, which is hidden, or somewhere that is not the site
