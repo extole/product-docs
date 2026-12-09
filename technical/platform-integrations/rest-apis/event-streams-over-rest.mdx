@@ -1,0 +1,111 @@
+---
+title: "Event Streams Over REST"
+description: "Open, filter, read, follow event chains, and close an event stream using the Extole REST API."
+---
+
+# Overview
+
+An event stream records the events Extole processes for your account that pass its filters, such as `INPUT`, `STEP`, `SHARE`, `MESSAGE`, and `REWARD` events. Recording starts when the stream is created, and each entry holds the event's full payload.
+
+Use the REST API to run a debugging session in four parts:
+
+1. Create a stream and add its filters.
+2. Reproduce the problem while the stream runs.
+3. Read the events and follow the event chain to the stage where it stopped.
+4. Close the stream.
+
+For the My Extole interface, filter behavior, and running a stream with Extole AI, see [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview).
+
+## Access Token Scope
+
+Send each call to `https://api.extole.io` with an access token in the `Authorization: Bearer` header. Opening, filtering, and closing a stream need an access token with the `CLIENT_ADMIN` scope. A token with only the `USER_SUPPORT` scope is refused. Reading events from an existing stream needs at least the `VIEWER` scope.
+
+## Open and Filter a Stream
+
+A stream records only the events that happen after it starts, so create it before you reproduce the problem. `stop_at` is the time the stream stops recording, in UTC. If you leave it out, the stream stops one hour after you create it.
+
+```bash
+curl -X POST "https://api.extole.io/v6/event-streams" \
+     -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"name": "Debug friend reward",
+          "stop_at": "2026-12-08T19:30:00Z",
+          "tags": ["debugging"]}'
+```
+
+The response carries the stream's `id`. The stream starts recording as soon as it's created, so add its filters next, with one request for each filter. Each filter needs at least one value.
+
+| Filter | `type` | Field |
+| --- | --- | --- |
+| **Person ID** | `PERSON_ID` | `person_ids` |
+| **Event Name** | `EVENT_NAME` | `event_names` |
+| **Event Type** | `EVENT_TYPE` | `event_types` |
+| **Sandbox** | `SANDBOX` | `sandboxes`, `containers` |
+| **Application Type** | `APPLICATION_TYPE` | `app_types` |
+
+For `SANDBOX`, pass `sandboxes`, `containers`, or both, with at least one value across them. For how each filter matches events — including why filtering by **Person ID** alone captures the full chain — see [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview#how-to-access-event-streams).
+
+```bash
+curl -X POST "https://api.extole.io/v6/event-streams/EVENT_STREAM_ID/filters" \
+     -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"type": "PERSON_ID", "person_ids": ["PERSON_ID"]}'
+```
+
+Events the stream recorded before you added a filter stay in the stream. Note the time you start reproducing the problem so you can pass `start_date` when you read the stream.
+
+While the stream runs, reproduce the problem with a test person you can recognize. To keep test events out of production reports, send them to a test sandbox — see [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest) and [Sandboxes](/technical/integration-overview/sandboxes).
+
+## Read Events and Follow the Chain
+
+```bash
+curl -G "https://api.extole.io/v6/event-streams/EVENT_STREAM_ID/events" \
+     -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+     --data-urlencode "limit=100" \
+     --data-urlencode "start_date=2026-12-08T18:45:00Z" \
+     --data-urlencode "json_path_filters=type = STEP"
+```
+
+The stream returns its newest events first, 50 at a time unless you set `limit`. Each item in the response wraps the event payload:
+
+- `event_id`: the ID of the stream record (distinct from `event.event_id` inside the payload).
+- `event_time`: when the stream recorded the event.
+- `event`: the full event payload.
+
+To read older events, set `end_date` to the top-level `event_time` of the oldest item you've read, and read again. `start_date` and `end_date` compare against the top-level `event_time`, keeping events recorded after `start_date` and before `end_date`.
+
+`json_path_filters` evaluates against the nested `event` object using the [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language).
+
+### Follow the Chain
+
+One action you reproduce produces a chain of events. Inside each nested `event` payload, `cause_event_id` names the `event_id` of the event that caused it, and `root_event_id` carries the `event_id` of the event that started the chain. Group the events by `root_event_id` to see everything one action led to, and follow `cause_event_id` to each event's `event.event_id` (not the outer wrapper's `event_id`).
+
+Find the last event you expected to see, then look at what should have followed it:
+
+- **Nothing arrived**: the action didn't reach Extole, or it reached Extole as a person your filters don't keep. Check the sender, then widen the stream's filters and try again.
+- **A later stage is missing**: read the last event that arrived. Its `data`, `sandbox`, and `person_profile` show what the next stage had to work with, such as the person it was recorded on and the container it ran in.
+
+Before you decide a stage is missing, check that the stream was still recording when you finished, and that its filters keep that stage. If the stream stopped first, reproduce the problem again with a later `stop_at`.
+
+For what each stage means, and what it usually means when one is missing, see [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration).
+
+## Close a Stream
+
+Read everything you need before you close the stream. Closing archives the stream, stops it recording, and removes it from your list of streams, and its events can't be read while it's archived.
+
+```bash
+curl -X DELETE "https://api.extole.io/v6/event-streams/EVENT_STREAM_ID" \
+     -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+Reading events from an archived stream returns `event_stream_not_found`. To restore an archived stream, send `POST /v6/event-streams/{eventStreamId}/unarchive`. To delete a stream permanently, send `POST /v6/event-streams/{eventStreamId}/delete`.
+
+A stream you don't close stops recording at its `stop_at` time, and stays in your list until you archive it.
+
+## Related
+
+- [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview)
+- [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language)
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
+- [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
+- [Create an Event Stream](/api-reference/event-streams/create-an-event-stream)
