@@ -5,7 +5,7 @@ description: "What each webhook alert means, how Extole retries a failed deliver
 
 # Overview
 
-When a webhook delivery fails, Extole sends a notification in the **Technical** category and records the attempt in the webhook's **Live View** under **Tech Center** > **Outbound Webhooks**. Four of the alerts share one message text, so the alert's name is what tells you which part of the delivery failed. This page explains how one delivery attempt works, what each alert means, how retries are scheduled, and how to read the Live View.
+When a webhook delivery fails, Extole sends a notification in the **Technical** category and records the attempt in the webhook's **Live View** under **Tech Center** > **Outbound Webhooks**. Four of the alerts share one message text, so the alert's name is what tells you which part of the delivery failed. This page explains how one delivery attempt works, how retries are scheduled, when each attempt is sent, what each alert means, and how to read the Live View.
 
 ## How a Delivery Attempt Works
 
@@ -32,6 +32,23 @@ The `attempt_count` on a dispatch result starts at 0, so a webhook with three in
 <Info>
 An edit to a webhook's `request` or `response_handler` expression has no draft and no publish step. The next attempt uses the new expression, and that includes retries of events that failed before the edit.
 </Info>
+
+## When an Attempt Is Sent
+
+The first attempt has no built-in delay. Extole sends it as soon as it has processed the event that triggered the webhook. There's no fixed time for that, because it depends on how long the event takes to process.
+
+Each later attempt waits for two things: the earlier attempt to fail, and the wait from `retry_intervals` to pass. An attempt whose destination doesn't answer fails after 20 seconds. With the `[1, 30, 60]` schedule, that gives these earliest times, counted from when the first attempt was sent:
+
+| If these attempts time out | The next attempt is sent no sooner than |
+|---|---|
+| The first | 21 seconds later |
+| The first and second | 71 seconds later |
+
+An attempt that fails right away, such as one that gets a 500 response, moves the next attempt earlier.
+
+To tell a slow first attempt from a retry, find the event's rows in the Live View's **Dispatch Results**, described below. Every attempt at one event has its own row with the same `webhook_event_id`. If a late delivery has a row with an `attempt_count` of 1 or more, an earlier attempt failed, and the delay came from the retry schedule.
+
+If a later part of your program depends on the webhook's result, allow for the time the whole retry schedule can take, not only the first attempt.
 
 ## The Alerts
 
