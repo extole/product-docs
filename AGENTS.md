@@ -14,6 +14,7 @@ enforces is defined there, each stated in full, so writing to it needs no other 
 - Skill: [`.agents/skills/product-docs-placement/SKILL.md`](.agents/skills/product-docs-placement/SKILL.md) — **load before writing a new page**: which tab and group the page belongs in. Guides is not the default.
 - Skill: [`.agents/skills/product-docs-authoring/SKILL.md`](.agents/skills/product-docs-authoring/SKILL.md) — the authoring workflow, PR flow, and pre-PR self-review.
 - Skill: [`.agents/skills/mintlify-branch-preview/SKILL.md`](.agents/skills/mintlify-branch-preview/SKILL.md) — **load before creating any branch/PR**: how to get a rendered preview, and the `npx mint@latest validate` gate every change owes.
+- Skill: [`.agents/skills/docs-site-design/SKILL.md`](.agents/skills/docs-site-design/SKILL.md) — **load before changing how the site looks**: which of `docs.json`, `style.css` and `public/style.css` styles what, and the design rubric a page is scored against.
 - Rule (always-on): [`.agents/rules/product-docs-style.mdc`](.agents/rules/product-docs-style.mdc) — a short pointer to the standards file, plus three guardrails.
 
 ### Why the standards live in `.mintlify/`
@@ -77,13 +78,15 @@ distillation and defers to them.
 
 `mint validate` catches broken MDX and a `docs.json` entry pointing at a missing file. The **`new findings`** check catches the reverse, a page absent from `docs.json`, and a link to a page that does not exist. It is not required, so read it before you approve: a red `new findings` with "New ... finding" annotations is a defect in the change, and "check did not run" says nothing about the change. Placement in the right group stays a reviewer responsibility.
 
+The **`docs judge verdict`** status shows the judge's verdict on the latest commit. It is not required either. Merge only when it is green: yellow means the judge or the source check has not finished with this commit, and red means the judge sent the change back or held it. On a `needs-human` verdict the status is green, and the judge's comment holds the question to answer first.
+
 ## Critical rules
 
 1. **Write to [`.mintlify/AGENTS.md`](.mintlify/AGENTS.md) for every doc change.** Apply the unambiguous terminology/style fixes automatically; don't leave them for the reviewer. When a standard changes, change it there and nowhere else.
 2. **Never invent product behavior, event names, or metrics.** Match the actual system; verify or flag when unsure.
 3. **Keep literals verbatim** — event names (`promotion clicked`, `converted`), schema fields (`step_name`), and API identifiers are not style targets.
 4. **This repo is docs.extole.com.** Merging to `main` publishes to the live customer site, so treat a merge as a publish. The converter under `scripts/` is provenance for the original migration, not a pipeline — never re-run it over hand-edited pages.
-5. **Default branch is `main`, with no branch-name requirement.** Do not carry over the `v4.0.0_<slug>` prefix the ReadMe repo needed. A rendered preview comes from the **PR** (and is not always produced — see the [`mintlify-branch-preview`](.agents/skills/mintlify-branch-preview/SKILL.md) skill), while the AI assistants can read any **pushed branch** directly through `docsBranch`.
+5. **Default branch is `main`, with no branch-name requirement, and a change needs no Jira ticket.** Name the branch after a ticket when the work already has one, and otherwise give it a short kebab-case name. Do not carry over the `v4.0.0_<slug>` prefix the ReadMe repo needed. A rendered preview comes from the **PR** (and is not always produced — see the [`mintlify-branch-preview`](.agents/skills/mintlify-branch-preview/SKILL.md) skill), and the AI assistants read a branch through `docsBranch` only from that **preview**, once its search answers.
 6. **MDX is JSX-strict.** A broken tag fails the whole build. Run `npx mint@latest validate` before opening the PR.
 7. **Scope PRs to docs.** Don't touch `api-reference/` specs, `scripts/`, or `url-map.json` unless that's the task.
 8. **Place content by the question it answers**, not by neighbouring titles in Guides. Product Docs answers what and why, Guides answers how in My Extole, Technical Docs answers how it works and how to implement or diagnose it. This applies to a new section on an existing page as much as to a new page, and a topic is never covered twice in one tab or copied across two. Load [`product-docs-placement`](.agents/skills/product-docs-placement/SKILL.md) before writing; Guides is not the default tab.

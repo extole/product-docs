@@ -1,0 +1,75 @@
+---
+title: "Team Members Over REST"
+description: "Invite a team member to My Extole with the REST API, choose their role, including Read-only Support, and change the role later."
+---
+
+# Overview
+
+Creating a user with the REST API is how you invite a team member to My Extole. Extole sends the
+new user the same invitation email as **+ New Team Member** on the Settings page, and they follow
+its link to set a password. The [Inviting Team Members](/guides/user-management/managing-users/inviting-team-members)
+guide covers the same invitation in My Extole, and
+[User Roles & Permissions](/guides/user-management/managing-users/user-roles-permissions) describes
+what each role can do.
+
+Send each call to `https://api.extole.io` with an access token in the `Authorization: Bearer`
+header. The token needs Admin access to your account. Create one in the
+[Security Center](https://my.extole.com/security-center).
+
+## Roles and Their API Names
+
+The `scopes` field of a user sets their role. Each role in My Extole has one API name:
+
+| Role in My Extole | `scopes` value |
+|---|---|
+| Admin | `["CLIENT_ADMIN"]` |
+| User Support | `["USER_SUPPORT"]` |
+| Read-only Support | `["VIEWER"]` |
+
+An Admin user's `scopes` read back as `["USER_SUPPORT", "CLIENT_ADMIN"]`, because Admin includes
+User Support access.
+
+## Invite a Team Member
+
+`POST /v2/users` creates the user in the account your token belongs to and sends the invitation
+email. `email` is required. Send `scopes` to choose the role; a request without `scopes` creates
+an Admin.
+
+```bash
+curl -X POST "https://api.extole.io/v2/users" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "jordan@example.com",
+    "first_name": "Jordan",
+    "last_name": "Lee",
+    "scopes": ["VIEWER"]
+  }'
+```
+
+The response is the new user, with the `user_id` you use to change them later, and their
+`scopes`. An email address that already has a user in the account returns `duplicate_user`.
+
+The invitation link is valid for 7 days and works once. To get a working link to someone whose
+invitation has expired, see
+[If the Invitation Link Expires](/guides/user-management/managing-users/inviting-team-members#if-the-invitation-link-expires).
+
+## Change a Team Member's Role
+
+`PUT /v2/users/{userId}` with a new `scopes` value replaces the user's role. Find the `user_id`
+with `GET /v2/users`, which lists the users in your account.
+
+```bash
+curl -X PUT "https://api.extole.io/v2/users/USER_ID" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"scopes": ["USER_SUPPORT"]}'
+```
+
+You can't change your own role.
+
+## Related Documentation
+
+- [Inviting Team Members](/guides/user-management/managing-users/inviting-team-members)
+- [User Roles & Permissions](/guides/user-management/managing-users/user-roles-permissions)
+- [Create a User](/api-reference/users/create-a-user)
