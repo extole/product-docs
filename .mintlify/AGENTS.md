@@ -143,6 +143,12 @@ written from the behavior.
   warning and not a fact; delete the sentence.
 - A platform defect is not product behavior. Describe the supported procedure; the defect goes
   to the engineering ticket, not to the page.
+- A missing feature is not a procedure. Teach a setting only for the job it exists to do. When
+  no setting does what the reader wants, say so in one sentence and give the route the
+  surrounding pages give. Do not teach changing a setting meant for something else to get the
+  effect, and do not name that route in a warning. A setting that groups, orders, names or
+  routes events, journeys, rewards or people, such as **journeyName** or **sequence**, is never
+  the way to change a metric, a label or a report. The gap goes to a ticket.
 
 Text promoted from an internal source (an agent's lessons, an investigation, a support thread)
 is rewritten under this rule before it is placed, sentence by sentence. The source's facts
