@@ -16,6 +16,8 @@ For the list of cookies Extole uses, see [Cookie Handling](/product/product-over
 | `cookie_policy` | `DEFAULT_TO_YEAR`: the access token cookie lasts one year, with or without consent. `REQUIRE_COOKIE_CONSENT`: the access token cookie lasts one year only for a person with recorded consent. For anyone else, `cookie_consent_policy` decides. | `DEFAULT_TO_YEAR` |
 | `cookie_consent_policy` | Takes effect only when `cookie_policy` is `REQUIRE_COOKIE_CONSENT`. `COOKIE_CONSENT_OR_SESSION_COOKIE`: before consent, the access token cookie lasts for the browser session. `COOKIE_CONSENT_OR_NO_COOKIE`: before consent, Extole sets no cookies on the responses listed below. | `COOKIE_CONSENT_OR_SESSION_COOKIE` |
 
+`cookie_consent_policy` has no effect unless `cookie_policy` is `REQUIRE_COOKIE_CONSENT`. Under `DEFAULT_TO_YEAR`, an account set to `COOKIE_CONSENT_OR_NO_COOKIE` still sets one-year cookies for everyone, so read both values together.
+
 Neither setting changes how long `xtl_bid` lasts. When Extole sets `xtl_bid`, it lasts one year. The only case where the settings stop it is `COOKIE_CONSENT_OR_NO_COOKIE`, described below.
 
 If the account setting `third_party_cookies_disabled` is `true`, the access token cookie that Extole sets on zone, web event, share link and `/api/v4/token` responses lasts for the browser session, also under `DEFAULT_TO_YEAR` and for a person with recorded consent. It does not change how long the access token the JavaScript SDK keeps on your site lasts, and it does not bring back a cookie that `COOKIE_CONSENT_OR_NO_COOKIE` stops.
@@ -54,7 +56,7 @@ Because the settings cover the whole account, a different consent rule for some 
 
 ## Read and Change the Settings
 
-To read the current values, call `GET /v2/settings/core` on `https://api.extole.io` with an access token for your account. See [Generate Long-Lived Access Tokens](/technical/operational-tasks/account-configuration/generate-long-lived-access-tokens). The response carries `cookie_policy` and `cookie_consent_policy`:
+To read the current values, call `GET /v2/settings/core` on `https://api.extole.io` with an access token for your account. The call needs only the `VIEWER` scope. See [Generate Long-Lived Access Tokens](/technical/operational-tasks/account-configuration/generate-long-lived-access-tokens). The response carries `cookie_policy` and `cookie_consent_policy`:
 
 ```json
 {
@@ -65,4 +67,4 @@ To read the current values, call `GET /v2/settings/core` on `https://api.extole.
 
 The response also carries `third_party_cookies_disabled`, described above, and the account's other core settings.
 
-To change either value, contact Extole Support. Extole makes the change for your account.
+Changing either value with `PUT /v2/settings/core` needs the `CLIENT_SUPERUSER` scope. To change either value, contact Extole Support. Extole makes the change for your account.
