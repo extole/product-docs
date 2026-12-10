@@ -206,8 +206,9 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
 - [ ] **Links and images resolve** — internal links are site paths, images are
       root-relative repo assets, no `doc:slug` and no remote `expires=` URL.
 - [ ] **Literals** — event names, schema fields, and API identifiers left verbatim.
-- [ ] **Endpoints are published**, or flagged, per
-      [`references/api-endpoints.md`](references/api-endpoints.md).
+- [ ] **Endpoints are published**, or flagged: run
+      `scripts/check_unpublished_endpoints.py --base origin/main` on the pages you changed, and
+      handle each one it reports per [`references/api-endpoints.md`](references/api-endpoints.md).
 - [ ] **Expert settings** — an expert setting is named only where the page's task needs it,
       and there the page tells the reader to turn on **Show Expert**. See **Expert
       settings** in `.mintlify/AGENTS.md`.

@@ -10,18 +10,20 @@ each one that no bundle publishes, once per line:
   UNPUBLISHED  <page>:<line>  <method and path as the page writes it>
 
 A path counts as Extole's when it is bare, on an `extole.io` or `extole.com` host, on a
-placeholder host such as `$EXTOLE_API_HOST`, `<your program domain>` or `{{base_url}}`, or
-starts with `/api/v<n>/`, the consumer API that runs on a client's own domain. A path on
-any other host is a partner's and is skipped.
+placeholder host whose name says it is Extole's (`$EXTOLE_API_HOST`, `<your program
+domain>`, `{{base_url}}`), or starts with `/api/v<n>/`, the consumer API that runs on a
+client's own domain. A path on any other host is a partner's and is skipped.
 
 A path matches a bundle path when both have the same number of segments and each
 segment is equal, or one side is a `{parameter}`. A literal segment on the page does not
 match a parameter where a bundle publishes a literal at that position, so
-`/v6/webhooks/events` is not read as `/v6/webhooks/{id}`. A method the page gives must
+`/v6/webhooks/events` is not read as `/v6/webhooks/{id}`; a literal at that position in a
+published path of any length counts. A method the page gives must
 be one the bundle publishes for that path.
 
-It reads the customer tabs, not `runbooks/`, which are Extole's own. With `--base`, it
-reports only endpoints that the page at that ref did not already name.
+It reads the customer tabs, and skips `runbooks/`, which are Extole's own, under any
+directory it walks. With `--base`, it reports only endpoints that the page at that ref did
+not already name; a page new since that ref reports every endpoint.
 
 Exit status: 0 when no page names an unpublished endpoint, 1 when one does, 2 when the
 check could not run.
@@ -54,19 +56,23 @@ ENDPOINT = re.compile(
     r"(?P<path>/(?:api/)?v\d+(?:/[A-Za-z0-9_{}.:-]+)+)"
 )
 EXTOLE_HOST = re.compile(r"(^|\.)extole\.(io|com)(:\d+)?$")
-PLACEHOLDER_HOST = re.compile(r"^(\$|<|\{\{)")
+PLACEHOLDER_HOST = re.compile(r"^(\$\{?|<|\{\{).*(extole|base_url|program domain)", re.IGNORECASE)
 CONSUMER_PATH = re.compile(r"^/api/v\d+/")
+HTML_TAG = re.compile(r"^<[A-Za-z][A-Za-z0-9]*(\s[^<>]*)?>$")
 
 
 class CheckDidNotRun(RuntimeError):
     pass
 
 
+Endpoint = tuple[str | None, str]
+
+
 class Operations:
     def __init__(self, paths: dict[tuple[str, ...], set[str]]):
         self.paths = paths
         self.literals = {
-            (published[:index], segment)
+            (shape(published[:index]), segment)
             for published in paths
             for index, segment in enumerate(published)
             if not is_parameter(segment)
@@ -78,7 +84,7 @@ class Operations:
         for index, (page_segment, published_segment) in enumerate(zip(named, published)):
             if page_segment == published_segment or is_parameter(page_segment):
                 continue
-            if not is_parameter(published_segment) or (published[:index], page_segment) in self.literals:
+            if not is_parameter(published_segment) or (shape(published[:index]), page_segment) in self.literals:
                 return False
         return True
 
@@ -105,61 +111,81 @@ def segments(path: str) -> tuple[str, ...]:
     return tuple(part for part in path.split("/") if part)
 
 
+def shape(path: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple("{}" if is_parameter(segment) else segment for segment in path)
+
+
 def is_parameter(segment: str) -> bool:
     return segment.startswith("{") and segment.endswith("}")
 
 
 def is_extole(host: str | None, path: str) -> bool:
-    return (host is None or EXTOLE_HOST.search(host) is not None
+    return (host is None or HTML_TAG.match(host) is not None or EXTOLE_HOST.search(host) is not None
             or PLACEHOLDER_HOST.match(host) is not None or CONSUMER_PATH.match(path) is not None)
 
 
-def extole_endpoints(line: str) -> list[str]:
-    endpoints: list[str] = []
+def extole_endpoints(line: str) -> list[Endpoint]:
+    endpoints: list[Endpoint] = []
     for match in ENDPOINT.finditer(line):
         method, host, path = match.group("method", "host", "path")
-        named = f"{method} {path}" if method else path
-        if is_extole(host, path) and named not in endpoints:
-            endpoints.append(named)
+        if is_extole(host, path) and (method, path) not in endpoints:
+            endpoints.append((method, path))
     return endpoints
 
 
-def split_method(named: str) -> tuple[str | None, str]:
-    method, _, path = named.rpartition(" ")
-    return (method or None, path)
+def written(endpoint: Endpoint) -> str:
+    method, path = endpoint
+    return f"{method} {path}" if method else path
 
 
-def unpublished(text: str, operations: Operations) -> list[tuple[int, str]]:
+def unpublished(text: str, operations: Operations) -> list[tuple[int, Endpoint]]:
     return [
-        (number, named)
+        (number, endpoint)
         for number, line in enumerate(text.splitlines(), start=1)
-        for named in extole_endpoints(line)
-        if not operations.publishes(*split_method(named))
+        for endpoint in extole_endpoints(line)
+        if not operations.publishes(*endpoint)
     ]
 
 
-def base_text(base: str, page: Path) -> str:
-    if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
-                      capture_output=True, check=False).returncode != 0:
+def git(*arguments: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(ROOT), *arguments], capture_output=True, text=True, check=False)
+
+
+def verify_base(base: str) -> None:
+    if git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}").returncode != 0:
         raise CheckDidNotRun(f"--base {base} is not a commit in {ROOT}")
-    result = subprocess.run(["git", "-C", str(ROOT), "show", f"{base}:{page.relative_to(ROOT)}"],
-                            capture_output=True, text=True, check=False)
-    return result.stdout if result.returncode == 0 else ""
+
+
+def base_text(base: str, page: Path) -> str:
+    blob = f"{base}:{page.relative_to(ROOT)}"
+    if git("cat-file", "-e", blob).returncode != 0:
+        return ""
+    result = git("show", blob)
+    if result.returncode != 0:
+        raise CheckDidNotRun(f"git show {blob} failed: {result.stderr.strip()}")
+    return result.stdout
 
 
 def pages(arguments: list[str]) -> list[Path]:
     found: list[Path] = []
-    for argument in arguments or CONTENT_DIRECTORIES:
-        path = Path(argument).resolve() if Path(argument).is_absolute() else (Path.cwd() / argument).resolve()
+    defaults = [str(ROOT / directory) for directory in CONTENT_DIRECTORIES if (ROOT / directory).is_dir()]
+    if not arguments and not defaults:
+        raise CheckDidNotRun(f"none of {', '.join(CONTENT_DIRECTORIES)} is a directory in {ROOT}")
+    for argument in arguments or defaults:
+        path = Path(argument).resolve()
         if ROOT not in path.parents and path != ROOT:
             raise CheckDidNotRun(f"{argument} is outside {ROOT}")
         if path.is_dir():
-            found.extend(sorted(path.rglob("*.mdx")))
+            found.extend(sorted(page for page in path.rglob("*.mdx") if not is_runbook(page)))
         elif path.is_file() and path.suffix == ".mdx":
             found.append(path)
         else:
             raise CheckDidNotRun(f"{argument} is not an .mdx page or a directory")
     return found
+
+
+def is_runbook(page: Path) -> bool:
+    return (ROOT / "runbooks") in page.parents
 
 
 def main(arguments: list[str]) -> int:
@@ -169,14 +195,16 @@ def main(arguments: list[str]) -> int:
     options = parser.parse_args(arguments)
     try:
         operations = published_operations(ROOT)
+        if options.base:
+            verify_base(options.base)
         reported = []
         for page in pages(options.pages):
-            already = ({named for _, named in unpublished(base_text(options.base, page), operations)}
+            already = ({endpoint for _, endpoint in unpublished(base_text(options.base, page), operations)}
                        if options.base else set())
             reported.extend(
-                f"UNPUBLISHED  {page.relative_to(ROOT)}:{number}  {named}"
-                for number, named in unpublished(page.read_text(), operations)
-                if named not in already
+                f"UNPUBLISHED  {page.relative_to(ROOT)}:{number}  {written(endpoint)}"
+                for number, endpoint in unpublished(page.read_text(), operations)
+                if endpoint not in already
             )
     except CheckDidNotRun as error:
         print(f"check did not run: {error}", file=sys.stderr)
