@@ -105,7 +105,7 @@ Run one fixup at a time for an account. When the move needs more than one fixup,
 
 Each fixup takes these calls, in this order:
 
-1. **Create the fixup.** `POST /v2/fixups` with `name` (the request reference and an attempt number), `description`, and `data_source`: `CONSUMER` for events, `REWARD` for rewards.
+1. **Create the fixup.** `POST /v2/fixups` with `name` (the request reference and an attempt number), a short `description`, and `data_source`: `CONSUMER` for events, `REWARD` for rewards.
 2. **Add one filter** that selects the records:
 
    | Records | Filter | Body |
@@ -116,6 +116,8 @@ Each fixup takes these calls, in this order:
    | Every event of up to 400 profiles, when all of them belong in the destination (`CONSUMER` only) | `POST /v2/fixups/<fixup_id>/filters/profile_ids` | `profile_ids`: the list of IDs |
 
    `event_id_attribute_name` is the report column name exactly as the report writes it: `event_id` and `Event ID` are different columns.
+
+   A report filter changes every event the report holds. Make the report hold exactly the listed events, for example with a filter on their event IDs, and compare its row count with the list before you run the fixup. A broad filter, such as a pattern on the event text, also selects events outside the list.
 3. **Add one container transformation.** `POST /v2/fixups/<fixup_id>/transformations/container` with `container`: the destination, such as `production`, `test`, `bot`, `blocked`, or a container named for the request. Container names are lowercase.
 4. **Read the fixup back.** `GET /v2/fixups/<fixup_id>`. Check the data source, the filter, and the container before running it.
 5. **Run it.** `POST /v2/fixups/<fixup_id>/executions`, with no body. Read `GET /v2/fixups/<fixup_id>/executions/<execution_id>` until its `status` is `DONE` or `FAILED`.
@@ -150,7 +152,7 @@ A move keeps the reward's state. A reward already sent stays sent. Revoking or c
 
 ## Refresh
 
-- The dashboard shows the move within about 20 minutes.
+- The dashboard shows the move within about 20 minutes for recent hours. Hours older than 31 days are rebuilt through a slower queue and can take up to two days.
 - Regenerate the reports of any report runner that aggregates the moved period.
 - The dashboard step summaries are rebuilt by the step re-summarizer, a `STEP_RE_SUMMARIZER` report created with `POST /v4/reports` with `target_client_ids` and `time_range`. Only an Extole-account superuser can run it. If the dashboard has not changed after the lag, hand it to someone with that access with the client ID and the time range.
 
@@ -188,6 +190,7 @@ A removal deletes the action, keeps a copy in the deleted-actions record, and fi
 
 | Limit or error | What to do |
 |---|---|
+| Creating a fixup fails with a server error and creates nothing | Shorten the `description`, and create it again. |
 | A fixup has no `data_source`, or no `name` | Both are required. `CONSUMER` for events, `REWARD` for rewards. |
 | More than 400 IDs in an `event_ids` or `profile_ids` filter | Use a report filter instead. |
 | `report_event_id` or `profile_ids` on a `REWARD` fixup | Those filters take `CONSUMER` only. Use `event_ids` or `report_event_id_time`. |
