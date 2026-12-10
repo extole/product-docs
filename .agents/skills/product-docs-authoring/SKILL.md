@@ -171,7 +171,7 @@ judge sends back a PR that skips it.
 ## Replacing a live page with a supplied draft
 
 "Here is the new copy for this page" is a merge, not a paste. Diff the draft against the live
-page and restore what it dropped, as
+page and restore what it lost, as
 [`references/replacing-a-live-page.md`](references/replacing-a-live-page.md) says, before you
 write anything.
 
@@ -206,8 +206,7 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
 - [ ] **Links and images resolve** — internal links are site paths, images are
       root-relative repo assets, no `doc:slug` and no remote `expires=` URL.
 - [ ] **Literals** — event names, schema fields, and API identifiers left verbatim.
-- [ ] **Endpoints are published** — run `scripts/check_unpublished_endpoints.py` on the
-      pages you changed, and handle each endpoint it reports per
+- [ ] **Endpoints are published**, or flagged, per
       [`references/api-endpoints.md`](references/api-endpoints.md).
 - [ ] **Expert settings** — an expert setting is named only where the page's task needs it,
       and there the page tells the reader to turn on **Show Expert**. See **Expert
