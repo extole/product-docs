@@ -65,6 +65,60 @@ With Extole insights available in the Attentive platform, such as who’s sharin
 
 [//]: ___
 
+## How the Integration Works
+
+[//]: # "How does the Extole integration with Attentive work?"
+
+The integration sends subscriptions and reward events from Extole to Attentive, and receives each person's SMS status back from Attentive.
+
+| Direction | Event | When |
+|---|---|---|
+| Extole to Attentive | Subscription for the advocate | The advocate shares and their profile has a phone number |
+| Extole to Attentive | Subscription for the friend | The friend signs up on the friend landing experience and their profile has a phone number |
+| Extole to Attentive | `Advocate Rewarded` | The advocate earns a reward |
+| Extole to Attentive | `Friend Rewarded` | The friend earns a reward |
+| Attentive to Extole | `sms.subscribed` | The person's subscription is confirmed in Attentive |
+| Attentive to Extole | `sms.unsubscribed` | The person opts out of texts |
+| Attentive to Extole | `sms.sent` | Attentive sends the person a text |
+
+Subscriptions go to Attentive through the **Subscriptions Webhook**, and reward events through the **Custom Events Webhook**. Extole creates both when you connect, and authenticates them with a client key named **Attentive**. You can see the two webhook ids on the **Configuration** tab of the Attentive page in My Extole.
+
+### How Attentive Identifies a Subscriber
+
+Attentive uses the phone number as a subscriber's primary identifier. When a person gives both an email and a phone number in the same sign-up, Attentive links the two to one subscriber. Extole sends both with every subscription and reward event, and Attentive resolves the subscriber from the phone number.
+
+### Subscriptions
+
+Extole reads the phone number from the person's profile. The share experience and the friend landing experience save the number there when the person enters it. A custom creative saves it to the profile by naming its phone input `me.private.phone`.
+
+Extole sends a subscription once per person:
+
+- **Advocate**: Extole sends the subscription when the advocate shares.
+- **Friend**: Extole sends the subscription when the friend's sign-up is recorded as the `signed_up` event and the quality rules score it high.
+
+Each subscription carries the person's email, phone number, and your **Sign Up Source ID**. Attentive adds the person to the sign-up unit that ID belongs to. If your sign-up unit asks new subscribers to confirm by text, the subscription is confirmed when the person replies.
+
+When Attentive reports that a person subscribed or opted out, Extole stores that status on the person's profile in the `opted_in_sms_attentive` field. Extole doesn't send another subscription for a person who has a value in that field. A consent checkbox in a custom creative uses a field name of its own, because `opted_in_sms_attentive` holds the status Attentive reports.
+
+Extole sends phone numbers in US format with a `+1` country code. It removes spaces, brackets, dots, dashes, and any leading `+1` from the stored number, then adds `+1`. For example, `(311) 555-2368` is sent as `+13115552368`. The integration supports US phone numbers only.
+
+### Reward Events
+
+Extole sends a reward event when a person earns a reward with one of these reward names:
+
+| Event | Reward names |
+|---|---|
+| `Advocate Rewarded` | `signed_up_advocate`, `registered_advocate`, `promoted_advocate`, `converted_advocate` |
+| `Friend Rewarded` | `share_clicked_friend`, `signed_up_friend`, `shared_friend`, `converted_friend`, `registered_friend` |
+
+To send reward events for a reward with another name, ask your Extole Customer Success Manager to add it to the integration.
+
+Extole also sends `Friend Rewarded` when Attentive reports a friend's subscription after the friend has earned a reward. A friend who confirms the subscription after earning the reward still receives the coupon by text.
+
+Both events go through the **Custom Events Webhook**. Your Attentive journeys `Extole - Advocate Rewarded` and `Extole - Friend Rewarded` send the texts. The properties each event carries are listed in [Send Referral Messages Using Custom Journeys](#send-referral-messages-using-custom-journeys).
+
+[//]: ___
+
 ## Integration
 
 [//]: # "How do I set up the Extole integration with Attentive?"
@@ -122,6 +176,13 @@ Check all three before you treat the integration as connected:
 1. Every campaign on the **Campaigns** tab that you selected has been published, with no unpublished changes outstanding.
 2. The **Sign Up Source ID** field on the **Configuration** tab holds your Attentive Sign Up Source ID.
 3. A test phone capture in one of those campaigns produces a new subscriber in Attentive. Test the advocate and the friend paths separately — they capture the number in different experiences.
+
+To test the full flow from share to reward text:
+
+- Use phone numbers and email addresses that are new to both Attentive and Extole.
+- Give the advocate and the friend each their own phone number and email. Attentive identifies a subscriber by phone number, so one number used with two emails becomes one subscriber.
+- Turn on the `Extole - Advocate Rewarded` and `Extole - Friend Rewarded` journeys in Attentive, and turn off Smart Sending on them while you test.
+- Confirm each test subscription in Attentive before you test its reward text.
 
 ### Send a Sample Event Without Publishing
 
@@ -211,7 +272,7 @@ To see a sample in Attentive itself, look there directly — a subscribe appears
 
 ### Send Referral Messages Using Custom Journeys
 
-After the integration is connected, you can return to your Attentive account to create your journeys. By default, this integration includes journeys for Advocate Reward Earned and Friend Reward Earned custom events, which will trigger text messages with coupon codes to advocates and friends as they earn rewards through the referral program. If you’d like additional events or event properties, please work with your Extole customer success manager to configure in your Extole account.
+After the integration is connected, you can return to your Attentive account to create your journeys. By default, this integration includes journeys for the `Advocate Rewarded` and `Friend Rewarded` custom events, which will trigger text messages with coupon codes to advocates and friends as they earn rewards through the referral program. If you’d like additional events or event properties, please work with your Extole customer success manager to configure in your Extole account.
 
 To set up your journeys, select the `Extole - Advocate Rewarded` and `Extole - Friend Rewarded` journeys in the Extole integration app.
 
@@ -223,55 +284,20 @@ The Extole journeys are templated and in line with Extole's and Attentive's best
 
 Once you've reviewed and approved your journeys, you're ready to push live!
 
-<table>
-  <thead>
-    <tr>
-      <th>
-        Custom Event Name
-      </th>
+Each custom event carries these fields. A dotted key arrives nested in the request body, so `properties.coupon_code` arrives as `coupon_code` inside `properties`.
 
-      <th>
-        Properties
-      </th>
-    </tr>
-  </thead>
-
-  <tbody>
-    <tr>
-      <td>
-        Advocate Earned Reward
-      </td>
-
-      <td>
-        Funnel (e.g advocate)\
-        Coupon Code\
-        Reward Value\
-        Share Link\
-        Program (e.g refer a friend)\
-        Share Link (e.g share.dundermifflin/jsmith)\
-        Phone Number\
-        Email\
-        First Name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        Friend Earned Reward
-      </td>
-
-      <td>
-        Funnel (e.g friend)\
-        Coupon Code\
-        Reward Value\
-        Program (e.g refer a friend)\
-        Phone Number\
-        Email\
-        First Name
-      </td>
-    </tr>
-  </tbody>
-</table>
+| Field | `Advocate Rewarded` | `Friend Rewarded` |
+|---|---|---|
+| `type` | `Advocate Rewarded` | `Friend Rewarded` |
+| `user.email` | Advocate's email | Friend's email |
+| `user.phone` | Advocate's phone number, with `+1` | Friend's phone number, with `+1` |
+| `properties.funnel` | `Advocate` | `Friend` |
+| `properties.coupon_code` | The coupon code of the reward | The coupon code of the reward |
+| `properties.reward_face_value` | The reward's value | The reward's value, rounded to a whole number |
+| `properties.reward_face_value_type` | The reward's value type | The reward's value type |
+| `properties.share_link` | The advocate's share link for the program | — |
+| `externalEventId` | The id of the Extole reward event | The id of the Extole event the friend's journey started from |
+| `occurredAt` | When the event happened | When the event happened |
 
 ### Increase Conversion Rates by Sending Personalized Messages to Extole Segments
 
@@ -311,6 +337,38 @@ If for whatever reason you need to disconnect your Attentive integration, you wi
 
 Be sure that you want to disconnect the integration. If you want to reconnect in the future, you will need to restart the integration process.
 </Warning>
+
+## Troubleshooting
+
+[//]: # "Why isn't Extole sending subscriptions or reward events to Attentive?"
+
+Attentive's reply to every call is recorded in the **Webhook Dispatch Result Events** report, with the request body Extole sent, the response status code, and the response body. Run it for the **Subscriptions Webhook** or the **Custom Events Webhook**, as [Confirm the Sample Arrived](#confirm-the-sample-arrived) shows. A `2xx` status means Attentive accepted the request. For any other status, the response body gives Attentive's reason.
+
+### No Subscriber Appears in Attentive
+
+If the report shows no call for the person, check these in order:
+
+1. The campaign is published with the integration applied.
+2. The **Sign Up Source ID** field on the **Configuration** tab holds your Attentive Sign Up Source ID.
+3. The experience the person used shows a phone field, and the person's profile has a phone number.
+4. The person's profile has no value in `opted_in_sms_attentive`. A person with a value there already has a status from Attentive, so Extole doesn't subscribe them again.
+
+### The Advocate Is Subscribed but the Friend Is Not
+
+Extole subscribes the friend when the friend's sign-up is recorded as the `signed_up` event and the quality rules score it high. Check that:
+
+- The friend landing experience shows a phone field and saves the number to the friend's profile.
+- The friend's sign-up appears in their journey as `signed_up`. If your campaign records the friend's sign-up under another name, ask your Extole Customer Success Manager to connect it to the integration.
+- The quality rules scored the friend's sign-up high.
+
+### A Reward Was Earned but No Text Arrived
+
+- The reward's name is one of the names in [Reward Events](#reward-events).
+- The person has a confirmed subscription in Attentive.
+- The `Extole - Advocate Rewarded` or `Extole - Friend Rewarded` journey is turned on in Attentive.
+- The report for the **Custom Events Webhook** shows a `2xx` status for the event.
+
+[//]: ___
 
 ## Questions?
 
