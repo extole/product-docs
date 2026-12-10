@@ -330,11 +330,11 @@ In addition to CTAs, Extole also provides placements that will directly embed a 
 
 #### Add the Embedded Share Experience Zone to a Campaign
 
-The `embedded_share_experience` zone renders the campaign's share experience inside the element you name, instead of as a pop-up. Where Extole's campaign template installs this zone, it installs the library **Embedded Experience** component (`embedded_experience`) in the `experiences` setting of the advocate's `promotion_clicked` business event and names it `embedded_share_experience`. That installed component serves a zone named `embedded_share_experience` when three things hold: the component is enabled, the campaign is live, and its **Triggered By** setting keeps the value the template gives it. The **Tag Generator** in **Tech Center** lists the zone once the component is enabled.
+The `embedded_share_experience` zone renders the campaign's share experience inside the element you name, instead of as a pop-up. Refer A Friend campaigns have it: the **Embedded Share Experience** component under **Experiences** on the advocate's **Promotion Clicked** business event. Unless you change it, the component takes its on or off state from the **Promotion Clicked** business event. When it's on, the campaign is live, and its **Triggered By** setting keeps its default, it serves the `embedded_share_experience` zone. To show it on your page in place of the pop-up, see [Switch From a Pop-Up to an Embedded Share Experience](/guides/programs-and-campaigns/managing-campaigns/share-link-and-promote-link-behavior#switch-from-a-pop-up-to-an-embedded-share-experience).
 
-The **Embedded Share Experience** content block is a distinct component. It places the share experience on the Extole-hosted microsite and serves no zone of its own, even when it is named `embedded_share_experience`. A copy of the campaign's `share_experience` component is not an embedded zone either.
+The **Embedded Share Experience** content block on the Extole-hosted microsite is a different component. It doesn't serve the zone, even when it's named `embedded_share_experience`. A copy of the campaign's `share_experience` component doesn't serve it either.
 
-If the campaign already has an **Embedded Experience** component named `embedded_share_experience` in that setting, start at step 3. Otherwise, add it with the REST API:
+If the campaign has no **Embedded Share Experience** component under **Experiences** on that business event, add the library **Embedded Experience** component (`embedded_experience`) with the REST API:
 
 1. Find the library component. Send `GET /v1/components/duplicatable` with `name=embedded_experience` and `version_state=PUBLISHED`, and note the `id` it returns.
 2. Copy it into the campaign's `promotion_clicked` business event. Send `POST /v1/components/{component_id}/duplicate` with that `id` and this body:
@@ -349,10 +349,9 @@ If the campaign already has an **Embedded Experience** component named `embedded
    }
    ```
 
-   The body names the new component only because it carries `target_campaign_id`. `/advocate/marketing/promotion_clicked` is the event's path in Extole's campaign template. If the campaign's `promotion_clicked` business event has another path, use that path. A path that does not exist returns `missing_target_component_by_absolute_name`, and the campaign is not changed. Note the `id` of the component in the response.
+   The body names the new component only because it carries `target_campaign_id`. `/advocate/marketing/promotion_clicked` is the event's path in Extole's campaign template. If the campaign's `promotion_clicked` business event has another path, use that path. A path that does not exist returns `missing_target_component_by_absolute_name`, and the campaign is not changed.
 
-3. Enable the component. Set its `enabled` setting to `true`. The setting's `source` is `INHERITED`, so send the two requests that [Change an Inherited Setting](/technical/platform-integrations/rest-apis/component-settings-over-rest#change-an-inherited-setting) describes. `enabled` is an expert setting. To see it in My Extole, turn on **Show Expert**.
-4. Publish the campaign, then copy the tag for `embedded_share_experience` from the **Tag Generator**.
+3. Publish the campaign, then copy the tag for `embedded_share_experience` from the **Tag Generator** in **Tech Center**. Like the installed component, the new one takes its on or off state from the **Promotion Clicked** business event.
 
 [//]: ___
 
