@@ -18,7 +18,7 @@ For the list of cookies Extole uses, see [Cookie Handling](/product/product-over
 
 Neither setting changes how long `xtl_bid` lasts. When Extole sets `xtl_bid`, it lasts one year. The only case where the settings stop it is `COOKIE_CONSENT_OR_NO_COOKIE`, described below.
 
-If the account setting `third_party_cookies_disabled` is `true`, an access token cookie that Extole sets as a third-party cookie lasts for the browser session, whatever `cookie_policy` says.
+If the account setting `third_party_cookies_disabled` is `true`, the access token cookie that Extole sets on zone, web event, share link and `/api/v4/token` responses lasts for the browser session, also under `DEFAULT_TO_YEAR` and for a person with recorded consent. It does not change how long the access token the JavaScript SDK keeps on your site lasts, and it does not bring back a cookie that `COOKIE_CONSENT_OR_NO_COOKIE` stops.
 
 ## What Each Combination Does
 
@@ -41,7 +41,7 @@ With `REQUIRE_COOKIE_CONSENT` and `COOKIE_CONSENT_OR_NO_COOKIE`, a response to a
 
 Other consumer API responses set `xtl_bid` whatever the policy, for example creating a token with `POST /api/v5/token`, or saving profile parameters with `/api/v4/me/parameters`. The policy alone does not guarantee that a browser receives no Extole cookie. To confirm what a page sets, load it in a browser with no cookies for your program domain and read the `Set-Cookie` headers of every request to that domain.
 
-With `COOKIE_CONSENT_OR_NO_COOKIE`, before consent, the JavaScript SDK does not keep the person's access token in a cookie, and it removes an access token cookie that it set on your site earlier. Zones still render, and a person who identifies, for example by entering an email address in the share experience, can get a share link and share.
+With `COOKIE_CONSENT_OR_NO_COOKIE`, before consent, the JavaScript SDK does not keep the person's access token in a cookie, and it removes an access token cookie that it set on your site earlier.
 
 ## Recording Consent
 
@@ -63,6 +63,6 @@ To read the current values, call `GET /v2/settings/core` on `https://api.extole.
 }
 ```
 
-The response holds the account's other core settings as well. Only the two fields above decide cookie consent.
+The response also carries `third_party_cookies_disabled`, described above, and the account's other core settings.
 
 To change either value, contact Extole Support. Extole makes the change for your account.
