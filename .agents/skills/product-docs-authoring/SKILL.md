@@ -217,6 +217,8 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
       answer", "unless you know", "nothing tells you", "silently", "answers `200` and"), per
       **Write how it works, never how it fails** in `.mintlify/AGENTS.md`. Text promoted from an
       internal source is rewritten sentence by sentence before placement.
+- [ ] **Written in the reader's words**, per **Write in the reader's words, not the code's** in
+      `.mintlify/AGENTS.md`.
 - [ ] **Title and headings** in Title Case; real `##` headings, not bold lines.
 - [ ] **Imperative** how-to steps; reader addressed as "you".
 - [ ] **Navigation paths and UI elements** bolded, not quoted.
