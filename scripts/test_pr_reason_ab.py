@@ -1,0 +1,332 @@
+"""Tests for reading the reason A/B result that the pull request's author posts."""
+
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import pr_judge
+import pr_safe
+import reason_ab
+from pr_floor import FloorResult
+from pr_judge import apply_verdict_steps, render, send_back_rounds_since_a_person
+
+GARRY = "extole-garry[bot]"
+GARRY_AS_AUTHOR = "app/extole-garry"
+HEAD_COMMITTED_AT = "2026-12-01T23:15:28Z"
+
+IMPROVED = """<!-- garry-reason-ab -->
+reason-ab: improved
+
+Blind A/B of extole/product-docs#612 against the rater's reason, replaying `cnv-00000000-0000-0000-0000-000000000000` through turn 1 on agent `extole_assistant_cli`, 3 runs per arm, read-only (`ask` mode, toolsets with every writing tool removed). Hypothesis source: pull request body.
+
+Criteria met across runs: A 6/15, B 15/15. Pairs agreed in both orders: B 3, A 0, tie 0, of 3.
+
+- Arms: the test merge and its base
+- Arm A (without the change): `e8955b585c`
+- Arm B (with the change): `edc3a938f8`
+
+| Run | Replay | Passed | C1 | C2 | C3 | C4 |
+|---|---|---|---|---|---|---|
+| A1 | `cnv-00000000-0000-0000-0000-000000000001` | no | fail | fail | fail | pass |"""
+
+PARTIAL_GAIN_MISMATCHED_EXTENDED = """Automated agent (acting for @someone):
+
+<!-- garry-reason-ab -->
+reason-ab: partial-gain
+reason-mismatch: the hypothesis block says the rater's reason does not match the transcript, so the criteria test the defect the transcript shows, and a reviewer decides whether that is the fix.
+
+Blind A/B of extole/product-docs#7 against the rater's reason, 5 runs per arm.
+
+Criteria met across runs: A 4/20, B 15/20. Pairs agreed in both orders: B 2, A 0, tie 1, of 5.
+
+Extended from 3 to 5 runs per arm: after 3, A passed at most 1, B passed 2, and no agreed pair went to A."""
+
+OLDER_REASON_MISMATCH = """<!-- garry-reason-ab -->
+reason-ab: reason-mismatch
+
+Blind A/B of extole/product-docs#8 against the rater's reason, 3 runs per arm.
+
+Criteria met across runs: A 3/9, B 3/9. Pairs agreed in both orders: B 0, A 0, tie 2, of 3."""
+
+COULD_NOT_RUN = """<!-- garry-reason-ab -->
+reason-ab: could-not-run
+
+Blind A/B of extole/product-docs#9 against the rater's reason, 3 runs per arm.
+
+Could not run: fewer than 3 answered runs in arm B"""
+
+
+def comment(body, updated_at="2026-12-01T17:54:10Z", login=GARRY):
+    return {"user": {"login": login}, "body": body, "created_at": "2026-12-01T06:26:17Z", "updated_at": updated_at}
+
+
+def read(*comments, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z"):
+    return reason_ab.from_comments(list(comments), author, head_committed_at)
+
+
+class FromCommentsTests(unittest.TestCase):
+    def test_reads_outcome_tallies_pairs_poster_and_time(self):
+        result = read(comment(IMPROVED))
+        self.assertEqual(
+            (result.outcome, result.reason_mismatch, result.criteria, result.agreed_pairs, result.extended),
+            ("improved", False, {"A": (6, 15), "B": (15, 15)}, {"B": 3, "A": 0, "tie": 0, "of": 3}, False),
+        )
+        self.assertEqual((result.posted_by, result.updated_at), (GARRY, "2026-12-01T17:54:10Z"))
+
+    def test_reads_a_mismatch_line_and_an_extension_beside_the_outcome(self):
+        result = read(comment(PARTIAL_GAIN_MISMATCHED_EXTENDED))
+        self.assertEqual((result.outcome, result.reason_mismatch, result.extended), ("partial-gain", True, True))
+        self.assertEqual(result.agreed_pairs, {"B": 2, "A": 0, "tie": 1, "of": 5})
+
+    def test_the_older_reason_mismatch_outcome_sets_the_mismatch_flag(self):
+        result = read(comment(OLDER_REASON_MISMATCH))
+        self.assertEqual((result.outcome, result.reason_mismatch), ("reason-mismatch", True))
+
+    def test_a_result_that_could_not_run_has_no_tallies(self):
+        result = read(comment(COULD_NOT_RUN))
+        self.assertEqual((result.outcome, result.criteria, result.agreed_pairs), ("could-not-run", None, None))
+
+    def test_the_newest_edit_wins_and_an_unmarked_comment_is_ignored(self):
+        rerun = comment(IMPROVED, updated_at="2026-12-01T17:54:10Z")
+        first = comment(COULD_NOT_RUN, updated_at="2026-12-01T06:26:17Z")
+        unmarked = comment("reason-ab: no-gain", updated_at="2026-12-02T00:00:00Z")
+        self.assertEqual(read(first, rerun, unmarked).outcome, "improved")
+        self.assertIsNone(read(unmarked))
+
+    def test_a_github_app_author_is_the_same_account_as_its_bot_commenter(self):
+        self.assertTrue(read(comment(IMPROVED)).posted_by_author)
+        self.assertFalse(read(comment(IMPROVED, login="someone")).posted_by_author)
+
+
+HEAD_SHA = "9e22f55cf89f4f493abc571af52a0f22b14874ce"
+HYPOTHESIS = """## Hypothesis
+
+```json
+{"conversation": "cnv-00000000-0000-0000-0000-000000000000", "criteria": []}
+```
+"""
+NO_GAIN = OLDER_REASON_MISMATCH.replace("reason-ab: reason-mismatch", "reason-ab: no-gain")
+NOT_REPRODUCED = OLDER_REASON_MISMATCH.replace("reason-ab: reason-mismatch", "reason-ab: not-reproduced")
+IMPROVED_MISMATCHED = IMPROVED.replace("reason-ab: improved", "reason-ab: improved\nreason-mismatch: the hypothesis block says so.")
+
+
+def decide(*comments, body=HYPOTHESIS, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z"):
+    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA)
+
+
+def floor_with(decision, **fields):
+    return FloorResult(reason_ab_decision=decision.kind, reason_ab_reason=decision.reason, **fields)
+
+
+def steps(decision, model_verdict="merge-floor", **fields):
+    proposed = {"verdict": model_verdict, "claims": [], "reasons": [], "send_back": []}
+    return apply_verdict_steps(proposed, floor_with(decision, **fields))
+
+
+class HypothesisTests(unittest.TestCase):
+    def test_a_heading_with_a_fenced_json_block_after_it(self):
+        self.assertTrue(reason_ab.has_hypothesis("Question: x\n\n" + HYPOTHESIS))
+        self.assertFalse(reason_ab.has_hypothesis("## Hypothesis\n\nThe answer improves."))
+        self.assertFalse(reason_ab.has_hypothesis("```json\n{}\n```\n### Hypothesis notes"))
+
+
+class DecisionTests(unittest.TestCase):
+    def test_no_hypothesis_is_untouched_whatever_is_posted(self):
+        decision = decide(comment(NO_GAIN), body="Question: none")
+        self.assertEqual((decision.kind, decision.reason), ("not-required", "no hypothesis, not required"))
+        self.assertEqual(steps(decision)["verdict"], "merge-floor")
+
+    def test_a_current_improved_from_the_agent_author_lets_merge_floor_stand(self):
+        decision = decide(comment(IMPROVED))
+        self.assertEqual(decision.kind, "satisfied")
+        self.assertEqual(steps(decision)["verdict"], "merge-floor")
+
+    def test_the_workflow_account_posts_a_counting_result_on_any_pull_request(self):
+        self.assertEqual(decide(comment(IMPROVED, login="github-actions[bot]"), author="someone").kind, "satisfied")
+
+    def test_each_counting_result_short_of_a_clean_improved_holds_for_a_person(self):
+        cases = {
+            "no-gain": (NO_GAIN, "the change did not move the rated answer"),
+            "not-reproduced": (NOT_REPRODUCED, "whether something else already fixed it"),
+            "partial-gain": (PARTIAL_GAIN_MISMATCHED_EXTENDED, "whether the remaining failure matters"),
+            "improved-with-mismatch": (IMPROVED_MISMATCHED, "whether the transcript's defect is the one the rater meant"),
+            "older-reason-mismatch": (OLDER_REASON_MISMATCH, "whether the transcript's defect is the one the rater meant"),
+        }
+        for name, (body, question) in cases.items():
+            with self.subTest(name):
+                decision = decide(comment(body))
+                verdict = steps(decision)
+                self.assertEqual((decision.kind, verdict["verdict"]), ("hold", "needs-human"))
+                self.assertIn(question, verdict["human_question"])
+                self.assertTrue(verdict["reasons"][0].startswith("F17: the reason A/B counts and says "))
+
+    def test_the_hold_names_the_outcome_and_the_tallies(self):
+        self.assertTrue(decide(comment(NO_GAIN)).reason.startswith(
+            "F17: the reason A/B counts and says no-gain, criteria A 3/9, B 3/9, agreed pairs B 0, A 0, tie 2 of 3: "))
+
+    def test_no_counting_result_sends_back_the_instruction_to_run_it(self):
+        cases = {
+            "none-posted": ((), "2026-12-01T06:00:00Z", "No reason A/B result is posted"),
+            "stale": ((comment(IMPROVED),), HEAD_COMMITTED_AT, "posted before the head commit"),
+            "a-person": ((comment(IMPROVED, login="someone"),), "2026-12-01T06:00:00Z", "posted by someone, whose result informs but does not count"),
+            "another-agent": ((comment(IMPROVED, login="extole-ada-lovelace[bot]"),), "2026-12-01T06:00:00Z", "posted by extole-ada-lovelace[bot], whose"),
+            "could-not-run": ((comment(COULD_NOT_RUN),), "2026-12-01T06:00:00Z", "could not run on the head commit"),
+        }
+        for name, (comments, head_committed_at, why) in cases.items():
+            with self.subTest(name):
+                decision = decide(*comments, head_committed_at=head_committed_at)
+                verdict = steps(decision)
+                self.assertEqual((decision.kind, verdict["verdict"]), ("run", "send-back"))
+                self.assertIn(why, verdict["send_back"][0])
+                self.assertIn(f"Run the reason A/B on the head commit `{HEAD_SHA[:12]}` and post the result", verdict["send_back"][0])
+
+    def test_after_the_agents_send_back_rounds_a_missing_result_waits_for_a_person(self):
+        self.assertEqual(steps(decide(), send_back_rounds=1)["verdict"], "send-back")
+        verdict = steps(decide(), send_back_rounds=2)
+        self.assertEqual(verdict["verdict"], "needs-human")
+        self.assertIn("has had 2 send-back rounds since a person last commented", verdict["human_question"])
+        self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
+
+
+class PrecedenceTests(unittest.TestCase):
+    def test_a_counting_improved_never_raises_a_verdict(self):
+        for model_verdict in ("needs-human", "send-back", "close", "route-elsewhere"):
+            with self.subTest(model_verdict):
+                proposed = {"verdict": model_verdict, "claims": [], "reasons": [], "send_back": ["J3: edit the sentence."],
+                            "human_question": "R2?", "reserved": "R2" if model_verdict == "needs-human" else ""}
+                self.assertEqual(apply_verdict_steps(proposed, floor_with(decide(comment(IMPROVED))))["verdict"], model_verdict)
+
+    def test_a_forced_close_or_consolidate_stays_ahead_of_a_hold(self):
+        hold = decide(comment(NO_GAIN))
+        self.assertEqual(steps(hold, already_on_main=True)["verdict"], "close")
+        self.assertEqual(steps(hold, contention_same_section={"guides/a.mdx": [5]})["verdict"], "consolidate")
+        self.assertEqual(steps(hold, "close")["verdict"], "close")
+        self.assertEqual(steps(hold, "route-elsewhere")["verdict"], "route-elsewhere")
+
+    def test_a_hold_outranks_send_back_and_keeps_the_fixable_items_in_the_reasons(self):
+        verdict = steps(decide(comment(NO_GAIN)), "send-back", validate_failed=True, validate_conclusion="failure")
+        self.assertEqual(verdict["verdict"], "needs-human")
+        self.assertTrue(any(reason.startswith("To send back after a person decides: F1:") for reason in verdict["reasons"]))
+
+    def test_the_run_instruction_joins_the_other_send_back_items(self):
+        verdict = steps(decide(), "send-back", validate_failed=True, validate_conclusion="failure")
+        self.assertEqual(verdict["verdict"], "send-back")
+        self.assertEqual([item[:4] for item in verdict["send_back"]], ["F1: ", "F17:"])
+
+
+def review(body, submitted_at, kind="Bot"):
+    return {"user": {"login": "x", "type": kind}, "body": body, "submitted_at": submitted_at}
+
+
+class SendBackRoundsTests(unittest.TestCase):
+    def test_counts_the_judges_send_back_reviews_since_a_person_last_spoke(self):
+        reviews = [
+            review("<!-- pr-review:docs-judge head=a -->", "2026-12-01T01:00:00Z"),
+            review("Looks fine to me", "2026-12-01T02:00:00Z", kind="User"),
+            review("<!-- pr-review:docs-judge head=b -->", "2026-12-01T03:00:00Z"),
+            review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
+            review("an agent's own review", "2026-12-01T05:00:00Z"),
+        ]
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "d"), 2)
+        person_comment = {"user": {"type": "User"}, "created_at": "2026-12-01T03:30:00Z"}
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [person_comment], "d"), 1)
+
+    def test_the_review_of_the_commit_being_judged_is_not_a_round_the_author_has_had(self):
+        reviews = [
+            review("<!-- pr-review:docs-judge head=b -->", "2026-12-01T03:00:00Z"),
+            review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
+        ]
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c"), 1)
+
+
+class FactLineTests(unittest.TestCase):
+    def test_a_current_result_from_the_author(self):
+        decision = decide(comment(IMPROVED))
+        self.assertEqual(
+            reason_ab.render_context(decision.kind, decision.reason, read(comment(IMPROVED))),
+            "REASON A/B (F17, decides for a pull request with a hypothesis): satisfied: counts: improved, criteria A 6/15, "
+            "B 15/15, agreed pairs B 3, A 0, tie 0 of 3, on the head commit, so `merge-floor` stays possible; result: "
+            "improved; criteria A 6/15, B 15/15; agreed pairs B 3, A 0, tie 0 of 3; posted by extole-garry[bot] "
+            "(the pull request's author) 2026-12-01T17:54Z, after the head commit",
+        )
+
+    def test_a_result_posted_before_the_head_commit_is_stale(self):
+        stale = read(comment(IMPROVED), head_committed_at=HEAD_COMMITTED_AT)
+        self.assertTrue(reason_ab.render_context("run", "x", stale).endswith(
+            "STALE: posted before the head commit (2026-12-01T23:15Z), so it graded other code"))
+
+    def test_no_hypothesis_and_none_posted(self):
+        self.assertEqual(reason_ab.render_context("not-required", "no hypothesis, not required", None),
+                         "REASON A/B (F17, decides for a pull request with a hypothesis): not-required: no hypothesis, "
+                         "not required; result: none posted")
+
+
+class CommentTests(unittest.TestCase):
+    def rendered(self, decision, result):
+        verdict = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, FloorResult())
+        pull = {"number": 1, "reason_ab": result}
+        return render(pull, verdict, floor_with(decision), pr_safe.SafeClass(would_merge=False, reasons=["too long"]))
+
+    def test_the_judge_comment_carries_the_decision_and_the_result(self):
+        result = read(comment(OLDER_REASON_MISMATCH, login="someone"))
+        body = self.rendered(decide(comment(OLDER_REASON_MISMATCH, login="someone")), result)
+        self.assertIn("**Reason A/B** (F17, decides for a pull request with a hypothesis): run: The reason A/B result was "
+                      "posted by someone, whose result informs but does not count", body)
+        self.assertIn("result: reason-mismatch; reason-mismatch: the criteria test the transcript's defect", body)
+
+    def test_the_judge_comment_leaves_the_line_out_when_nothing_applies(self):
+        self.assertNotIn("Reason A/B", self.rendered(decide(body="Question: none"), None))
+
+
+def commit(sha, date):
+    return {"sha": sha, "commit": {"committer": {"date": date}}}
+
+
+PAGE = "technical/platform-integrations/javascript-sdk/advanced-concepts.mdx"
+GRADED = "a65ac5eaf1aba525a2a5c6dea4cbbd8502d25f17"
+MERGE = "226ec7de110b73e546615547777917dbaeb967cc"
+COMMITS = [commit("0ef7946de68f" + "0" * 28, "2026-11-12T21:47:59Z"), commit(GRADED, "2026-12-01T22:13:29Z"),
+           commit(MERGE, "2026-12-02T21:04:18Z")]
+POSTED_AT = "2026-12-01T22:26:17Z"
+
+
+class CurrentAcrossAMergeTests(unittest.TestCase):
+    def unchanged_since(self, compared_files, returncode=0):
+        completed = SimpleNamespace(returncode=returncode, stdout=json.dumps({"files": compared_files}))
+        with mock.patch.object(pr_judge, "run", return_value=completed) as run:
+            graded = pr_judge.files_unchanged_since("extole/product-docs", COMMITS, POSTED_AT, MERGE, {PAGE})
+        return graded, run
+
+    def test_the_newest_commit_when_the_result_was_posted_is_the_graded_one(self):
+        self.assertEqual(reason_ab.commit_when_posted(COMMITS, POSTED_AT), GRADED)
+        self.assertIsNone(reason_ab.commit_when_posted(COMMITS, "2026-11-01T00:00:00Z"))
+
+    def test_a_merge_of_main_that_leaves_the_pages_alone_keeps_the_result_current(self):
+        graded, run = self.unchanged_since([{"filename": "news/recent-releases.mdx"}])
+        self.assertEqual(graded, GRADED)
+        self.assertEqual(run.call_args.args[0][-1], f"repos/extole/product-docs/compare/{GRADED}...{MERGE}")
+        result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
+        result.unchanged_since = graded
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "satisfied")
+        self.assertIn(f"every file this pull request changes is the same at the head as at `{GRADED[:12]}`", reason_ab.describe(result))
+
+    def test_a_change_to_a_page_after_the_result_makes_it_stale(self):
+        self.assertIsNone(self.unchanged_since([{"filename": PAGE}])[0])
+        self.assertIsNone(self.unchanged_since([{"filename": "x.mdx", "previous_filename": PAGE}])[0])
+        result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "run")
+
+    def test_a_compare_that_failed_or_hit_its_file_limit_proves_nothing(self):
+        self.assertIsNone(self.unchanged_since([], returncode=1)[0])
+        self.assertIsNone(self.unchanged_since([{"filename": f"news/{index}.mdx"} for index in range(300)])[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

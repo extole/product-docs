@@ -90,8 +90,18 @@ Programs & Campaigns.
 says, not by the page the reader landed on: a mechanism or request form goes on the
 Technical Docs counterpart even when the page in hand is in Guides.
 
-**Do not duplicate across tabs.** Search the corpus for the topic before writing. If another
-tab already covers it, link to it rather than restating it.
+**Do not duplicate across tabs.** Search the corpus for the topic before writing, and for
+each rule, setting, event, and UI label the change names. A page that describes one of them
+covers it, even when that page has no steps. If another page already covers the topic or a
+name, link to it rather than restating it, and put any new fact about that name on that page.
+
+**A partner page is for the marketer who sets the partner up.** It says what to configure in
+the partner's console and in My Extole, and the values that are specific to that partner.
+How Extole builds any partner integration — the views socket, the tabs, the report behind a
+tab, how an image key works — is the same for every partner. It lives on the Building
+Partner Integrations pages, and a partner page links there rather than restating it. Before
+you keep a sentence on a partner page, ask whether a marketer setting up that partner acts
+on it. If not, cut it, or move it to the page for the reader who does.
 
 The live corpus is mixed. Guides still holds integration pages inherited from the migration
 (Platform Overview > Technical Items, the SFTP and event-upload pages, Targeting,
@@ -133,10 +143,69 @@ written from the behavior.
   warning and not a fact; delete the sentence.
 - A platform defect is not product behavior. Describe the supported procedure; the defect goes
   to the engineering ticket, not to the page.
+- A missing feature is not a procedure. Teach a setting only for the job it exists to do. Its
+  `display_name` and `description` in the component, or its name when it has neither, must name
+  the outcome the reader wants, not a mechanism that outcome depends on. When no setting does,
+  say in one sentence that the product does not do it, and give the route the surrounding pages
+  give for that, or no route when they give none. Do not teach changing a setting meant for
+  something else to get the effect, and do not name that setting in a warning. A page may still
+  explain how the product computes a value and where to read it, as long as it stops there. A
+  setting that groups, orders or routes events, journeys, rewards or people, or sets an event's
+  own name, is never the way to change a metric, a label, a report or any other effect it is not
+  named for. Examples are **journeyName**, **sequence**, **eventName**, an event's aliases, and a
+  component's socket or parent. The gap goes to a ticket, linked from the pull request, not the
+  page.
 
 Text promoted from an internal source (an agent's lessons, an investigation, a support thread)
 is rewritten under this rule before it is placed, sentence by sentence. The source's facts
 carry over; its register does not.
+
+## Write in the reader's words, not the code's
+
+A claim on a page is often checked against platform source code. The code is the evidence for
+the claim, not the wording of it. Write each sentence the way you'd explain it to the reader,
+in the **Brand voice** above.
+
+Apply this section to the text you write or rewrite. Leave older text on the page as it is
+unless rewriting it is the task.
+
+- **Name things with words the reader already has**: a UI label, a part of the URL they can
+  see, a term in the Terminology table, or an industry term they use, such as CNAME. Do not
+  coin a term. Say "the root path (`/`)", not "the bare domain" or "the bare address". If the
+  page needs a new name, check the corpus and the platform for it first, as **Accuracy** below
+  says. Then define it in one sentence the first time and use that one name everywhere on the
+  page.
+- **Describe what the reader sees, not how the code does it.** A link "works on" a domain, not
+  "answers on" it. Extole "checks the link's path", not "looks up the request's path". Method
+  names, lookups and request handling stay out of the page. On a Technical Docs page, keep
+  the behavior a developer acts on: a status code, an error, a value the API rejects, or a
+  request.
+- **Lead a procedure with its outcome.** In a section that tells the reader how to do
+  something, open with what they get, then give an example, then the steps. Don't open with
+  one long sentence that carries every condition first.
+- **One point per sentence, and one item per bullet.** A bullet can name its item and say one
+  thing about it. Move anything more into its own sentence after the list.
+- **Keep how it works apart from what to do.** When a section explains behavior and then gives
+  a procedure, and each part is longer than a paragraph, give each part its own `###` heading.
+  Join them with one short sentence that says why the reader needs the first part.
+- **Write "if" for a condition that may not hold.** "If there's no share link either, the
+  visitor sees a not-found page", not "When there is no share link either, …". Keep "when" for
+  something that will happen: "When a reward expires, it moves to **Expired**."
+- **Cut a sentence that doesn't help the reader.** If a sentence doesn't change what the reader
+  understands or does, delete it.
+- **Use the house register here, not an engineering one.** Engineer-facing writing rules from
+  other repositories, such as no contractions, a word cap per sentence, or "does not" in every
+  negative, do not apply to a page in this repository.
+
+| Written from the code | Written for the reader |
+|---|---|
+| You can use a second branded domain for one program, such as `rewards.mycompany.com`, once the domain has its own CNAME and you have added it as a new domain in Tech Center. | You can give a program its own branded domain. For example, if your first program runs on `refer.mycompany.com`, a second program can run on `rewards.mycompany.com`. Set up the new domain the same way as the first: create a CNAME for it, then add it in Tech Center. |
+| On a program domain that does not forward, Extole looks up the request's path among your account's promotion links. | On a program domain that doesn't forward, Extole checks the link's path against your account's promotion links. |
+| Each code is unique across your account, so it names one promotion link, and that link answers on every program domain that does not forward. | Promotion link codes are unique across your account, so each code points to one promotion link. That link works on every program domain that doesn't forward. |
+| A promotion link's program label narrows the visit to the campaigns that carry that label. | A promotion link's program label limits the visit to the campaigns that carry that label. |
+
+Before you finish the page, read each new paragraph once as the reader would. If a sentence
+uses a word the reader wouldn't know, rewrite it.
 
 ## Voice and grammar
 
@@ -258,7 +327,8 @@ code sample.
 | **advocate** | referrer, sharer | A person who refers a brand or product to a friend. |
 | **friend** | referred person, referee, referred customer | A person who receives a referral from an advocate. |
 | **event** | step *(as loose prose)* | A recorded occurrence in a person's journey (shared, clicked, converted, reward earned). Prose only — see "step". |
-| **step** *(keep, scoped)* | — using it as a prose synonym for "event" | Keep for the schema field (`step_name`, `stepName`, `person.steps`) and the deliberate journey-structure sense. Do **not** blanket-replace; that breaks valid reporting and API references. |
+| **business event, reward, call-to-action** | step *(for a part of a campaign)* | Name the part of the campaign you mean. "Open the reward", not "open the step"; "the friend's Converted business event", not "the Converted step". When a sentence covers all three, say "business event, reward, or call-to-action", or "part of the campaign". A numbered step in a procedure is still a step. |
+| **step** *(literal only)* | — in prose | Keep it only where it is a literal: the schema field (`step_name`, `stepName`, `person.steps`), and quoted UI or error text such as *The Triggered By setting on '`step`' is not configured.* When quoted text says `step`, say what it stands for. |
 | **outcome event** | success step, goal step | The event that defines a successful referral for a program (converted, account opened, loan funded). |
 | **conversion / converted** | — | A friend completing the program's goal action. |
 | **program** | campaign *(when you mean the use case)* | The overall referral use case: audience plus outcome (Refer A Friend, Welcome Offer, Ambassador). |
@@ -339,18 +409,19 @@ can find in the extension. Worse, **Redemption Rate** is a real Extole name alre
 percentage. Before coining a name for something, `git grep` it across the corpus and search
 the platform for it; a term that already means something else costs more than a clumsy one.
 
-## Expert variables
+## Expert settings
 
-Some component settings are **expert variables**. My Extole shows them only to Extole
-employees, behind the **Show Expert** filter. Customer-facing pages do not describe them.
+Some component settings are **expert settings**, tagged `importance:expert`. My Extole
+hides them by default. Every user can show them by turning on the **Show Expert** filter.
 
-When a sentence names **Show Expert**, tells the reader to turn that filter on, or calls a
-setting an Expert setting, delete that sentence. It often sits at the end of a paragraph
+Do not document an expert setting without need. Name one only when a task the page
+teaches needs it. Where the page names it, tell the reader to turn on **Show Expert** to
+see it.
+
+When a sentence names an expert setting or the **Show Expert** filter and the page's task
+does not need that setting, delete the sentence. It often sits at the end of a paragraph
 that is otherwise about something the reader can see — keep the paragraph and delete the
 sentence.
-
-A value the reader already sees can stay: an event name, a metric, a reward identifier on
-a report. What stays out is the hidden setting and the filter that reveals it.
 
 Leave a schema literal alone. An `importance:expert` tag inside a component JSON sample is
 a field value, and the literals rule already covers it. Add no prose around that tag that
@@ -375,9 +446,7 @@ Do not silently standardize.
    only — **Events** report. Needs sign-off.
 3. **"Refer A Friend" casing.** At least six spellings exist. Proposal: `Refer A Friend` as
    the program name, `refer-a-friend` only for slugs and labels.
-4. **"step" scope.** Confirm the keep-for-schema / replace-in-prose rule above so no lint
-   pass ever rewrites `step_name`.
-5. **Callout severity mapping.** The components are settled; which severity fits which
+4. **Callout severity mapping.** The components are settled; which severity fits which
    situation is still editorial.
 
 ## Canary

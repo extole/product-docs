@@ -284,6 +284,7 @@ Extole takes a step's value from the data field whose key type is `VALUE`. It do
 
 - Mark one field on each business event as `VALUE`. When more than one field has that key type, the configuration does not say which amount becomes the step's value.
 - Renaming a field does not change the step's value while its key type stays `VALUE`. Anything that refers to the field by its name, such as another field's `valueExpression` or a report column, needs the new name.
+- A field whose `valueExpression` is the default reads the inbound event field with the field's own name. Renaming that field also changes which inbound field it reads. To rename a field and keep its source, set its `valueExpression` to the source field explicitly, such as `javascript@runtime:context.getCauseEvent().getData()["order_id"]`.
 - When the field holds something Extole cannot read as a number, the step's value is zero and Extole records an `invalid_step_value` warning.
 
 ## Add the Test Event Payload
@@ -398,7 +399,7 @@ Open the JSON for the `INPUT` event and the events it caused, and check:
 - The `STEP` event's `campaign_context.quality` is `HIGH` or `LOW`, which means a campaign selected it. `NONE`, or no `campaign_context` at all, means Extole recorded the event without attributing it to a campaign.
 - `duplicate` is `true` when Extole already processed an event with the same unique partner event identifier. Expect that only when you are testing duplicate handling.
 
-When no campaign selected the event, `step_matching_campaign_contexts` lists each campaign that considered it. Its `trigger_results` and `log_messages`, together with the `INPUT` event's own `log_messages`, name the rule that did not match.
+When no campaign selected the event, read the `STEP` event's `step_matching_campaign_contexts` as [A Person's Steps](/technical/troubleshooting/debug-an-inbound-integration#a-persons-steps-follow-one-person) describes.
 
 Correct the mapping or rule that differs from what you expected, republish if the change requires it, and send a new event with a new unique identifier. If the stream stopped, or the filter no longer lists `INPUT` and `STEP`, restart the stream or restore the filter first.
 

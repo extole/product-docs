@@ -39,7 +39,7 @@ Use it while you reproduce the problem:
 3. Send the event from your integration, then refresh the stream.
 4. Open the event and read it as JSON. Check the `name`, the `data` fields, the `sandbox` container, and the `event_context` — `app_type` and `input_event_type` tell you which integration sent it.
 
-Because the stream carries every event type, one test shows the whole chain. An `INPUT` event followed by a `STEP` event is an event that arrived and matched a campaign. An `INPUT` event with nothing after it arrived and matched nothing. For expressions that narrow a busy stream further, see [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language).
+Because the stream carries every event type, one test shows the whole chain. An `INPUT` event followed by a `STEP` event is an event that arrived and matched a campaign. An `INPUT` event with nothing after it arrived and matched nothing. For expressions that narrow a busy stream further, see [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). To run the same test over the REST API, see [Event Streams Over REST](/technical/platform-integrations/rest-apis/event-streams-over-rest), or ask Extole AI to run it for you as [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview#have-extole-ai-run-an-event-stream) describes.
 
 ## Event Live View: Check What Your Campaigns Did
 
@@ -61,7 +61,31 @@ The **Steps** list shows every step recorded on that person, with its **Name**, 
 - **Which container is it in?** Toggle between **All Containers** and **Production Only**. A step that appears only under **All Containers** was routed to a test or other non-production container, and production dashboards and reports won't count it.
 - **What are the quality and journey?** A step with no journey was recorded but not attributed to a referral. A low quality score means a quality rule failed; the person's **Approvals** tab names the rule.
 
+To see why a step has no campaign or journey, read the step's own event. Take the `event_id` from the step's JSON and run **Event By Event Id** with it. In that record, `step_matching_campaign_contexts` lists campaigns whose matching rules passed for the step. A campaign whose matching rules failed isn't listed. When a campaign was selected, other campaigns whose matching rules passed can be missing from the list. Each listed campaign carries `qualified` and `selected`. `selected` is `true` only for the selected campaign, and `false` when the step was a duplicate. For each campaign, `trigger_results` holds the results of the step's matching rules. It can also hold the step's qualifying rules, but not when the journey entry's rules failed, and not always when no campaign was selected. `journey_trigger_results` holds the results of the journey entry's matching rules. Each rule carries `passed` and its `log_messages`. The input event that caused the step has a record of its own, and that record doesn't carry these results.
+
 If you can't find the steps you expected, search for the person by every identifier your integration sends. Two profiles for the same customer usually means the event carried a different identifier from the one the share or earlier events used.
+
+## When the Friend's Click and Purchase Are on Two Profiles
+
+A friend who clicks a share link on a browser Extole hasn't identified is recorded as an anonymous person. The referral is saved between the advocate and that anonymous profile, which has no email address.
+
+An event your server or a file sends is attached to a profile by its Extole person ID, identity key, email address, partner user ID, or a person key — never by the browser. See [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile). A purchase row that carries only the friend's email lands on the profile for that email. When that profile has no referral to the advocate, the purchase isn't attributed: its step is recorded with no campaign, program, or journey, at quality `NONE`. Without referral attribution, reward rules can't evaluate the event. When the advocate shared to that email address, that profile does hold the referral, and the purchase is attributed normally.
+
+You're looking at this case when all three hold:
+
+- The advocate's referrals are with profiles that have no email address. List them with [List Person Relationships](/api-reference/persons/list-person-relationships), and note when each was created.
+- The friend's qualifying step has no journey, and the friend's profile has no relationship to the advocate.
+- The qualifying event's record, from **Event By Event Id**, shows the person identified by email and the event arriving from your server or a file. It carries no advocate and no coupon code.
+
+An anonymous referral created around the time the friend says they used the link is consistent with their story. Nothing in Extole proves which anonymous profile is theirs.
+
+To connect future referrals, give Extole an identifier on both sides:
+
+- Capture the friend's email on the landing page, or tag your sign-up and purchase pages so the browser that clicked sends the event. See [Tracking Referrals via Tags vs. Email Capture](/guides/platform-overview/implementing-your-referral-program/tracking-referrals-via-tags-vs-email-capture).
+- Include an advocate column in each file row. See [Creating Advocate-Friend Relationships](/technical/platform-integrations/files/file-based-events#creating-advocate-friend-relationships).
+- When the friend redeemed a one-time coupon code that Extole issued, include it in the row's `coupon_code` column. A coupon code from your own promotions doesn't connect the purchase to a referral. See [Event File Records](/technical/platform-integrations/files/file-based-events#event-file-records).
+
+Attribution isn't retroactive, so the purchases already recorded stay unattributed. When you've verified the friend was referred, create the qualifying event manually in **User Support** > **Create Event**, using the campaign's makegood event when it has one. Check first that no reward was already issued. See [How to Manually Create a Referral or other Event](/guides/rewards-management/reward-fulfillment/how-to-manually-create-a-referral-or-other-event).
 
 ## Debugging Reports: Check the Whole Feed
 
@@ -74,11 +98,30 @@ Streams and person lookups test one event at a time. To know whether a feed is w
 | **Input Records** | A configurable log of input events for the event names you choose, with the columns you map. Use it to check that each event carried the data your campaign reads. |
 | **Step Events By Event Time** | The steps created in a time range, filterable by step, person, partner event ID, and container. |
 | **Event By Event Id** | The full record of one event, by its ID. |
-| **Batch Events By Event Time** | The events produced by batch jobs, such as file uploads, in a time range. |
+| **Batch Events By Event Time** | The batch jobs' own records in a time range, such as when each job was created and which file it read. To list the input events one job created, see [Trace a File Through Its Batch Job](#trace-a-file-through-its-batch-job). |
 
 **Input event names with triggered steps** and **Input Records** read only the `production` container unless you choose another, so a feed that runs only in testing looks empty in them until you set the container to `test` or `all`. Set the container on every report you run, so that you know which events you're counting.
 
 Once the feed is sound, the [Events](/guides/dashboards-and-reporting/report-types/recommended-reports/events-report) report is the one to confirm the business result: one row per event, with the person and the related person, matching what the dashboard counts.
+
+## Trace a File Through Its Batch Job
+
+A file runs as one batch job when you upload it on the **Tech Center** > **Batch Jobs** page. A batch job for an [SFTP file](/technical/platform-integrations/files/extoles-sftp-server) is named after the file's path, such as `conversions/purchases-20261118.csv`. If your account runs the feed through [File Integration](/technical/platform-integrations/extensions/file-integration), check the run on that extension's **Job History** tab instead.
+
+Open the job on the **Batch Jobs** page and check these fields:
+
+- **Status**: a **Failed** job shows an **Error Code** and an **Error Message** that say why it stopped.
+- **Valid Records**: the rows that passed validation and were sent to be dispatched as input events. It doesn't count whether each event was handled afterward.
+- **Invalid Records**: the rows that failed parsing or validation. They create no input event. Each one is recorded as a `batch_event_error` client event instead, which the **Failed Records Report** lists.
+- **Event Name**: when it's set, every row that passes validation is sent under it. When it's empty, rows can go out under different event names, and the **Input Event Count Report** below counts the events under each name.
+
+A campaign listens for the name the job sent, so compare it with the event name on the campaign's trigger.
+
+The reports on the job's page depend on the job's **Event Name**. When it's `optouts_sftp_event`, the page offers only an **Event Report**, which runs the same `batch_event_error` report as the **Failed Records Report** below. When it's any other name or empty, the page offers these three:
+
+- **Event Report**: the input events the job created. Each one carries the job's ID in its app data, under the key `batch_job_id`, and the report is an **Input Records** report filtered on `event.appData.batch_job_id`. Take an event ID from it and follow that event with **Event By Event Id** or the person's steps.
+- **Failed Records Report**: the job's `batch_event_error` client events, filtered on the same `batch_job_id`. It lists the rows that failed parsing or validation, and the rows that passed validation but whose input event then failed to send. An empty report means no row failed.
+- **Input Event Count Report**: how many input events the job dispatched, counted by event name. Use it to see which event names the rows went out under.
 
 ## A Debugging Sequence
 
@@ -100,9 +143,9 @@ Work through these in order and stop at the first check that fails. That check n
 | An `INPUT` event arrives, with no `STEP` after it | No campaign listens for that event name | **Input event names with triggered steps** |
 | Steps appear under **All Containers** only | The events were routed to a test container | The step's **Container**; your test data rules |
 | The step is on an anonymous person | The event carried no identifier Extole could match | The event's JSON in the stream |
-| The step exists but has no journey | The person wasn't part of a referral journey when the step was recorded | The step's **Journey**; the person's earlier steps |
+| The step exists but has no journey | The person wasn't part of a referral journey when the step was recorded. When the advocate's referrals are all with anonymous profiles, the friend's click and purchase may be on two profiles | The step's **Journey**; the step event's `step_matching_campaign_contexts` and `journey_trigger_results` in **Event By Event Id**; the person's earlier steps; [When the Friend's Click and Purchase Are on Two Profiles](#when-the-friends-click-and-purchase-are-on-two-profiles) |
 | The step is scored **Suspicious** | A quality rule failed | The person's **Approvals** tab |
-| A batch job finished, but nothing happened | The job counts rows it sent in as input events, not steps created | The target person's steps; **Batch Events By Event Time** |
+| A batch job finished, but nothing happened | The job counts rows it sent in as input events, not steps created | The job's **Event Name** and **Event Report**; the target person's steps |
 
 ## Before You Contact Extole Support
 
@@ -120,5 +163,5 @@ If you still can't find where the event stopped, send Extole Support what you've
 - [Sending Partner Events to Extole](/technical/building-partner-integrations/integration-types/partner-events-to-extole)
 - [Build a Partner Integration with the Management API](/technical/building-partner-integrations/integration-lifecycle/management-api-integration#when-a-test-event-produces-no-step)
 - [File-based Events](/technical/platform-integrations/files/file-based-events)
-- [Leveraging User Support Pages](/guides/platform-overview/leveraging-user-support-pages)
+- [Leveraging User Support Pages](/guides/platform-overview/exploring-my-extole/leveraging-user-support-pages)
 - [Events Are Recorded but Never Attribute](/technical/troubleshooting/events-are-recorded-but-never-attribute)

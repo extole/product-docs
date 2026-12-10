@@ -131,6 +131,16 @@ Extole can also accept JWTs in zone requests (i.e., when creative aspects of you
 </script>
 ```
 
+### JWTs in Extole Emails
+
+In Extole's standard pending reward, reward, welcome, stats, invite and promotion emails, the promotion link, `{[defaultPromoteUrl]}`, carries a `jwt` query parameter when the recipient has an email address. Its value is a token that Extole builds when it renders the email, using a shared-secret JWT key from your account's Security Center. Extole signs the token with an `HS256`, `HS384` or `HS512` key, or encrypts it with an `A128KW`, `A192KW` or `A256KW` key. The token carries the recipient's identity, such as their email address, when the recipient has a value for your account's identity key. The **Share Again URL** setting of a pending reward email or a reward email uses this link by default, as `handlebars@runtime:{[defaultPromoteUrl]}`.
+
+The authentication email's link, `{[defaultAuthenticationUrl]}`, carries the same token. The two links differ in where they open. The promotion link follows the campaign's Promote Destination. The authentication email's link opens a zone directly, the `microsite` zone by default.
+
+When the recipient clicks the link, the zone request reads the token. The recipient arrives verified only when the token carries their identity, such as their email address, and has not expired. The token expires one day after Extole sends the email. A recipient who clicks later is identified by the token but not verified, as described in [JWT Payload](#jwt-payload).
+
+A link setting with a fixed URL, such as a page on your site, carries no token. A customized `defaultPromoteUrl` variable can issue a token with a longer lifetime, which keeps the link verified for longer than one day.
+
 ### Testing Your JWT
 
 Once your JWT has been generated and signed, you'll be able to test it.
