@@ -1,0 +1,93 @@
+---
+title: "Use a Recorded Value in an Email"
+description: "Show a value that a person's earlier event recorded, such as the referring advocate's code, in a Flow Builder email and its scheduled reminders."
+---
+
+# Overview
+
+A Flow Builder email can show a value that the recipient's earlier event recorded, even when the
+send that triggers the email passes no data. For example, the friend's sign-up can record the
+referring advocate's code, and the confirmation email and every scheduled reminder can then add
+that code to their button link.
+
+You make two changes: a data component that records the value on the earlier event, and a
+render-time variable in each email's creative that reads it.
+
+## Where an Email's Values Come From
+
+An email's template shows the values that its creative's render-time variables return. The
+creative archive holds them in `variables/rendertime-variables.js`. A render-time variable can
+read two sources:
+
+- **The send's data**: the data that the email's send passes arrives in
+  `context.getParameters()`. A scheduled reminder's send often passes no data.
+- **The recipient's recorded events**: `context.getMe().getSteps()` returns each event the
+  recipient has recorded. For each one, `getStepName()`, `getCampaignId()`, `getEventDate()` and
+  `getData()` return its name, its campaign, its date and its data, private data included.
+
+A value recorded on the recipient's own event reaches every email that person receives, so the
+reminders need no change to their sends.
+
+## Record the Value on the Earlier Event
+
+Add a data component to the `data` socket of the business event that knows the value, such as
+the friend's sign-up. Give it a `name`, such as `advocate_code`, a `valueExpression` that returns
+the value, and `STEP` in `persistTypes`, so the value is stored on the recorded event.
+[Configure Event Data](/technical/building-partner-integrations/integration-types/partner-events-map-to-business-events#configure-event-data)
+shows the request that adds a data component.
+
+## Read the Value in Each Email
+
+Download the email's creative archive, add a render-time variable to
+`variables/rendertime-variables.js`, and use the variable in the link the template builds. Then
+upload the archive back to the same creative action. The upload changes the campaign's draft.
+
+This variable prefers the send's own value, then reads the newest matching event in this
+campaign. If neither has a value, it returns an empty string, so the link keeps its current form.
+
+```javascript
+{
+    name: "advocateCode",
+    label: "Advocate Code",
+    implementation: function (context) {
+        try {
+            const sent = context.getParameters().get("advocate_code");
+            if (sent) {
+                return templateService.escapeTemplateCharacters(sent);
+            }
+            const campaignId = context.getCampaign().getId();
+            let newest = null;
+            Java.from(context.getMe().getSteps()).forEach(function (step) {
+                const recorded = step.getData().get("advocate_code");
+                if (step.getStepName() === "signed_up"
+                        && step.getCampaignId() === campaignId
+                        && recorded
+                        && (newest === null || step.getEventDate() > newest.getEventDate())) {
+                    newest = step;
+                }
+            });
+            const code = newest === null ? "" : newest.getData().get("advocate_code");
+            return templateService.escapeTemplateCharacters(code);
+        } catch (error) {
+            return "";
+        }
+    }
+}
+```
+
+Use the same variable in the confirmation and in each reminder, so every email reads the value the
+same way.
+
+## Test Both Paths on the Draft
+
+Test the draft before you publish it:
+
+- **The send's data**: open the email's draft preview, as
+  [View Draft Pages and Emails](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails)
+  describes, and add the value as a query parameter, such as `&advocate_code=TESTCODE`. The
+  preview's query parameters arrive in `context.getParameters()`. Check the link in the rendered
+  email.
+- **The recorded event**: send a test friend's sign-up to the campaign preview sandbox, as
+  [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
+  describes. Check the link in each email the test address receives, reminders included. After
+  the test, cancel the schedules it started.
