@@ -143,6 +143,18 @@ written from the behavior.
   warning and not a fact; delete the sentence.
 - A platform defect is not product behavior. Describe the supported procedure; the defect goes
   to the engineering ticket, not to the page.
+- A missing feature is not a procedure. Teach a setting only for the job it exists to do. Its
+  `display_name` and `description` in the component, or its name when it has neither, must name
+  the outcome the reader wants, not a mechanism that outcome depends on. When no setting does,
+  say in one sentence that the product does not do it, and give the route the surrounding pages
+  give for that, or no route when they give none. Do not teach changing a setting meant for
+  something else to get the effect, and do not name that setting in a warning. A page may still
+  explain how the product computes a value and where to read it, as long as it stops there. A
+  setting that groups, orders or routes events, journeys, rewards or people, or sets an event's
+  own name, is never the way to change a metric, a label, a report or any other effect it is not
+  named for. Examples are **journeyName**, **sequence**, **eventName**, an event's aliases, and a
+  component's socket or parent. The gap goes to a ticket, linked from the pull request, not the
+  page.
 
 Text promoted from an internal source (an agent's lessons, an investigation, a support thread)
 is rewritten under this rule before it is placed, sentence by sentence. The source's facts
