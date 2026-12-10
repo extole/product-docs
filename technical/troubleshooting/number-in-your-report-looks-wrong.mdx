@@ -22,7 +22,7 @@ Name the symptom first. Each one points to a different first check.
 
 1. **Pin down the scope.** Which program or campaign, which metric, and which exact dates. "This year" or "year to date" should become real dates before you run anything.
 2. **Check the setup.** Is the campaign set to capture this metric? For revenue, the conversion step must read an amount (for example `cart_value`). A correct setup does not prove the data arrives, so always continue to step 3.
-3. **Look at real incoming events.** Open a few recent events of the type the metric depends on (for revenue, the conversion events) in the Input Events report. Check three things:
+3. **Look at real incoming events.** Open a few recent events of the type the metric depends on (for revenue, the conversion events) in **Input Events By Event Time** or **Input Records**. See [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration#debugging-reports-check-the-whole-feed). Check three things:
     - Are events arriving at all, and when did the last one arrive?
     - Does each event carry the field the metric needs, under the expected name?
     - Where do they come from: website tags, the Shopify app, an API call, or another system such as a CRM?
@@ -31,32 +31,17 @@ Name the symptom first. Each one points to a different first check.
 6. **Check the timing.** For a drop, chart the metric by week alongside earlier funnel steps (share clicks, shares). If they all fall together, the change is in activity, not tracking. Look for a date where something changed: a site migration, a campaign switch, a holiday.
 7. **Run a test.** Create a test share and sign-up or purchase, then confirm the event arrives with the expected fields.
 
-End with one verdict: the data was never sent, it was sent without the needed field, it stopped arriving on a date, the report's filters leave it out, or the change is real.
+If events never arrived, send or reconnect them. If they arrived without the needed field, add that field on the next events. If they stopped on a date, fix the feed and run a test. If the report's filters leave rows out, widen or clear those filters. If the funnel fell together, treat the change as real activity.
 
 ## Common Causes
 
 | What you see | What the events show | What it means | What fixes it |
 | --- | --- | --- | --- |
-| Conversions counted, revenue \$0 | Conversion events arrive with no amount field | Your system sends conversions without the order value. Common when conversions come from a CRM or back-office system rather than the website. | Add the amount to the conversion your system sends. Past revenue can only be added back if you have the amounts elsewhere. |
+| Conversions counted, revenue \$0 | Conversion events arrive with no amount field | A conversion event with no amount field records no revenue for that conversion | Add the amount to the conversion your system sends |
 | Revenue or conversions stop on a date | No conversion events after that date | Tracking broke: a tag was removed, a site was migrated, or an integration (such as the Shopify app) isn't connected | Reinstall or reconnect the tag or integration, then run a test purchase |
 | Revenue lower than expected | Some events have the amount, some don't, or it is under a different field name | Different purchase flows send different data | Align all flows to send the same field |
 | Purchases arrive, but not in the program | Events arrive under a different event name than the campaign listens for | The campaign is waiting for one event name while your site sends another | Send the expected event name, or ask Support to map one to the other |
-| Sign-ups drop while clicks look fine | Clicks also dropped over the same weeks, or report filters exclude part of the sign-ups | Usually a real change in activity (often seasonal), sometimes a filter | Compare the funnel week by week, and check the report's filters |
 | Totals differ from your own system | Same events, different counting | Different dates, time zones, definitions (issued vs. fulfilled rewards) or filters | Line up period, time zone and definition before comparing |
-
-## Examples
-
-### Revenue Shows \$0 for One Program
-
-A business-referral program counted conversions but reported no revenue. The campaign was set up correctly to read the order amount. Comparing one of its conversion events with one from the brand's consumer program showed the difference: the consumer program's events, sent from the website, carried the cart value; the business program's events, sent from the CRM when a deal closed, did not. Verdict: data sent without the needed field.
-
-### Revenue Stopped Pulling Through
-
-Two campaigns stopped showing sales revenue. The Input Events report showed no conversion events at all after late September, although the website tags were present. The Shopify app was not connected, and the brand had recently moved its data to a new warehouse. Verdict: data stopped arriving on a date.
-
-### Sign-Ups Dropped in Late December
-
-Weekly sign-ups fell by more than half for two weeks while the brand believed partner clicks stayed high. Week by week, share clicks had also roughly halved over the same weeks, and both recovered in early January. A test share and sign-up went through normally. Verdict: a real, seasonal change; tracking was fine.
 
 ## When to Contact Support
 
