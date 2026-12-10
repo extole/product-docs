@@ -1,0 +1,60 @@
+---
+title: "A File on Extole's SFTP Server Was Not Processed"
+description: "Find out what happened to a file you uploaded to Extole's SFTP server: read its name, then check the batch job, the audience operation, or the File Integration run that picked it up."
+---
+
+# Overview
+
+When you upload a file to [Extole's SFTP server](/technical/platform-integrations/files/extoles-sftp-server), one of two things picks it up:
+
+- **The folder.** A file in `events`, `conversions`, `optouts`, `approvals`, or `audiences` runs as a batch job or, in `audiences`, an audience operation. Extole renames the file to show its status.
+- **A File Integration job.** If an enabled job on your account matches the file, the job picks it up instead of the folder, and Extole doesn't rename the file.
+
+Start from the file's name on the server, then follow the section that matches it.
+
+## Read the File's Name
+
+| The file name ends in | What it means | Where to look |
+| :--- | :--- | :--- |
+| `.processing` | The batch job or audience operation is running. | Wait for it to finish. |
+| `.completed` | The batch job finished. | [Check the Batch Job](#check-the-batch-job) if events are missing. |
+| `.failed` | The batch job or audience operation failed. | [Check the Batch Job](#check-the-batch-job). |
+| `.canceled` | Someone canceled the batch job. | Upload the file again under a new name. |
+| `.duplicate` | An earlier file on your account had the same name. | [Reprocess a File](/technical/platform-integrations/files/extoles-sftp-server#reprocess-a-file). |
+| `.ignored` | File processing is turned off for the server. | Turn on **Enable File Processing** for the server in **Tech Center**, then upload the file again. |
+| Nothing added | A File Integration job picked it up, or the folder isn't one Extole processes. | [A File With No Status](#a-file-with-no-status). |
+
+The part of the name before the status is the batch job ID or the audience operation ID. [Processed Files](/technical/platform-integrations/files/extoles-sftp-server#processed-files) describes the naming.
+
+## Check the Batch Job
+
+Open **Tech Center** > **Batch Jobs** and find the job by the ID in the file name. [Trace a File Through Its Batch Job](/technical/troubleshooting/debug-an-inbound-integration#trace-a-file-through-its-batch-job) explains the job's fields and reports.
+
+Folders accept CSV, JSON, and PSV files. A file in another format creates a batch job that fails with `File extension: <extension> is not supported`.
+
+For a file in `audiences`, open the audience and check its operations. The folder path is `audiences/<audience>/<add, remove, or replace>/<file>`. Extole reads `<audience>` as an audience ID first, and then as an audience name. If two audiences share that name, the operation fails, so use the audience ID. [Troubleshooting Audience File Processing](/technical/platform-integrations/files/troubleshooting-audience-file-processing) covers the audience errors.
+
+## A File With No Status
+
+### A File Integration Job Picked It Up
+
+A File Integration job picks up a file by its folder and its name. By default, an **Event File** job matches every `.csv` file in any folder, so it can pick up a file you meant for the `events` folder. [File Integration](/technical/platform-integrations/extensions/file-integration) explains the job's triggers.
+
+1. Open the File Integration extension and its **Job History** tab.
+2. Find the run for your file and read its status: `SUCCESS`, `FAIL`, `IN_PROGRESS`, or `NOT_TRIGGERED`.
+3. If the run failed, expand it to see which task failed and why.
+
+If the file isn't in **Job History**, turn on **Show unmatched files**. A file that no enabled job matched shows there. Extole also sends a notification for it: `File "<path>" was not processed because none of the enabled jobs matched it.` Change the job's **Watch Directory** or filename pattern to match the file, or upload the file again with a name that matches.
+
+### The Folder Isn't One Extole Processes
+
+Extole processes files only in `events`, `conversions`, `optouts`, `approvals`, and `audiences`. It never processes `dropbox` or `optouts/exports`, because those folders exchange files without processing them.
+
+For a file in any other folder, Extole sends a notification that the file was uploaded to a folder it no longer supports. Move the file to the folder for the result you want. If your account has a File Integration job that watches that folder, check **Job History** first, because the job may have picked up the file.
+
+## Related
+
+- [Extole's SFTP Server](/technical/platform-integrations/files/extoles-sftp-server)
+- [File-Based Events](/technical/platform-integrations/files/file-based-events)
+- [File Integration](/technical/platform-integrations/extensions/file-integration)
+- [What to Do When You Get a Notification](/guides/notifications-and-troubleshooting/platform-and-admin/what-to-do-when-you-get-a-notification)
