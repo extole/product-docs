@@ -1,0 +1,111 @@
+---
+title: "Event Validation"
+description: "Install the Event Validation extension to check each event's data against a schema you define, including events created from file rows, and get a notification when an event doesn't match."
+---
+
+## Overview
+
+Event Validation is an extension that checks the data of each event you send against a schema. When an event's data doesn't match, Extole sends a notification with the event name, the schema, and the data it received, so you can fix the source.
+
+The extension doesn't stop an event. An event that doesn't match is still processed, and the notification tells you it needs attention.
+
+Event Validation checks every event whose name you list, from any source: your website, an API call, or a file. For a file feed, use it together with the checks in [File Integration](/technical/platform-integrations/extensions/file-integration), as [Validate Events From a File](#validate-events-from-a-file) describes.
+
+## Install Event Validation
+
+1. Open [Partners](https://my.extole.com/integrations) in My Extole.
+2. Select the **Extensions** tab, then click **+ New Extension**.
+3. Select **Event Validation** and install it.
+
+## Configure Event Validation
+
+All of the extension's settings are expert settings. Turn on **Show Expert** to see them.
+
+| Setting | What it does | Default |
+| :--- | :--- | :--- |
+| **eventNames** | The event names to check. Events with any other name aren't checked. | Empty, so no event is checked |
+| **notificationTag** | The tag on each notification the extension sends. | `event-validation` |
+| **expectedSchema** | The schema each event's data must match, as a JSON object. | An example schema |
+
+To get the notifications, subscribe to the tag you set in **notificationTag**, as [Subscribing to My Extole Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) describes. You can send them to a Slack channel.
+
+### Write the Schema
+
+Each key in **expectedSchema** is a field in the event's data, and each value is the check that field must pass. To check a field inside an object, give the key an object of its own checks.
+
+```json
+{
+    "email": "isEmail",
+    "cart_value": "isNumber",
+    "first_name": "notEmpty",
+    "address": {
+        "city": "notEmpty"
+    }
+}
+```
+
+This event matches the schema:
+
+```json
+{
+    "event_name": "purchase",
+    "data": {
+        "email": "jane@example.com",
+        "cart_value": 50,
+        "first_name": "Jane",
+        "address": {
+            "city": "Boston"
+        }
+    }
+}
+```
+
+Every key in the schema is required. An event that doesn't have one of the fields doesn't match.
+
+### Checks
+
+| Check | The value passes when it |
+| :--- | :--- |
+| `isDefined` | Is present, with any value. |
+| `notEmpty` | Is present and isn't null or an empty string. |
+| `isEmail` | Is an email address made of letters, digits, dots, underscores, and hyphens, with a top-level domain of two to six letters. |
+| `isNumber` | Is a number. A number in quotes, such as `"50"`, is text. |
+| `isObject` | Is an object. |
+| `isISO8601` | Is a date and time in the form `2026-12-10T15:04:05.000Z`. |
+
+If the schema names a check that isn't in this list, no event matches it.
+
+## Validate Events From a File
+
+When a [File Integration](/technical/platform-integrations/extensions/file-integration) job creates events from a file, Event Validation checks each one, like any other event. The two work at different levels:
+
+| Check | What it checks | If the check fails |
+| :--- | :--- | :--- |
+| **Validate Column Headers**, in the File Integration job | The file's column headers, before any event is created | With **On Mismatch** set to **FAIL**, the run stops and no events are created. With **WARN**, the run continues. |
+| Event Validation | Each event's data, after the row becomes an event | Extole sends a notification for that event. The event is still processed. |
+
+Set up both for a recurring file feed: the header check catches a file with the wrong layout, and Event Validation catches a row with a bad value. List the event names the job creates in **eventNames**.
+
+## Test Your Setup
+
+Test on a test account before you rely on the checks:
+
+1. Send an event whose data doesn't match the schema, such as an `email` that isn't an email address. Confirm that the notification arrives.
+
+   ```http
+   POST https://<your program domain>/events
+   Content-Type: application/json
+
+   {
+       "event_name": "purchase",
+       "data": {
+           "email": "not-an-email",
+           "cart_value": 50,
+           "first_name": "Jane",
+           "address": { "city": "Boston" }
+       }
+   }
+   ```
+
+2. Send an event that matches the schema. Confirm that no notification arrives.
+3. If you use File Integration, upload a file with one row that matches and one that doesn't. In **Job History**, confirm that the run succeeded and created both events, and that one notification arrived.
