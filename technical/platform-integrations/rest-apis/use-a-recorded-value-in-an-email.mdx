@@ -5,30 +5,33 @@ description: "Show a value that a person's earlier event recorded, such as the r
 
 # Overview
 
-When a Flow Builder email's send runs for the same person whose earlier event recorded a value,
-the email can show that value, even when the send passes no data. For example, the friend's sign-up can record the
-referring advocate's code, and the confirmation email and every scheduled reminder can then add
-that code to their button link.
+A render-time variable in a Flow Builder email's creative can read a value that an earlier event
+recorded for the person the email's send runs for, while that event is still kept on the person's
+profile. For example, the friend's sign-up can record the referring advocate's code, and an email
+whose send runs for the friend can add that code to its button link.
 
 You make two changes: a data component that records the value on the earlier event, and a
 render-time variable in each email's creative that reads it.
 
 ## Where an Email's Values Come From
 
-An email's template shows the values that its creative's render-time variables return. The
-creative archive holds them in `variables/rendertime-variables.js`. A render-time variable can
+A render-time variable supplies a value that the email's template can show. The creative archive
+holds the render-time variables in `variables/rendertime-variables.js`. A render-time variable can
 read two sources:
 
 - **The send's data**: the data that the email's send passes arrives in
   `context.getParameters()`.
-- **The person's recorded events**: `context.getMe().getSteps()` returns each event recorded
-  for the person the email runs for. For each one, `getStepName()`, `getCampaignId()`, `getEventDate()` and
+- **The person's recorded events**: `context.getMe().getSteps()` returns the events kept on the
+  profile of the person the email's send runs for. The profile keeps a limited set, which favours
+  the most recent events and the first and latest event of each name, so an older event can be
+  missing. For each one, `getStepName()`, `getCampaignId()`, `getEventDate()` and
   `getData()` return its name, its campaign, its date and its data, private data included.
 
 `context.getMe()` is the person the email's send runs for, who is not always the person who
-receives it. When the confirmation and its reminders run for the same person whose event
-recorded the value, such as the friend, each of them can read that value without a change to its
-send.
+receives it. An email can read the recorded value without a change to its send only when two
+things hold: its send runs for the person whose event recorded the value, such as the friend, and
+that event is still kept on the person's profile. Check which person each send runs for before you
+rely on this.
 
 ## Record the Value on the Earlier Event
 
