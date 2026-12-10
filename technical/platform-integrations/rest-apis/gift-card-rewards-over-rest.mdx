@@ -1,6 +1,6 @@
 ---
 title: "Gift Card Rewards Over REST"
-description: "Create a Tango gift card reward with the REST API: find or create the gift card account, choose a card from the catalog, and create the reward."
+description: "Create a Tango gift card reward with the REST API: find or create the gift card account, choose a card from the catalog, and create the reward. Turn the account's hourly and daily spending limits on or off, or change their amounts."
 ---
 
 # Overview
@@ -62,6 +62,39 @@ invoice or by credit card; see
 
 You can't change the card on a gift card reward after you create it. To use a different card,
 create a new reward and attach it in place of the old one.
+
+## Change the Spending Limits
+
+The gift card account holds the hourly and daily spending limits that **Edit Spending Limits** sets
+in My Extole. Each limit has a switch and a saved amount:
+
+| Field | What it holds |
+|---|---|
+| `hourly_amount_limit_enabled` | Whether the hourly limit is on. |
+| `hourly_amount_limit` | The hourly limit's amount. |
+| `daily_amount_limit_enabled` | Whether the daily limit is on. |
+| `daily_amount_limit` | The daily limit's amount. |
+
+Turning a limit off keeps its amount, so you can turn it back on without sending the amount again.
+[How the Spending Limits Are Measured](/technical/troubleshooting/gift-card-reward-fails-with-a-partner-error#how-the-spending-limits-are-measured)
+explains what each limit is checked against.
+
+To turn both limits back on at their saved amounts:
+
+1. **Read the account.** `GET /v2/settings/tango/accounts` lists the gift card accounts. Note the
+   `account_id`, and check the switches and amounts.
+2. **Update the account.** `PUT /v2/settings/tango/accounts/{account_id}` with only the fields you
+   want to change. Fields you leave out keep their values:
+
+   ```json
+   { "hourly_amount_limit_enabled": true, "daily_amount_limit_enabled": true }
+   ```
+
+   To change an amount, send the amount with its switch, for example
+   `{ "hourly_amount_limit": 500, "hourly_amount_limit_enabled": true }`. To turn a limit off, send
+   its switch as `false`.
+3. **Check the result.** The response is the updated account. Confirm that each switch and amount
+   is what you sent. `GET /v2/settings/tango/accounts/{account_id}` reads the account again.
 
 ## Related Documentation
 
