@@ -328,6 +328,31 @@ In addition to CTAs, Extole also provides placements that will directly embed a 
 </script>
 ```
 
+#### Add the Embedded Share Experience Zone to a Campaign
+
+The `embedded_share_experience` zone renders the campaign's share experience inside the element you name, instead of as a pop-up. Refer A Friend campaigns have it: the **Embedded Share Experience** component under **Experiences** on the advocate's **Promotion Clicked** business event. The component takes its on or off state from the **Promotion Clicked** business event. When it's on, the campaign is live, its **Triggered By** setting keeps its default, and the **JavaScript SDK** extension declares an `embedded_share_experience` zone event, it serves the `embedded_share_experience` zone. To show it on your page in place of the pop-up, see [Switch From a Pop-Up to an Embedded Share Experience](/guides/programs-and-campaigns/managing-campaigns/share-link-and-promote-link-behavior#switch-from-a-pop-up-to-an-embedded-share-experience).
+
+The **Embedded Share Experience** content block on the Extole-hosted microsite is a different component. It doesn't serve the zone, even when it's named `embedded_share_experience`. A copy of the campaign's `share_experience` component serves the zone named after the copy, as the standard share experience rather than embedded.
+
+If the campaign has no **Embedded Share Experience** component under **Experiences** on that business event, add the library **Embedded Experience** component (`embedded_experience`) with the REST API:
+
+1. Find the library component. Send `GET /v1/components/duplicatable` with `name=embedded_experience` and `version_state=PUBLISHED`, and note the `id` it returns.
+2. Copy it into the campaign's `promotion_clicked` business event. Send `POST /v1/components/{component_id}/duplicate` with that `id` and this body:
+
+   ```json
+   {
+     "target_campaign_id": "YOUR_CAMPAIGN_ID",
+     "target_component_absolute_name": "/advocate/marketing/promotion_clicked",
+     "target_setting_name": "experiences",
+     "component_name": "embedded_share_experience",
+     "component_display_name": "Embedded Share Experience"
+   }
+   ```
+
+   The body names the new component only because it carries `target_campaign_id`. `/advocate/marketing/promotion_clicked` is the event's path in Extole's campaign template. If the campaign's `promotion_clicked` business event has another path, use that path. A path that does not exist returns `missing_target_component_by_absolute_name`, and the campaign is not changed.
+
+3. If the campaign's **JavaScript SDK** extension declares an `embedded_share_experience` zone event, publish the campaign, then copy the tag for `embedded_share_experience` from the **Tag Generator** in **Tech Center**. Like the installed component, the new one takes its on or off state from the **Promotion Clicked** business event.
+
 [//]: ___
 
 ## Add Event Tags
