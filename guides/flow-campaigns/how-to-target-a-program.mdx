@@ -28,14 +28,13 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
 - Who can see campaign marketing placements
 - Who qualifies to enter a campaign
 - When they qualify
-- Which campaign takes priority if multiple apply
 - How participant journeys are maintained over time
 
 > Targeted campaigns to deliver **more personalized, effective, and efficient programs**. Here's why it's worth the effort:
 
 - **Reach the right people** – Tailor campaigns to specific segments (e.g. new customers, loyal advocates, employees), so you’re always speaking to the right audience with the right message.
 - **Improve performance** – Targeted campaigns often convert better because they're more relevant. That means higher participation, more referrals, and stronger ROI.
-- **Avoid conflicts** – If multiple campaigns are live, targeting ensures people enter the most appropriate one, preventing confusion or double participation.
+- **Avoid conflicts** – If multiple campaigns are live, targeting decides which of them each person qualifies for.
 - **Protect your budget** – Targeting helps prevent rewards from going to ineligible or fraudulent participants, keeping your spend focused on legitimate activity.
 - **Test and optimize** – With separate, targeted flows, you can A/B test messaging, incentives, or timing to continuously improve results.
 
@@ -49,7 +48,7 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
 - Swap between scenarios
 - Add or modify rules to suit your business goals
 
-### Default Targeting
+### Everyone in US & CA
 
 - **Includes:** All participants in the US and Canada
 - **Excludes:** Suspicious traffic (via built-in fraud filters)
@@ -61,7 +60,7 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
 
 ### Audience Targeting
 
-> Use this to include or exclude specific audiences defined in your **My Audiences** page.
+> Use this to limit participation to members of an audience defined in your **My Audiences** page. To exclude an audience instead, add the **Is Not Part of Audience** rule.
 
 - **Ideal for:** Employees, VIP customers, loyalty members, etc.
 - **Enforces fraud filters:** Yes
@@ -87,30 +86,32 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
 
 ### Eligible Referrer Targeting
 
-> Use this on friend journeys to ensure the person who referred them passes the requirements configured for the advocate share journey.
+> Use this on friend journeys to let a friend participate only if the advocate who referred them passes the targeting rules of a journey you choose, such as the advocate share journey.
 
-- **Ideal for:** Referral or Ambassador campaigns with requirements for who can share. When a friend interacts with the campaign, we will check their referrer against those requirements.
+- **Ideal for:** Referral or Ambassador campaigns with requirements for who can share. On each of the friend's events, Extole checks their advocate against every entry rule and ongoing rule of the chosen journey.
 - **Journey for Referrer Check:** This is the only setting you must configure for this scenario. Pick the journey with the targeting rules you want applied to the referrer (e.g., eligible audience, allowed countries).
 - **Enforces fraud filters:** Yes
 - **Where to apply:**
 
   - **New customer flow**: Only allow a friend to participate if their advocate passes the targeting rules of the chosen journey
 
+Extole checks the advocate as if they were entering the chosen journey for the first time, so its entry rules always apply. For an event from your site, rules that check the visit, such as the country check and **Blocked Referrer Sites**, check the friend's visit. If Extole can't find who referred the friend, the friend doesn't qualify.
+
 ## Understanding Targeting Rules
 
-> Targeting rules are grouped into **Entry Rules** and **Ongoing Rules**. Both types must be met for a participant to qualify and remain in the journey.
+> Targeting rules are grouped into **Entry Rules** and **Ongoing Rules**. Entry rules are checked when a participant first enters the journey in this campaign. Ongoing rules are checked on every event.
 
 >
 
 ### Entry Rules
 
-> These define who can **enter** a campaign. If any entry rule fails, the participant will not start the journey.
+> These define who can **enter** a campaign. If any entry rule fails, the participant will not start the journey. Once a participant is in the journey, Extole doesn't check its entry rules again.
 
 >
 
 ### Ongoing Rules
 
-> These must continue to be true **after entry**. If an ongoing rule fails, the participant will be **removed from the journey**, and their future actions will not qualify.
+> These are checked on **every event**, including after entry. If an ongoing rule fails, that event doesn't qualify. The participant stays in the journey, and their later events that pass still qualify.
 
 ## How to Update Targeting in Flow Builder
 
@@ -145,7 +146,7 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
   - **If using Audience:** Choose the audience from the drop-down list of available audiences (from **My Audiences**).
   - **If using Domain:** Select the domain from your list of verified domains (from **Tech Center**).
 
-5. **Add or modify rules (optional).** You can further customize the targeting scenario by adding Entry or Ongoing Rules. All rules must pass for participants to qualify.
+5. **Add or modify rules (optional).** You can further customize the targeting scenario by adding Entry or Ongoing Rules. A participant must pass the entry rules to enter the journey, and each event must pass the ongoing rules to qualify.
 
   - **Example**: For your **Audience** targeting, you may want to specify that audience members must also be new customers who haven't made a purchase in the last 180 days. In this case, you could add the **Is New Customer** rule to the scenario's entry rules.
 
@@ -171,7 +172,7 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
 
 - **Input Event Matches Event Names** – Event name matches exactly
 - **Event Contains Parameter** – Event has a specific data key/value
-- **Event Data Contains Program Label** – Determines targeting based on a label in the event
+- **Event Data Contains Program Label** – With V3 targeting, the event must carry the campaign's program label. With V4 targeting, this rule always passes
 - **Event Matches Program Domain** – Event originates from a specific domain
 - **Event Value Greater Than** – Event includes a value above threshold
 - **Event Value Less Than** – Event includes a value below threshold
@@ -180,14 +181,14 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
 ### Profile-Based Rules
 
 - **Profile Contains Parameter** – A specific attribute exists in the participant’s profile
-- **Has Email Address** – Participant must have a valid email
+- **Has Email Address** – Participant has an email address on their profile
 - **Valid Email** – A valid email address is available. By default, both the advocate and the friend must have one. See [Default Business Event Quality Rules](/guides/flow-campaigns/default-business-event-quality-rules).
 
 ### Behavior & History Rules
 
 - **Has Taken Action** – Participant completed an event (purchase, signup, etc.)
 - **Has Not Taken Action** – Participant has not completed a defined event
-- **Has Previously Qualified** – Participant passed the same rule set in the past
+- **Has Previously Qualified** – Participant is already in this journey in this campaign
 - **Is New Customer** – Participant has not made a qualifying action in the last 180 days
 
 ### Fraud Prevention & Traffic Filtering
@@ -211,7 +212,7 @@ description: "Set up program targeting using Extole’s upgraded Flow Builder."
 - **Use Country List as a whitelist** – On, only the listed countries pass. Off, the listed countries are blocked.
 
 <Note>
-  The country check reads the visitor's IP address only for events sent through the consumer API, such as events from the Extole tag on your site. For events sent any other way, such as a file upload or a call to the client API, it ignores the event's IP address. It reads the participant's recent locations, as recorded on their profile, instead. When the Country List is used as a whitelist, every one of those locations must be in the list.
+  The country check reads the visitor's IP address only for events sent through the consumer API, such as events from the Extole tag on your site. For events sent any other way, such as a file upload or a call to the client API, it ignores the event's IP address. It reads the participant's recent locations, as recorded on their profile, instead. When the Country List is used as a whitelist, every one of those locations must be in the list. If there's no IP address or recorded location to check, the event passes.
 
   A participant who visited once from outside the list therefore fails this rule on every later file-driven event, even after visiting again from a listed country. When you test with an uploaded file, connect from a listed country before the first page view, or use a participant who has only ever been seen from one.
 </Note>
