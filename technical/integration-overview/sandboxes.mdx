@@ -1,22 +1,24 @@
 ---
 title: "Sandboxes"
-description: "What a sandbox chooses for an event or a request: the campaign version that handles it, the container that records it, and what the event runs. The values you can send, the version=1 form, the defaults, and where you set one."
+description: "What a sandbox chooses for an event or a request: the campaign version that handles it, the container that records it, and what the event runs. The key=value form, the legacy forms, the defaults, and where you set one."
 ---
 
 ## Overview
 
-A sandbox is a value that an event or a request carries. It chooses which version of your campaigns handles the event, the published version or the latest version with your unpublished changes, and which container records it. A version 1 sandbox can also change what the event runs, such as recording the business events it triggers without running their actions. Live traffic sends no sandbox, so it runs the published version in full.
+A sandbox is a value that an event or a request carries. It chooses which version of your campaigns handles the event, the published version or the latest version with your unpublished changes, and which container records it. A key=value sandbox can also change what the event runs, such as recording the business events it triggers without running their actions. Live traffic sends no sandbox, so it runs the published version in full.
 
 You use a sandbox to test a campaign change before you publish it, to compare that change with what your customers see today, and to record an event without the rewards and emails it would otherwise trigger.
 
-A sandbox value takes one of two forms. The values in [Sandbox Values](#sandbox-values) name a sandbox by its type. A [version 1 sandbox](#version-1-sandboxes), which starts with `version=1`, names each choice as a key, and can express every one of those values and more.
+A sandbox value takes one of two forms. A [key=value sandbox](#key-value-sandboxes) names each choice as a key, such as `candidates=7709@latest;container=test`, and is the form to use. A value with no `=` is a [legacy form](#sandbox-values) that names a sandbox by its type.
 
 ## Sandbox Values
 
+`production-<container>` is a supported form. The two campaign forms are legacy and deprecated: use the [key-value form](#each-sandbox-value-as-a-key-value-sandbox) instead.
+
 | Sandbox | Value | Campaign version | Container |
 |---|---|---|---|
-| Campaign preview | `campaign_preview-<campaign id>` or `campaign_preview-<campaign id>-<journey name>` | Latest, including unpublished changes | `test` |
-| Campaign | `campaign-<campaign id>-<container>` or `campaign-<campaign id>-<container>-<journey name>` | Latest, including unpublished changes | The container you name, such as `test` |
+| Campaign preview (legacy) | `campaign_preview-<campaign id>` or `campaign_preview-<campaign id>-<journey name>` | Latest, including unpublished changes | `test` |
+| Campaign (legacy) | `campaign-<campaign id>-<container>` or `campaign-<campaign id>-<container>-<journey name>` | Latest, including unpublished changes | The container you name, such as `test` |
 | Production | `production-<container>`, such as `production-test` | Published | The container you name |
 
 The campaign id is in the campaign's address in My Extole, after `/campaigns/`.
@@ -30,22 +32,30 @@ If a request sends no sandbox, Extole uses a production sandbox, and the request
 
 ## Campaign Preview and Campaign Sandboxes
 
-Both campaign sandboxes run the latest version of your campaigns. They differ in who can enter a journey and which rules run:
+These two legacy sandboxes are deprecated. Use `preview=true` or `candidates` in a [key-value sandbox](#key-value-sandboxes) instead. Both campaign sandboxes run the latest version of your campaigns. They differ in who can enter a journey and which rules run:
 
 - **Campaign preview**: a person can enter a journey without a referral, so you can test a friend journey without an advocate. A journey name in the value, such as `FRIEND`, gives that journey the highest priority. The campaign's quality rules do not run.
 - **Campaign**: journey entry follows the campaign's own rules. A friend enters the friend journey only through a referral, as on your live site. The campaign's quality rules run.
 
-## Version 1 Sandboxes
+## Key-Value Sandboxes
 
-A `version=1` sandbox is a list of `key=value` parts separated by `;`. It starts with `version=1`, and the other keys follow in any order. Each key you leave out takes its default:
+A key-value sandbox is a list of `key=value` parts separated by `;`. Any value that contains `=` is read this way. The keys can be in any order, and each key you leave out takes its default:
 
 ```text
-version=1;candidates=7709@latest;actions=none;container=test
+candidates=7709@latest;container=test
 ```
 
-`version=1` on its own is the production sandbox: the published version of your campaigns, recorded in the `production` container, with nothing turned off.
+A key-value sandbox with every default is the production sandbox: the published version of your campaigns, recorded in the `production` container, with nothing turned off.
 
-Keys and values are case-insensitive. `VERSION=1;Container=Test` is the same sandbox as `version=1;container=test`.
+Keys and values are case-insensitive. `Candidates=7709@Latest;Container=Test` is the same sandbox as `candidates=7709@latest;container=test`.
+
+Three examples:
+
+| Goal | Sandbox |
+|---|---|
+| Record a make-good: the events and their business events, with no actions | `targeting_listeners=disabled;actions=none` |
+| Test a draft of campaign `7709` | `candidates=7709@latest;container=test` |
+| Preview the latest version of campaign `7709` | `preview=true;candidates=7709@latest` |
 
 ### Keys
 
@@ -66,11 +76,11 @@ A sandbox applies to the event and to every event that follows from it, such as 
 
 | Sandbox | What it previews |
 |---|---|
-| `version=1;preview=true` | The latest version of every campaign |
-| `version=1;preview=true;candidates=7709@latest` | The latest version of campaign `7709` |
-| `version=1;preview=true;candidates=published` | The published version of every campaign |
+| `preview=true` | The latest version of every campaign |
+| `preview=true;candidates=7709@latest` | The latest version of campaign `7709` |
+| `preview=true;candidates=published` | The published version of every campaign |
 
-A preview runs only in the `test` container. `version=1;preview=true;container=production` is invalid.
+A preview runs only in the `test` container. `preview=true;container=production` is invalid.
 
 ### Journey
 
@@ -81,21 +91,21 @@ A campaign can have one business event that serves several journeys. With `journ
 A container or journey name can be bare when it has only letters, digits, and `.` `/` `_` `:` `-`, such as `container=pending-review`. Write any other name in double quotes, such as `container="my container"`. Inside the quotes, `\"` is a quote and `\\` is a backslash. Every other character stands for itself, and a control character, such as a newline, is invalid.
 
 ```text
-version=1;container="my container";journey="a;b"
+container="my container";journey="a;b"
 ```
 
-### Each Sandbox Value as a Version 1 Sandbox
+### Each Sandbox Value as a Key-Value Sandbox
 
-The values in [Sandbox Values](#sandbox-values) keep working. Each one has a `version=1` spelling that behaves the same, shown here for campaign `7709`, the `test` container, and the `friend` journey:
+Each legacy value has a key-value spelling that behaves the same, shown here for campaign `7709`, the `test` container, and the `friend` journey. Use the key-value spelling for new work:
 
-| Value | `version=1` form |
+| Legacy value | Key-value form |
 |---|---|
-| `production-production` | `version=1` |
-| `production-test` | `version=1;candidates=published;container=test` |
-| `campaign-7709-test` | `version=1;candidates=7709@latest;container=test` |
-| `campaign-7709-test-friend` | `version=1;candidates=7709@latest;container=test;journey=friend` |
-| `campaign_preview-7709` | `version=1;candidates=7709@latest;preview=true;container=test` |
-| `campaign_preview-7709-friend` | `version=1;candidates=7709@latest;preview=true;container=test;journey=friend` |
+| `production-production` | No `=` part needed: send no sandbox, or `container=production` |
+| `production-test` | `candidates=published;container=test` |
+| `campaign-7709-test` | `candidates=7709@latest;container=test` |
+| `campaign-7709-test-friend` | `candidates=7709@latest;container=test;journey=friend` |
+| `campaign_preview-7709` | `preview=true;candidates=7709@latest` |
+| `campaign_preview-7709-friend` | `preview=true;candidates=7709@latest;journey=friend` |
 
 ### Record an Event Without Running Its Actions
 
@@ -108,58 +118,57 @@ curl -X POST "https://api.extole.io/v6/events" \
      -d '{"event_name": "converted",
           "data": {"email": "friend@example.com",
                    "partner_conversion_id": "ORD-88123",
-                   "sandbox": "version=1;actions=none"}}'
+                   "sandbox": "actions=none"}}'
 ```
 
-This value needs a token with the **Client Admin** access level, as [Values That Need the Client Admin Access Level](#values-that-need-the-client-admin-access-level) describes.
+This value needs a token with the user support scope, as [Values That Need the User Support Scope](#values-that-need-the-user-support-scope) describes.
 
-### Values That Need the Client Admin Access Level
+### Values That Need the User Support Scope
 
-A `version=1` value that has the same keys and values as one of the values in [Sandbox Values](#sandbox-values), such as each one in [Each Sandbox Value as a Version 1 Sandbox](#each-sandbox-value-as-a-version-1-sandbox), works with any token that can send that value.
+A key-value sandbox that makes the same choices as a legacy value, such as each one in [Each Sandbox Value as a Key-Value Sandbox](#each-sandbox-value-as-a-key-value-sandbox), works with any token that can send that value.
 
-Every other `version=1` value needs a token with the **Client Admin** access level. That includes `actions=none`, `targeting_listeners=disabled`, `candidates=latest` without a campaign id, one campaign's published version, such as `candidates=7709@published`, `journey` or `preview=true` with published candidates, and a campaign preview value with `targeting_listeners=disabled` or `actions=none` added. Without that access level, Extole refuses the request:
+Every other key-value sandbox needs a token with the user support scope, which the **Client Admin** access level includes. These values need it: `actions=none`, `targeting_listeners=disabled`, `candidates=latest` without a campaign id, one campaign's published version, such as `candidates=7709@published`, `journey` or `preview=true` with published candidates, and a campaign preview value with `targeting_listeners=disabled` or `actions=none` added. Without that scope, Extole refuses the request:
 
 - Server events, `POST https://api.extole.io/v6/events` with a server access token, and `POST /v4/events` answer `403` with the code `access_denied`.
-- Every consumer API endpoint answers `403` with the code `access_denied`, such as `/v6/events`, `/v6/zones`, and the `/me` endpoints. A consumer access token never has the **Client Admin** access level.
+- Every consumer API endpoint answers `403` with the code `access_denied`, such as `/v6/events`, `/v6/zones`, and the `/me` endpoints. A consumer access token never has the user support scope.
 - The browser endpoints `/events`, `/zone`, and `/zones` answer `200`, handle no event, and render nothing. Extole reports the refusal as a `sandbox_refused` client event.
 - Any other request that carries such a value fails, and no campaign handles the event.
 
-### Invalid Version 1 Values
+### Invalid Key-Value Sandboxes
 
-Extole reads a value as the `version=1` form when its first part is `version`. Such a value is invalid when:
+Extole reads a value that contains `=` as a key-value sandbox. Such a value is invalid when:
 
-- it does not start with `version=1`;
 - a part is not `key=value`, or has an empty key or value, as a trailing `;` does;
-- it names a key twice, or names a key that is not in [Keys](#keys);
+- it names a key twice, or names a key that is not in [Keys](#keys), such as `syntax` or `version`;
 - a value is not one that its key allows;
 - it sets `preview=true` with a container other than `test`;
 - a quoted name has a control character, such as a newline;
 - the sandbox id that Extole records for it, described below, is longer than 255 characters.
 
-Extole never runs a request with an invalid `version=1` value:
+Extole never runs a request with an invalid key-value sandbox:
 
 - Server events (`/v6/events`), `/v4/events`, and `/v5/zones` answer `400` with the code `invalid_sandbox`. On server events, the error's parameters name the `event_name`; on `/v5/zones`, the `zone_name`.
 - Every consumer API endpoint answers `400` with the code `invalid_sandbox`, such as `/v6/events`, `/v6/zones`, the share endpoints, and the `/me` endpoints.
 - The browser endpoints `/events`, `/zone`, and `/zones` answer `200`, handle no event, and render nothing. `/events` answers with no event id. Extole reports the value as a `sandbox_refused` client event at the `WARN` level.
 - Any other request that carries an invalid value fails.
 
-A value that does not start with `version` and does not match a value in [Sandbox Values](#sandbox-values) is ignored on every endpoint, and the request runs as if it sent no sandbox.
+A value with no `=` that does not match a value in [Sandbox Values](#sandbox-values) is ignored on every endpoint, and the request runs as if it sent no sandbox.
 
-When Extole processes an event after it has answered the request, such as a batch row or an asynchronous event, it drops an event whose `version=1` sandbox is invalid or refused, and reports it as a `sandbox_refused` client event.
+When Extole processes an event after it has answered the request, such as a batch row or an asynchronous event, it drops an event whose key-value sandbox is invalid or refused, and reports it as a `sandbox_refused` client event.
 
 ### The Sandbox Id That Extole Records
 
 The event, the business events it triggers, and the rewards it leads to carry a sandbox id. [Event streams](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language) show it as `sandbox_id`.
 
-When a `version=1` value makes the same choices as a value in [Sandbox Values](#sandbox-values), Extole records that value. `version=1` records `production-production`, and `version=1;candidates=published;container=test` records `production-test`. The campaign forms record `CAMPAIGN-7709-test` and `CAMPAIGN-7709-test-friend`, and the campaign preview forms record `CAMPAIGN_PREVIEW-7709` and `CAMPAIGN_PREVIEW-7709-friend`.
+A key-value sandbox with every default value is recorded as `production-<container>`, such as `production-production`, or `production-test` for `container=test`. Any other key-value sandbox is recorded in its own canonical key=value spelling, such as `candidates=7709@latest;preview=true;container=test`. A legacy value keeps its legacy id: `campaign-7709-test` records `CAMPAIGN-7709-test`, and `campaign_preview-7709` records `CAMPAIGN_PREVIEW-7709`.
 
-Every other `version=1` value records a `version=1` id. Read a recorded `version=1` id as a sandbox value, by its keys and their values, not by its text or the order of its keys.
+Read a recorded key=value id by its keys and their values, not by the order of its keys.
 
 ## Where You Set a Sandbox
 
 - **Consumer API**: the `X-Extole-Sandbox` header. See [Send an Event to a Sandbox](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#send-an-event-to-a-sandbox).
 - **Server events**: `sandbox` in the event's data. See [Send an Event to a Sandbox](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#send-an-event-to-a-sandbox).
-- **Draft pages and emails**: the `sandbox` parameter of a `/zones/` address. See [View Draft Pages and Emails](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails). URL-encode a `version=1` value in a query parameter, so `;` is `%3B`, `=` is `%3D`, `@` is `%40`, and a double quote is `%22`.
+- **Draft pages and emails**: the `sandbox` parameter of a `/zones/` address. See [View Draft Pages and Emails](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails). URL-encode a key-value sandbox in a query parameter, so `;` is `%3B`, `=` is `%3D`, `@` is `%40`, and a double quote is `%22`.
 - **My Extole**: **Execution Mode** on a component's **Operations** tab. **Preview** is the campaign preview sandbox, **Campaign** is the campaign sandbox in the `test` container, and **Production** is `production-production`. You can also type any other value from [Sandbox Values](#sandbox-values). See [Test a Change Before You Publish](/guides/programs-and-campaigns/managing-campaigns/test-a-change-before-you-publish).
 
 What a test event does in a sandbox, such as where its rewards come from and which emails it sends, is in [What a Test Event Does](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#what-a-test-event-does).
