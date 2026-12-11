@@ -196,10 +196,11 @@ The model answers these with this context:
   (themes 5 and 6)? For a term that `.mintlify/AGENTS.md` lists as an open decision, does the new
   text match the surrounding page?
 - **J9. Route.** Does the content belong in customer docs? Some content goes somewhere else:
-  - **a product defect written up as behavior:** file the defect
+  - **a product defect written up as behavior:** the judge records the defect in `product_gaps`
   - **a feature gap written up as a procedure:** `send-back`, never `route-elsewhere`, because the
     page still owes the reader the gap. The author replaces the steps with the sentence that
-    `.mintlify/AGENTS.md` » Write how it works asks for, and files the gap
+    `.mintlify/AGENTS.md` » Write how it works asks for, and the judge records the gap in
+    `product_gaps`
   - **how to investigate one account:** a catalog skill
   - **how an agent answers:** catalog guidance
   - **an internal checklist:** `runbooks/`, which is hidden, or somewhere that is not the site
@@ -297,6 +298,40 @@ then carries only wording the check marked `verified`. It withholds every other 
 and any new wording written after the check read that commit. Where no wording is verified, name
 the defect and the cases the source covers, and leave the sentence to the author.
 
+### Product gaps
+
+A product gap is something a page needed the product to do that the product does not do. It is
+one of two shapes:
+
+- a feature gap: no setting's purpose names the reader's outcome, as `documenting-a-feature-gap`
+  decides it
+- a defect: the product does not do what its own setting, field or event says it does
+
+Record a gap in `product_gaps` only when the source settles it: a claim the source check marked
+`contradicted` or `verified` shows what the product does today. A wrong sentence in the page is a
+send-back, not a gap. So is a claim no source settles. An endpoint the page names that the API
+Reference does not publish is a question for the docs owner, not a gap.
+
+CI files one ENG ticket for each gap, so write each field for an engineer who has not read the pull
+request:
+
+- `title`: the product change, as a sentence a person can scan in a list of tickets: "Let a consent
+  setting stop the `xtl_bid` cookie", not "Cookie consent gap".
+- `page` and `sentence`: the page, and the sentence of the claim row that settled the gap, copied
+  exactly. CI files nothing for a gap whose sentence matches no `verified` or `contradicted` claim.
+- `reader_goal`: the outcome the reader wants.
+- `product_today`: what the product does, with the source line.
+- `change`: what would have to exist. Name the outcome, not an implementation.
+- `verify`: how a person would see that it is done.
+- `evidence`: each claim row and source line that settled it.
+- `worker` and `repository`: who works it. Garry takes a change to one repository whose result a
+  person can check without an account: name that repository. Ada takes a gap that needs an account,
+  the Extole API or a person's answer before anyone can change code, and `repository` stays empty.
+- `worker_reason`: one sentence on why that worker fits.
+- `filed_as`: the key from PRODUCT GAPS ALREADY FILED when the gap is one of those, otherwise empty.
+
+A gap does not change the verdict. The page still says what the product does today.
+
 ## The safe class (shadow)
 
 Some changes add no product claim, so no source read and no person is needed to check them.
@@ -371,6 +406,8 @@ The judge returns one object:
   with `ask` set to its label (`E1`, `E2`, ...), `done`, `open` or `withdrawn`, and the reason.
 - `suggestions`: each sentence the judge suggests the author paste, with its page and the sentence
   it replaces.
+- `product_gaps`: each product gap the change found, as Product gaps describes. CI files a ticket
+  for each one that has no `filed_as`.
 
 Group any measurement on `verdict` and on the claim statuses, never on the reason set. Version 1
 found that the reason set changes between two runs on the same pull request while the verdict stays
