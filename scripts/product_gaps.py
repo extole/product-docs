@@ -5,7 +5,10 @@ Product gaps). This script reads `pr-judge-results.json`, opens one ticket per g
 filed yet, labels a Garry ticket `garry`, and asks Ada in Slack to adopt an Ada ticket. It then
 lists every ticket in one comment on the pull request, which the judge reads on its next run.
 
-    python3 scripts/product_gaps.py --repo extole/product-docs --results pr-judge-results.json
+    python3 scripts/product_gaps.py --repo extole/product-docs --results pr-judge-results.json --pull-request 736
+
+`.github/workflows/product-gaps.yml` runs it after each judge run, from `main`, because the job holds
+Ada's Jira key and a Slack token and a pull request can change its own `pr-judge.yml`.
 
 Exit codes: 0 when every gap was filed and handed to its worker, or there was none; 1 when a gap
 could not be filed or handed over; 2 when the results could not be read. A gap past the per-pull
@@ -439,9 +442,11 @@ def post_comment(repo: str, number: int, comments: list[dict], body: str) -> Non
         gh(["api", "--method", "POST", f"repos/{repo}/issues/{number}/comments", "--input", "-"], payload)
 
 
-def judged_gaps(results: dict) -> list[tuple[dict, list[dict]]]:
+def judged_gaps(results: dict, pull_request: int | None = None) -> list[tuple[dict, list[dict]]]:
     judged = []
     for row in results.get("results") or []:
+        if pull_request is not None and row.get("number") != pull_request:
+            continue
         if row.get("failed_closed") or row.get("skipped") or row.get("source_check_pending"):
             continue
         if (row.get("floor") or {}).get("fork"):
@@ -462,6 +467,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "extole/product-docs"))
     parser.add_argument("--results", default="pr-judge-results.json")
+    parser.add_argument("--pull-request", type=int,
+                        help="File only for this pull request's row: the one whose judge run triggered the filing")
     args = parser.parse_args(argv)
     try:
         with open(args.results, encoding="utf-8") as handle:
@@ -470,7 +477,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"The judge's results could not be read: {error}", file=sys.stderr)
         return 2
 
-    judged = judged_gaps(results)
+    judged = judged_gaps(results, args.pull_request)
     if not judged:
         print("The judge found no product gap.")
         return 0

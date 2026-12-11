@@ -367,6 +367,12 @@ class MainTests(unittest.TestCase):
                 mock.patch.dict("os.environ", {"JIRA_API_KEY": "no-colon"}, clear=True):
             self.assertEqual(product_gaps.main(["--results", path]), 1)
 
+    def test_only_the_named_pull_request_is_filed_for(self):
+        path = self.results_file([{"number": 9, "url": PULL["url"], "title": "t", "product_gaps": [gap()]}])
+        with mock.patch.object(product_gaps, "gh") as gh:
+            self.assertEqual(product_gaps.main(["--results", path, "--pull-request", "551"]), 0)
+        gh.assert_not_called()
+
     def test_unreadable_results_exit_two(self):
         self.assertEqual(product_gaps.main(["--results", "/nonexistent/results.json"]), 2)
 
