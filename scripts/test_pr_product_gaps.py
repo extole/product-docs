@@ -206,7 +206,8 @@ class HandOffTests(unittest.TestCase):
             jira = FakeJira()
             outcome = hand_off([gap()], [], jira, FakeSlack(), claims)
             self.assertEqual(jira.created, [])
-            self.assertIn("no claim the source marked", outcome.problems[0])
+            self.assertEqual(outcome.problems, [])
+            self.assertIn("no claim the source marked", outcome.held[0])
 
     def test_a_contradicted_claim_settles_a_gap(self):
         jira = FakeJira()

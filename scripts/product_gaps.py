@@ -213,7 +213,7 @@ def ticket_labels(gap: dict, number: int) -> list[str]:
     return labels
 
 
-def unworkable(gap: dict, claims: list[dict]) -> str | None:
+def unworkable(gap: dict) -> str | None:
     if gap.get("worker") not in WORKERS:
         return f"the judge named no worker for “{summary_of(gap)}”"
     if gap["worker"] == "garry" and gap.get("repository") not in WORKER_REPOSITORIES:
@@ -222,8 +222,6 @@ def unworkable(gap: dict, claims: list[dict]) -> str | None:
                if not (gap.get(name) or "").strip()]
     if missing:
         return f"the judge left {', '.join(missing)} empty for “{summary_of(gap)}”"
-    if not settling_claim(gap, claims):
-        return f"no claim the source marked verified or contradicted matches the sentence of “{summary_of(gap)}”"
     return None
 
 
@@ -357,9 +355,13 @@ def hand_off(pull: dict, gaps: list[dict], already: list[Filed], jira: Jira | No
         return outcome
     existing = jira.tickets_for(pull["number"])
     for gap in fresh:
-        reason = unworkable(gap, claims or [])
+        reason = unworkable(gap)
         if reason:
             outcome.problems.append(f"Not filed: {reason}.")
+            continue
+        if not settling_claim(gap, claims or []):
+            outcome.held.append(f"“{summary_of(gap)}” was not filed: no claim the source marked verified or "
+                                "contradicted matches its sentence. A person decides whether it is a gap.")
             continue
         match = next((key for key, summary, labels in existing
                       if gap_label(gap) in labels or same_title(summary, summary_of(gap))), None)
