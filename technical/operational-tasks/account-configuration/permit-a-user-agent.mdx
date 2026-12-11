@@ -1,52 +1,75 @@
 ---
 title: "Permit a User Agent"
-description: "Add a custom user agent to your account's Permitted Events list so Extole counts the events your app or server sends through the Customer API."
+description: "Add your app's or server's user agent to the Permitted Events list in My Extole so Extole counts the events it sends through the Customer API."
 ---
 
 ## Overview
 
-Extole evaluates incoming events for quality, and treats traffic from an unrecognized user agent as automated so it does not count toward your program. When your app or server calls Extole zones through the Customer API with a custom user agent — for example, the native HTTP client in a mobile app — add that user agent to your account's **Permitted Events** list. Extole then counts its events as real participant traffic.
+Your app or server may send events to Extole through the Customer API with its own user agent, such as the native HTTP client in a mobile app. Extole can treat events from that user agent as automated traffic and leave them out of your program's counts. Add the user agent to your account's **Permitted Events** list, and Extole counts its events.
 
-This applies to calls that use the Customer API. Calls that come through the Client API are not evaluated against this list.
+The **Permitted Events** list applies to calls that use the Customer API. Calls that use the Client API aren't evaluated against it.
 
-## When to Add a Permitted Events Rule
+To add a rule, you need a My Extole role with access to **Security Center** > **Fraud Control**. Your My Extole admin can confirm which roles have it.
+
+## When to Add a Rule
 
 Add a rule when both of these are true:
 
 - Your integration sends events through the Customer API from a non-browser client, such as a mobile app or a server.
-- That client sends a custom `User-Agent` header rather than a standard browser one.
+- That client sends its own `User-Agent` header rather than a browser's.
 
-A browser-based integration sends a recognized user agent, so it needs no rule.
+## Choose the Value to Enter
 
-## Add the Rule in My Extole
+A rule matches any user agent that contains its value. Extole compares the value as plain text and ignores case. It doesn't support regular expressions or wildcards, so a value like `MyApp.*` is matched literally and matches nothing.
 
-1. In **My Extole**, go to **Security Center** > **Fraud Control**.
-2. In the **Permitted Events** list, click **New Rule**.
-3. Set **Matching Entry** to **User Agent**.
-4. In the value field, enter the distinctive part of your client's user agent string.
-5. Click **Save**, and confirm the new entry appears in the **Permitted Events** list.
+Enter a short part of your client's user agent that stays the same across releases:
 
-## Choose the Right Part of the User Agent
+- **Length**: at least five characters.
+- **Stable text only**: leave out version numbers and build identifiers, which change with app updates.
+- **Plain text**: no wildcards or regex syntax.
 
-Enter a short, stable part of the user agent, not the whole value. Extole matches your entry as a plain, case-insensitive substring of the incoming user agent — it is not a regular expression. Use a fixed fragment that appears in the string; wildcards and regex syntax like `MyApp.*` are matched literally and won't match anything.
-
-Leave out version numbers and build identifiers, which change over time and would make the rule stop matching after an app update. For example, for a user agent of:
+For example, an Android app's HTTP client can send a user agent like this:
 
 ```text
 Dalvik/2.1.0 (Linux; U; Android 10; SM-A207M Build/QP1A.190711.020)
 ```
 
-enter `Dalvik` or another fixed portion, not the full string.
+Enter a fixed part of it, such as `Dalvik`, rather than the whole string. If your client includes your app's name in its user agent, enter that name.
+
+For how Extole checks a user agent against your rules and its global list, see [How Extole Records a Preview Request](/technical/integration-overview/where-a-share-link-preview-comes-from#how-extole-records-a-preview-request).
+
+## Add the Rule in My Extole
+
+1. In **My Extole**, go to **Security Center** > **Fraud Control**.
+2. In the **Permitted Events** list, click **New Rule**.
+3. Set **Matching Entry** to **User Agent**. The other options, **Email Domain** and **Normalized Email**, match a person's email instead.
+4. Enter the value you chose.
+5. Click **Save**, and confirm the new entry appears in the **Permitted Events** list.
 
 ## Confirm the Rule Works
 
-Test a user agent value against your account's rules with the [Test a Value Against Fraud-control Rules](/api-reference/blocks/test-a-value-against-fraud-control-rules) endpoint. A value the list permits returns a `WHITELISTED` result; a value that matches no rule returns `NOT_LISTED`.
+Test the full user agent your client sends with the [Test a Value Against Fraud-control Rules](/api-reference/blocks/test-a-value-against-fraud-control-rules) endpoint. The test checks the value against your rules and changes nothing. Send `list_type` set to `USER_AGENT` and the full user agent as `value`:
+
+```json
+{
+  "list_type": "USER_AGENT",
+  "value": "Dalvik/2.1.0 (Linux; U; Android 10; SM-A207M Build/QP1A.190711.020)"
+}
+```
+
+Authenticate the request with an access token, as [Authentication](/api-reference/getting-started/authentication-overview) describes. The response's `result` is one of these values:
+
+- `WHITELISTED`: a permitted rule matched.
+- `NOT_LISTED`: no rule matched. Check that the value you entered appears in the user agent your client sends.
+- `BLACKLISTED`: a blocked rule matched, or the tested value is shorter than five characters.
+
+When a rule matches, the response's `block_Id` identifies it.
 
 To confirm end to end, send an event from your integration and follow it with [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration).
 
 ## Related
 
-- [Create a Fraud-control Rule](/api-reference/blocks/create-a-fraud-control-rule) — add the same rule over the API
+- [Create a Fraud-control Rule](/api-reference/blocks/create-a-fraud-control-rule): add the same rule over the API.
 - [Test a Value Against Fraud-control Rules](/api-reference/blocks/test-a-value-against-fraud-control-rules)
+- [Where a Share Link Preview Comes From](/technical/integration-overview/where-a-share-link-preview-comes-from)
 - [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
-- [Develop Behind Your Firewall](/technical/operational-tasks/account-configuration/develop-behind-your-firewall)
