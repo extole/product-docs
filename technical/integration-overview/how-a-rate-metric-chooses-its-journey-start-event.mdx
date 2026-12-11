@@ -1,0 +1,55 @@
+---
+title: "How a Rate Metric Chooses Its Journey Start Event"
+description: "How Extole decides which business event a Flow Builder campaign's rate metrics divide by, and where to read it in the built campaign."
+---
+
+# Overview
+
+Business events in a Flow Builder campaign come with rate metrics, such as *Signup Rate* and *Highest Quality Signup Rate*. Some of these rates divide the event's count by the count of the first event of its journey. The rate's expression names that first event with the build-time variable `journeyStartStep`:
+
+```
+percentage(event_count({{ component.name }}, visit_type:new_to_program), event_count({{ journeyStartStep.stepName }}))
+```
+
+Extole works out `journeyStartStep` for every flow step each time it builds the campaign, so the built campaign holds the event the rate divides by. [From Configuration to Runtime](/technical/configuring-extole/configuration-concepts#from-configuration-to-runtime) explains the build.
+
+Which rates use `journeyStartStep` depends on the rate and on the business event template the event was built from:
+
+| Business event template | Rates that divide by `journeyStartStep` | Rates that divide by share clicks |
+|---|---|---|
+| `template_tracked_business_event`, its variants, and `template_experience_business_event` | *Rate* and *Highest Quality Rate* | *Unique Rate*, with `people_count(share_clicked)` |
+| `template_transacted_business_event` | *Unique Rate* | *Rate*, *Highest Quality Rate*, and *New to File Rate*, with `event_count(share_clicked)` |
+
+Each name in the table stands for the event's own rate name, such as *Signup Rate* or *Unique Signup Rate*. A business event built from another component can divide any rate by something else. The built campaign's rate expressions show what each rate divides by.
+
+## How Extole Chooses the Journey Start Event
+
+Each business event has a flow step, named after the event, that carries the event's sequence and its metrics. Extole groups the flow steps by journey, then takes the first flow step of each group.
+
+1. **Extole finds each flow step's journeys.** It looks for the business event or experience whose event name, or one of whose aliases, equals the flow step's name, and takes that one's journey names. Journey names match regardless of case, so `FRIEND` and `friend` are the same journey.
+2. **Extole groups flow steps with the same journeys.** Flow steps whose journey names are the same set share one group. A flow step in `FRIEND` alone is in a distinct group from a flow step in `FRIEND` and `ADVOCATE`.
+3. **The lowest sequence starts the group.** Within a group, the flow step with the lowest sequence is the `journeyStartStep` of every flow step in the group, itself included. Sequences compare as numbers, so `2` comes before `200.2`.
+4. **A tie goes to the flow step listed first.** If two or more flow steps share the lowest sequence, the one that comes first in the campaign's list of flow steps starts the group.
+5. **A flow step with no match starts itself.** If no event name or alias equals a flow step's name, that flow step is its own `journeyStartStep`. A rate that divides by `journeyStartStep` then divides the event's count by itself.
+
+## Check Which Event a Rate Divides By
+
+The built campaign shows the result and the values that decided it:
+
+| To see | Read in the built campaign |
+|---|---|
+| The event each rate divides by | Each flow step's `metrics`. Each rate's expression is `percentage(...)` of two counts, and the second count names the event the rate divides by: the start event for a rate that divides by `journeyStartStep`, or `share_clicked` for a rate that divides by share clicks |
+| Each event's sequence | Each flow step's `step_name` and `sequence` |
+| Each event's journeys | Each entry in `steps` whose `name` or `aliases` match the flow step's `step_name`, and its `journey_names` |
+
+[Configuration Concepts](/technical/configuring-extole/configuration-concepts#which-form-to-look-at) explains when to read the built campaign rather than the settings.
+
+## Choosing a Different Start Event
+
+A rate's start event isn't a setting. Extole derives it from how the campaign's events are grouped into journeys and ordered. To have a rate divide by a different event, contact your Extole team.
+
+## Related Documentation
+
+- [How to Add a New Business Event](/guides/flow-campaigns/how-to-add-a-new-business-event)
+- [Configuration Concepts](/technical/configuring-extole/configuration-concepts)
+- [The Underlying Configuration Model](/technical/configuring-extole/underlying-configuration-model)
