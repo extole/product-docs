@@ -127,12 +127,7 @@ This value needs a token with the user support scope, as [Values That Need the U
 
 A key-value sandbox that makes the same choices as a legacy value, such as each one in [Each Sandbox Value as a Key-Value Sandbox](#each-sandbox-value-as-a-key-value-sandbox), works with any token that can send that value.
 
-Every other key-value sandbox needs a token with the user support scope, which the **Client Admin** access level includes. These values need it: `actions=none`, `targeting_listeners=disabled`, `candidates=latest` without a campaign id, one campaign's published version, such as `candidates=7709@published`, `journey` or `preview=true` with published candidates, and a campaign preview value with `targeting_listeners=disabled` or `actions=none` added. Without that scope, Extole refuses the request:
-
-- Server events, `POST https://api.extole.io/v6/events` with a server access token, and `POST /v4/events` answer `403` with the code `access_denied`.
-- Every consumer API endpoint answers `403` with the code `access_denied`, such as `/v6/events`, `/v6/zones`, and the `/me` endpoints. A consumer access token never has the user support scope.
-- The browser endpoints `/events`, `/zone`, and `/zones` answer `200`, handle no event, and render nothing. Extole reports the refusal as a `sandbox_refused` client event.
-- Any other request that carries such a value fails, and no campaign handles the event.
+Every other key-value sandbox needs a token with the user support scope, which the **Client Admin** access level includes. These values need it: `actions=none`, `targeting_listeners=disabled`, `candidates=latest` without a campaign id, one campaign's published version, such as `candidates=7709@published`, `journey` or `preview=true` with published candidates, and a campaign preview value with `targeting_listeners=disabled` or `actions=none` added. A token without that scope can send these values, and Extole ignores them: the request runs as if it had no sandbox, so it runs in production. A consumer access token never has the user support scope. To confirm which sandbox applied, check the sandbox id that Extole recorded for the event, as [The Sandbox Id That Extole Records](#the-sandbox-id-that-extole-records) describes.
 
 ### Invalid Key-Value Sandboxes
 
@@ -145,16 +140,7 @@ Extole reads a value that contains `=` as a key-value sandbox. Such a value is i
 - a quoted name has a control character, such as a newline;
 - the sandbox id that Extole records for it, described below, is longer than 255 characters.
 
-Extole never runs a request with an invalid key-value sandbox:
-
-- Server events (`/v6/events`), `/v4/events`, and `/v5/zones` answer `400` with the code `invalid_sandbox`. On server events, the error's parameters name the `event_name`; on `/v5/zones`, the `zone_name`.
-- Every consumer API endpoint answers `400` with the code `invalid_sandbox`, such as `/v6/events`, `/v6/zones`, the share endpoints, and the `/me` endpoints.
-- The browser endpoints `/events`, `/zone`, and `/zones` answer `200`, handle no event, and render nothing. `/events` answers with no event id. Extole reports the value as a `sandbox_refused` client event at the `WARN` level.
-- Any other request that carries an invalid value fails.
-
-A value with no `=` that does not match a value in [Sandbox Values](#sandbox-values) is ignored on every endpoint, and the request runs as if it sent no sandbox.
-
-When Extole processes an event after it has answered the request, such as a batch row or an asynchronous event, it drops an event whose key-value sandbox is invalid or refused, and reports it as a `sandbox_refused` client event.
+Extole ignores an invalid key-value sandbox on every endpoint, and the request runs as if it had no sandbox, so it runs in production. No endpoint answers with a sandbox error. Check the sandbox id that Extole recorded for the event to confirm which sandbox applied. A value with no `=` that does not match a value in [Sandbox Values](#sandbox-values) is ignored the same way.
 
 ### The Sandbox Id That Extole Records
 
