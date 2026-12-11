@@ -57,6 +57,7 @@ distillation and defers to them.
 | `scripts/convert_from_product_docs.py` | The deterministic generator that produced these pages from the ReadMe corpus. Kept for provenance — never re-run it over pages that have been hand-edited since. |
 | `scripts/check_navigation.py` | Reports pages absent from `docs.json`, navigation entries with no file, and paths that do not mirror their navigation group chain. Run it with `validate` before every PR. |
 | `scripts/check_new_findings.py` | Compares a checkout with a base commit. Exits 1 on navigation or broken-link findings that the base does not have, and 2 when the check could not run. `main` already carries findings of both kinds, so the plain checks cannot gate. |
+| `scripts/check_unpublished_endpoints.py` | Reports each Extole API endpoint a page names that no `api-reference/*.json` bundle publishes. `--base origin/main` limits it to the endpoints a change adds. The `product-docs-authoring` self-review runs it; CI does not. |
 | `package.json` | Holds only the Mintlify CLI version that CI uses. Dependabot (`.github/dependabot.yml`) opens a PR each week when a version at least three days old is out, and `validate` runs on that PR, so a stricter release fails there and nowhere else. Review it like any PR. |
 | `.github/workflows/validate.yml` | CI: the **`validate`** job runs `mint validate` at the version in `package.json` on every PR and on pushes to `main`, and is required to merge. On a PR, the **`new findings`** job runs `check_new_findings.py` for navigation and broken links. It is not required yet, so a red `new findings` does not block a merge. |
 | `.mintlify/AGENTS.md` | The writing standards, including where a page lives. Never served publicly — Mintlify does not expose `.mintlify/`. |
@@ -67,6 +68,7 @@ distillation and defers to them.
 - `npx mint@latest dev` — local preview at http://localhost:3000.
 - `npx mint@latest validate` — strict build check; must be **0 errors, 0 warnings** before a PR.
 - `python3 scripts/check_navigation.py` — reports pages absent from `docs.json` (they serve but appear in no sidebar or search), navigation entries with no file, and paths that do not mirror their navigation group chain. `validate` catches only the second.
+- `python3 scripts/check_unpublished_endpoints.py --base origin/main <page.mdx> ...` — reports API endpoints a change names that the API Reference does not publish. What to do with each one is in the `product-docs-authoring` skill's `references/api-endpoints.md`.
 - Mintlify MCP servers: `https://mcp.mintlify.com` to edit content and settings, `https://www.mintlify.com/docs/mcp` to query how to use Mintlify.
 
 ## Merging
