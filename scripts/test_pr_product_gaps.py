@@ -298,7 +298,8 @@ class JiraRequestTests(unittest.TestCase):
         self.assertEqual(key, "ENG-9")
         self.assertTrue(sent[0].full_url.endswith("/rest/api/2/issue"))
         self.assertEqual(json.loads(sent[0].data)["fields"], {
-            "project": {"key": "ENG"}, "issuetype": {"name": "Task"}, "summary": "Title",
+            "project": {"key": "ENG"}, "issuetype": {"name": "Task"}, "parent": {"key": "ENG-23129"},
+            "summary": "Title",
             "description": "h3. x", "labels": ["product-gap"],
         })
 

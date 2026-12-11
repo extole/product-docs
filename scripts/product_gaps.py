@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 JIRA_BASE_URL = "https://extole.atlassian.net"
 JIRA_PROJECT = "ENG"
 JIRA_ISSUE_TYPE = "Task"
+JIRA_PARENT_EPIC = "ENG-23129"
 GAP_LABEL = "product-gap"
 GARRY_LABEL = "garry"
 SLACK_API = "https://slack.com/api"
@@ -262,6 +263,7 @@ class Jira:
         created = self._request("POST", "/rest/api/2/issue", {"fields": {
             "project": {"key": JIRA_PROJECT},
             "issuetype": {"name": JIRA_ISSUE_TYPE},
+            "parent": {"key": JIRA_PARENT_EPIC},
             "summary": summary,
             "description": description,
             "labels": labels,
