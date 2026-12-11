@@ -5,11 +5,11 @@ description: "Add your app's or server's user agent to the Permitted Events list
 
 ## Overview
 
-Your app or server may send events to Extole through the Customer API with its own user agent, such as the native HTTP client in a mobile app. Extole can treat events from that user agent as automated traffic and leave them out of your program's counts. Add the user agent to your account's **Permitted Events** list so Extole stops treating its events as automated traffic.
+Your app or server may send events to Extole through the Customer API with its own user agent, such as the native HTTP client in a mobile app. If an event names no container or sandbox, and its user agent matches a blocked user-agent rule on your account or on Extole's global list, Extole records the event in the `bot` container instead of `production`. Your program dashboard doesn't count events in `bot`.
+
+Extole checks your account's permitted rules before any blocked rule. Add the user agent to your account's **Permitted Events** list, and its events no longer go to `bot`. A user agent shorter than five characters always counts as blocked, so a permitted rule doesn't change it.
 
 This filtering applies to events your integration sends through the Customer API.
-
-Your My Extole admin can confirm whether your role can open **Security Center** > **Fraud Control**.
 
 ## When to Add a Rule
 
@@ -39,10 +39,10 @@ For how Extole checks a user agent against your rules and its global list, see [
 
 ## Add the Rule in My Extole
 
-1. In **My Extole**, go to **Security Center** > **Fraud Control**.
+1. In **My Extole**, go to **Security Center** > **Quality Control**.
 2. In the **Permitted Events** list, click **New Rule**.
-3. Set **Matching Entry** to **User Agent**.
-4. Enter the value you chose.
+3. On the **Add New Rule** page, keep **User Agent** selected under **Matching Entity**. It's selected by default, next to **Email Domain**, **Normalized Email**, and **CIDR**.
+4. In **Value**, enter the value you chose.
 5. Click **Save**, and confirm the new entry appears in the **Permitted Events** list.
 
 ## Confirm the Rule Works
@@ -56,7 +56,7 @@ Test the full user agent your client sends with the [Test a Value Against Fraud-
 }
 ```
 
-Authenticate the request with an access token, as [Authentication](/api-reference/getting-started/authentication-overview) describes. The response's `result` is one of these values:
+Authenticate the request with an access token that has the `CLIENT_ADMIN` or `USER_SUPPORT` scope, as [Authentication](/api-reference/getting-started/authentication-overview) describes. A token with only the `VIEWER` scope is refused. The response's `result` is one of these values:
 
 - `WHITELISTED`: a permitted rule matched.
 - `NOT_LISTED`: no rule matched. Check that the value you entered appears in the user agent your client sends.
