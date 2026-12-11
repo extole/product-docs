@@ -1,0 +1,67 @@
+name: product-gaps
+
+# File an ENG ticket for each product gap the docs judge recorded, and hand it to Garry or Ada
+# (scripts/product_gaps.py, .agents/pr-judge/RUBRIC.md » Product gaps).
+#
+# It runs after pr-judge rather than inside it. This job holds Ada's Jira key and a Slack token, and
+# a `pull_request` run takes its workflow file from the pull request, so any branch could print
+# them. A `workflow_run` run takes the workflow and the script from `main`. The judge's verdicts
+# arrive as its artifact, which is pull request output: data, read only for the pull request whose
+# run triggered this one, and never for a fork.
+
+on:
+  workflow_run:
+    workflows: [pr-judge]
+    types: [completed]
+
+run-name: "file gaps for ${{ github.event.workflow_run.display_title }}"
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  file:
+    name: File product gaps
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.pull_requests[0].number
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: product-gaps-${{ github.event.workflow_run.pull_requests[0].number }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Use Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the judge's verdicts
+        uses: actions/download-artifact@v4
+        with:
+          name: pr-judge-${{ github.event.workflow_run.pull_requests[0].number }}
+          path: judge
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: File the product gaps the judge found
+        run: >-
+          python3 scripts/product_gaps.py --repo "$GITHUB_REPOSITORY"
+          --results judge/pr-judge-results.json --pull-request "$PULL_REQUEST"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PULL_REQUEST: ${{ github.event.workflow_run.pull_requests[0].number }}
+          JIRA_API_KEY: ${{ secrets.JIRA_API_KEY }}
+          PRODUCT_GAP_SLACK_BOT_TOKEN: ${{ secrets.PRODUCT_GAP_SLACK_BOT_TOKEN }}
+          PRODUCT_GAP_SLACK_CHANNEL: ${{ vars.PRODUCT_GAP_SLACK_CHANNEL }}
