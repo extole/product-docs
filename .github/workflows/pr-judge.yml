@@ -5,6 +5,8 @@ name: pr-judge
 # `validate` proves the Mintlify site builds. The deterministic floor and claim checks sort the
 # queue so fixable defects go back to the author and the docs owner sees reserved questions only.
 #
+# A product gap the judge records gets an ENG ticket for Garry or Ada (scripts/product_gaps.py).
+#
 # It merges nothing. `main` still requires a green `validate` and one approving review.
 # The check never fails on a verdict — the label and comment are the signal.
 
@@ -75,6 +77,14 @@ jobs:
           python3 scripts/pr_judge.py --repo "$GITHUB_REPOSITORY" --pr "$PR" --root . --workers "$WORKERS" $DRY_RUN
         env:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: File the product gaps the judge found
+        if: ${{ !inputs.dry_run }}
+        run: python3 scripts/product_gaps.py --repo "$GITHUB_REPOSITORY" --results pr-judge-results.json
+        env:
+          JIRA_API_KEY: ${{ secrets.JIRA_API_KEY }}
+          PRODUCT_GAP_SLACK_BOT_TOKEN: ${{ secrets.PRODUCT_GAP_SLACK_BOT_TOKEN }}
+          PRODUCT_GAP_SLACK_CHANNEL: ${{ vars.PRODUCT_GAP_SLACK_CHANNEL }}
 
       - name: Summary
         if: always()
