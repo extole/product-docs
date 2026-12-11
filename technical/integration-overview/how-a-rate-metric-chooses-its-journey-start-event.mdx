@@ -1,6 +1,6 @@
 ---
 title: "How a Rate Metric Chooses Its Journey Start Event"
-description: "How Extole decides which business event a Flow Builder campaign's rate metrics divide by, through the journeyStartStep build-time variable."
+description: "How Extole decides which business event a Flow Builder campaign's rate metrics divide by, and where to read it in the built campaign."
 ---
 
 # Overview
@@ -24,32 +24,19 @@ Each name in the table stands for the event's own rate name, such as *Signup Rat
 
 ## How Extole Chooses the Journey Start Event
 
-Each business event has a flow step, named after the event, that carries the event's **sequence** and its metrics. Extole groups the flow steps by journey, then takes the first flow step of each group.
+Each business event has a flow step, named after the event, that carries the event's sequence and its metrics. Extole groups the flow steps by journey, then takes the first flow step of each group.
 
-1. **Extole finds each flow step's journeys.** It looks for the business event or experience whose event name, or one of whose aliases, equals the flow step's name, and takes that one's journey names. A business event built from one of the templates above has one journey name: its **journeyName** setting. The business event inherits **journeyName** from the nearest component above it that sets it, usually its journey component, and uses `FRIEND` if no component above it sets it. Journey names match regardless of case, so `FRIEND` and `friend` are the same journey.
+1. **Extole finds each flow step's journeys.** It looks for the business event or experience whose event name, or one of whose aliases, equals the flow step's name, and takes that one's journey names. Journey names match regardless of case, so `FRIEND` and `friend` are the same journey.
 2. **Extole groups flow steps with the same journeys.** Flow steps whose journey names are the same set share one group. A flow step in `FRIEND` alone is in a distinct group from a flow step in `FRIEND` and `ADVOCATE`.
-3. **The lowest sequence starts the group.** Within a group, the flow step with the lowest **sequence** is the `journeyStartStep` of every flow step in the group, itself included. Sequences compare as numbers, so `2` comes before `200.2`.
-4. **A tie goes to the flow step listed first.** If two or more flow steps share the lowest sequence, the one that comes first in the campaign's list of flow steps starts the group. Every flow step in that group then divides by that one.
+3. **The lowest sequence starts the group.** Within a group, the flow step with the lowest sequence is the `journeyStartStep` of every flow step in the group, itself included. Sequences compare as numbers, so `2` comes before `200.2`.
+4. **A tie goes to the flow step listed first.** If two or more flow steps share the lowest sequence, the one that comes first in the campaign's list of flow steps starts the group.
 5. **A flow step with no match starts itself.** If no event name or alias equals a flow step's name, that flow step is its own `journeyStartStep`, and its rates divide its count by itself.
 
-Two business events in distinct journey components share a group when they inherit the same **journeyName**.
-
-## Make an Event the Start of Its Journey
-
-To make a set of rates divide by one event, put every event in the set in that event's group first, then give that event the lowest sequence. The **journeyName** decides the group, and the **sequence** decides the order inside it.
-
-For example, a friend journey has the business events `signed_up`, `subscribed`, and `paid`, and you want the `subscribed` and `paid` rates to divide by `signed_up`:
-
-1. Give the three events the same journey names. In the built campaign, find the `steps` entry that matches each event, as the next section shows, and compare their `journey_names`. A business event built from one of the templates above takes its one journey name from **journeyName**, so put the three under components that set the same **journeyName**, or under no component that sets it, which gives each `FRIEND`. If a matching entry lists more than one journey name, the other entries must list the same set.
-2. Set **sequence** on `signed_up` to a lower number than any other event in that journey, such as `2`. Give `subscribed` and `paid` higher numbers, such as `3` and `4`.
-3. Save the campaign so Extole builds it again.
-4. Check the built campaign, as the next section shows.
-
-A sequence decides order only inside a group, so a new sequence does not move an event into another group. If an event's rate still divides by itself, compare its journey names with the chosen event's.
+Events in one group always share one start event. So two events that each divide by themselves are in distinct groups.
 
 ## Check Which Event a Rate Divides By
 
-The built campaign shows both the result and the values that decided it:
+The built campaign shows the result and the values that decided it:
 
 | To see | Read in the built campaign |
 |---|---|
@@ -57,7 +44,11 @@ The built campaign shows both the result and the values that decided it:
 | Each event's sequence | Each flow step's `step_name` and `sequence` |
 | Each event's journeys | Each entry in `steps` whose `name` or `aliases` match the flow step's `step_name`, and its `journey_names` |
 
-Events in one group always share one start event. So if two events each divide by themselves, they're in distinct groups, and no change of sequence will make one divide by the other. Compare their `journey_names`, and check that a `steps` entry matches each `step_name`. [Configuration Concepts](/technical/configuring-extole/configuration-concepts#which-form-to-look-at) explains when to read the built campaign rather than the settings.
+[Configuration Concepts](/technical/configuring-extole/configuration-concepts#which-form-to-look-at) explains when to read the built campaign rather than the settings.
+
+## Choosing a Different Start Event
+
+A rate's start event isn't a setting. Extole derives it from how the campaign's events are grouped into journeys and ordered, and those values also decide how the campaign attributes and rewards each event. To have a rate divide by a different event, contact your Extole team.
 
 ## Related Documentation
 
