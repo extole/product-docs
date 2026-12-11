@@ -20,6 +20,7 @@ import hashlib
 import html
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -38,6 +39,7 @@ COMMENT_AUTHOR = "github-actions[bot]"
 MARKER = "<!-- product-gap-tickets -->"
 PAYLOAD = re.compile(r"<!-- product-gap-tickets-data (.*?) -->", re.DOTALL)
 MAX_TICKETS_PER_PULL_REQUEST = 3
+ASKED = "asked"
 MAX_SUMMARY_CHARACTERS = 120
 WORKERS = ("garry", "ada")
 WORKER_REPOSITORIES = ("pluribus", "showtime", "creative", "consumed")
@@ -94,11 +96,28 @@ def pull_request_label(number: int) -> str:
     return f"product-docs-pr-{number}"
 
 
+def words(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", (text or "").lower()))
+
+
+def page_of(gap: dict) -> str:
+    return posixpath.normpath((gap.get("page") or "").strip()).removeprefix("./")
+
+
+SETTLED = ("verified", "contradicted")
+
+
+def settling_claim(gap: dict, claims: list[dict]) -> dict | None:
+    """The claim row the gap rests on: its sentence, word for word, with a status the source settled."""
+    return next((claim for claim in claims
+                 if claim.get("status") in SETTLED and words(claim.get("sentence")) == words(gap.get("sentence"))
+                 and words(gap.get("sentence"))), None)
+
+
 def gap_label(gap: dict) -> str:
     """The same gap found again, on any run, carries the same label: the page and its sentence do
     not change between runs the way a model's title does."""
-    sentence = " ".join(re.findall(r"[a-z0-9]+", (gap.get("sentence") or "").lower()))
-    digest = hashlib.sha256(f"{gap.get('page', '').strip()}\n{sentence}".encode()).hexdigest()[:12]
+    digest = hashlib.sha256(f"{page_of(gap)}\n{words(gap.get('sentence'))}".encode()).hexdigest()[:12]
     return f"product-gap-{digest}"
 
 
@@ -107,8 +126,6 @@ def ticket_url(key: str) -> str:
 
 
 def same_title(left: str, right: str) -> bool:
-    def words(text: str) -> str:
-        return " ".join(re.findall(r"[a-z0-9]+", (text or "").lower()))
     return words(left) == words(right)
 
 
@@ -127,10 +144,12 @@ MONOSPACE_SPECIAL = re.compile(r"([{}\[\]|!])")
 def wiki_text(text: str) -> str:
     """Model prose as Jira wiki markup: a backtick span becomes monospace, and every markup
     character is escaped, so a path like `/v2/{id}` cannot open a macro and `!url!` embeds nothing."""
-    pieces = re.split(r"(`[^`\n]+`)", (text or "").replace("\\", BACKSLASH_LOOKALIKE))
+    pieces = re.split(r"(`[^`\n]+`|https?://[^\s!|\[\]{}<>`]+)", (text or "").replace("\\", BACKSLASH_LOOKALIKE))
     rendered = []
     for piece in pieces:
-        if len(piece) > 1 and piece.startswith("`") and piece.endswith("`"):
+        if re.fullmatch(r"https?://\S+", piece):
+            rendered.append(piece)
+        elif len(piece) > 1 and piece.startswith("`") and piece.endswith("`"):
             rendered.append("{{" + MONOSPACE_SPECIAL.sub(r"\\\1", piece[1:-1]) + "}}")
         else:
             rendered.append(WIKI_SPECIAL.sub(r"\\\1", piece))
@@ -172,13 +191,13 @@ def ticket_description(gap: dict, pull: dict, run_url: str) -> str:
         "",
         "h3. Where it came from",
         f"* Pull request: {link}, {wiki_text(pull.get('title') or '')}",
-        "* Page: " + wiki_text(f"`{gap['page']}`"),
+        "* Page: " + wiki_text(f"`{page_of(gap)}`"),
     ]
     if run_url:
         lines.append(f"* Judge run: [GitHub Actions|{run_url}]")
     lines += [
         "",
-        "The sentence the page could not write truthfully:",
+        "The claim the source settled:",
         "{quote}" + wiki_text(gap["sentence"]) + "{quote}",
         "",
         "h3. Who works it",
@@ -194,7 +213,7 @@ def ticket_labels(gap: dict, number: int) -> list[str]:
     return labels
 
 
-def unworkable(gap: dict) -> str | None:
+def unworkable(gap: dict, claims: list[dict]) -> str | None:
     if gap.get("worker") not in WORKERS:
         return f"the judge named no worker for “{summary_of(gap)}”"
     if gap["worker"] == "garry" and gap.get("repository") not in WORKER_REPOSITORIES:
@@ -203,6 +222,8 @@ def unworkable(gap: dict) -> str | None:
                if not (gap.get(name) or "").strip()]
     if missing:
         return f"the judge left {', '.join(missing)} empty for “{summary_of(gap)}”"
+    if not settling_claim(gap, claims):
+        return f"no claim the source marked verified or contradicted matches the sentence of “{summary_of(gap)}”"
     return None
 
 
@@ -276,8 +297,10 @@ class Slack:
         text = (f"<@{ADA_SLACK_MEMBER_ID}> please work {key}. A docs pull request found a product gap, "
                 "and the ticket has the full context.")
         posted = self._call("chat.postMessage", {"channel": self._channel, "text": text, "unfurl_links": False})
-        permalink = self._call("chat.getPermalink", {"channel": posted["channel"], "message_ts": posted["ts"]})
-        return permalink.get("permalink") or ""
+        try:
+            return self._call("chat.getPermalink", {"channel": posted["channel"], "message_ts": posted["ts"]}).get("permalink") or ASKED
+        except HandOffError:
+            return ASKED
 
 
 def from_comments(comments: list[dict]) -> list[Filed]:
@@ -320,7 +343,7 @@ def ask_ada(row: Filed, slack: Slack | None, outcome: Outcome) -> None:
 
 
 def hand_off(pull: dict, gaps: list[dict], already: list[Filed], jira: Jira | None, slack: Slack | None,
-             run_url: str = "") -> Outcome:
+             run_url: str = "", claims: list[dict] | None = None) -> Outcome:
     outcome = Outcome(filed=list(already))
     keys = {row.key for row in already}
     for row in already:
@@ -334,7 +357,7 @@ def hand_off(pull: dict, gaps: list[dict], already: list[Filed], jira: Jira | No
         return outcome
     existing = jira.tickets_for(pull["number"])
     for gap in fresh:
-        reason = unworkable(gap)
+        reason = unworkable(gap, claims or [])
         if reason:
             outcome.problems.append(f"Not filed: {reason}.")
             continue
@@ -381,7 +404,8 @@ def render_comment(outcome: Outcome) -> str:
             if row.worker == "garry":
                 who = f"Garry, in `{row.repository}`" if row.repository else "Garry"
             else:
-                who = f"Ada, [asked in Slack]({row.slack})" if row.slack else "Ada, not asked yet"
+                who = (f"Ada, [asked in Slack]({row.slack})" if row.slack.startswith("https://")
+                       else "Ada, asked in Slack" if row.slack else "Ada, not asked yet")
             lines.append(f"| [{row.key}]({ticket_url(row.key)}) | {markdown_cell(row.title)} | {who} |")
     if outcome.problems or outcome.held:
         lines += ["", "**Not handed over**", ""]
@@ -422,7 +446,8 @@ def judged_gaps(results: dict) -> list[tuple[dict, list[dict]]]:
             continue
         gaps = [gap for gap in row.get("product_gaps") or [] if isinstance(gap, dict)]
         if gaps:
-            judged.append(({"number": row["number"], "url": row.get("url") or "", "title": row.get("title") or ""}, gaps))
+            judged.append(({"number": row["number"], "url": row.get("url") or "", "title": row.get("title") or "",
+                            "claims": row.get("claims") or []}, gaps))
     return judged
 
 
@@ -459,7 +484,7 @@ def main(argv: list[str] | None = None) -> int:
             comments = comments_of(args.repo, pull["number"])
             already = from_comments(comments)
             try:
-                outcome = hand_off(pull, gaps, already, jira, slack, run_url())
+                outcome = hand_off(pull, gaps, already, jira, slack, run_url(), pull["claims"])
             except HandOffError as error:
                 outcome = Outcome(filed=already, problems=[f"Filing stopped: {error}"])
             for row in outcome.filed:
@@ -468,7 +493,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"#{pull['number']}: {problem}", file=sys.stderr)
             post_comment(args.repo, pull["number"], comments, render_comment(outcome))
             failed = failed or bool(outcome.problems)
-        except HandOffError as error:
+        except (HandOffError, ValueError) as error:
             print(f"#{pull['number']}: {error}", file=sys.stderr)
             failed = True
     return 1 if failed else 0

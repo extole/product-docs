@@ -317,7 +317,8 @@ request:
 
 - `title`: the product change, as a sentence a person can scan in a list of tickets: "Let a consent
   setting stop the `xtl_bid` cookie", not "Cookie consent gap".
-- `page` and `sentence`: the page, and the sentence it could not write truthfully.
+- `page` and `sentence`: the page, and the sentence of the claim row that settled the gap, copied
+  exactly. CI files nothing for a gap whose sentence matches no `verified` or `contradicted` claim.
 - `reader_goal`: the outcome the reader wants.
 - `product_today`: what the product does, with the source line.
 - `change`: what would have to exist. Name the outcome, not an implementation.

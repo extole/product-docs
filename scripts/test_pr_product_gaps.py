@@ -37,6 +37,13 @@ def gap(**fields):
     return value
 
 
+CLAIMS = [{"sentence": "No setting stops `xtl_bid`.", "status": "verified", "source": "pluribus"}]
+
+
+def hand_off(gaps, already, jira, slack, claims=CLAIMS):
+    return product_gaps.hand_off(PULL, gaps, already, jira, slack, "", claims)
+
+
 class FakeJira:
     def __init__(self, existing=()):
         self.existing = list(existing)
@@ -73,6 +80,13 @@ class WikiTextTests(unittest.TestCase):
     def test_an_image_and_formatting_are_escaped(self):
         self.assertEqual(product_gaps.wiki_text("!https://x/p.png! *b* _i_"), "\\!https://x/p.png\\! \\*b\\* \\_i\\_")
 
+    def test_a_url_is_left_as_it_is(self):
+        url = "https://github.com/extole/pluribus/blob/master/a_b.java#L12-L20"
+        self.assertEqual(product_gaps.wiki_text(f"see {url} and a_b"), f"see {url} and a\\_b")
+
+    def test_an_image_around_a_url_is_still_escaped(self):
+        self.assertEqual(product_gaps.wiki_text("!https://x/p.png!"), "\\!https://x/p.png\\!")
+
     def test_a_trailing_backslash_cannot_escape_the_closing_quote(self):
         text = product_gaps.ticket_description(gap(sentence="C:\\"), PULL, "")
         self.assertIn("{quote}C:\u2216{quote}", text)
@@ -99,6 +113,10 @@ class TicketTests(unittest.TestCase):
         self.assertEqual(product_gaps.ticket_labels(gap(worker="ada", repository=""), 551),
                          ["product-gap", "product-docs-pr-551", product_gaps.gap_label(gap())])
 
+    def test_the_gap_label_normalizes_the_page_path(self):
+        self.assertEqual(product_gaps.gap_label(gap(page="./technical/cookie-consent-policy.mdx")),
+                         product_gaps.gap_label(gap()))
+
     def test_the_gap_label_ignores_the_title_and_the_sentence_punctuation(self):
         self.assertEqual(product_gaps.gap_label(gap(title="Other wording", sentence="no setting stops xtl_bid")),
                          product_gaps.gap_label(gap()))
@@ -112,54 +130,54 @@ class TicketTests(unittest.TestCase):
 class HandOffTests(unittest.TestCase):
     def test_files_a_garry_ticket_and_asks_nobody_in_slack(self):
         jira, slack = FakeJira(), FakeSlack()
-        outcome = product_gaps.hand_off(PULL, [gap()], [], jira, slack)
+        outcome = hand_off([gap()], [], jira, slack)
         self.assertEqual([row.key for row in outcome.filed], ["ENG-900"])
         self.assertEqual(slack.asked, [])
         self.assertEqual(outcome.problems, [])
 
     def test_files_an_ada_ticket_and_asks_her_in_slack(self):
         jira, slack = FakeJira(), FakeSlack()
-        outcome = product_gaps.hand_off(PULL, [gap(worker="ada", repository="")], [], jira, slack)
+        outcome = hand_off([gap(worker="ada", repository="")], [], jira, slack)
         self.assertEqual(slack.asked, ["ENG-900"])
         self.assertEqual(outcome.filed[0].slack, "https://extole.slack.com/archives/C1/p1")
 
     def test_an_ada_ticket_with_no_slack_is_filed_and_reported(self):
-        outcome = product_gaps.hand_off(PULL, [gap(worker="ada", repository="")], [], FakeJira(), None)
+        outcome = hand_off([gap(worker="ada", repository="")], [], FakeJira(), None)
         self.assertEqual([row.key for row in outcome.filed], ["ENG-900"])
         self.assertIn("she was not asked", outcome.problems[0])
 
     def test_a_slack_failure_is_reported(self):
-        outcome = product_gaps.hand_off(PULL, [gap(worker="ada", repository="")], [], FakeJira(), FakeSlack("not_in_channel"))
+        outcome = hand_off([gap(worker="ada", repository="")], [], FakeJira(), FakeSlack("not_in_channel"))
         self.assertIn("not_in_channel", outcome.problems[0])
 
     def test_a_gap_already_filed_is_not_filed_again(self):
         jira = FakeJira()
         already = [Filed("ENG-1", "Let a consent setting stop the xtl_bid cookie", "garry", "pluribus")]
-        outcome = product_gaps.hand_off(PULL, [gap(filed_as="ENG-1")], already, jira, FakeSlack())
+        outcome = hand_off([gap(filed_as="ENG-1")], already, jira, FakeSlack())
         self.assertEqual(jira.created, [])
         self.assertEqual([row.key for row in outcome.filed], ["ENG-1"])
 
     def test_a_filed_as_key_this_pull_request_does_not_hold_is_filed(self):
         jira = FakeJira()
-        product_gaps.hand_off(PULL, [gap(filed_as="ENG-77")], [], jira, FakeSlack())
+        hand_off([gap(filed_as="ENG-77")], [], jira, FakeSlack())
         self.assertEqual(len(jira.created), 1)
 
     def test_a_ticket_with_the_same_title_in_jira_is_reused(self):
         jira = FakeJira(existing=[("ENG-5", "Let a consent setting stop the `xtl_bid` cookie.", [])])
-        outcome = product_gaps.hand_off(PULL, [gap()], [], jira, FakeSlack())
+        outcome = hand_off([gap()], [], jira, FakeSlack())
         self.assertEqual(jira.created, [])
         self.assertEqual([row.key for row in outcome.filed], ["ENG-5"])
 
     def test_a_ticket_with_the_same_gap_label_is_reused_whatever_its_title(self):
         jira = FakeJira(existing=[("ENG-6", "Different words", [product_gaps.gap_label(gap())])])
-        outcome = product_gaps.hand_off(PULL, [gap()], [], jira, FakeSlack())
+        outcome = hand_off([gap()], [], jira, FakeSlack())
         self.assertEqual(jira.created, [])
         self.assertEqual([row.key for row in outcome.filed], ["ENG-6"])
 
     def test_the_limit_holds_the_gap_without_failing(self):
         existing = [(f"ENG-{n}", f"other gap {n}", []) for n in range(product_gaps.MAX_TICKETS_PER_PULL_REQUEST)]
         jira = FakeJira(existing=existing)
-        outcome = product_gaps.hand_off(PULL, [gap()], [], jira, FakeSlack())
+        outcome = hand_off([gap()], [], jira, FakeSlack())
         self.assertEqual(jira.created, [])
         self.assertEqual(outcome.problems, [])
         self.assertIn("A person decides", outcome.held[0])
@@ -167,29 +185,42 @@ class HandOffTests(unittest.TestCase):
     def test_ada_is_asked_again_when_an_earlier_ask_failed(self):
         slack = FakeSlack()
         already = [Filed("ENG-3", "a", "ada", "", "")]
-        outcome = product_gaps.hand_off(PULL, [gap(worker="ada", repository="", filed_as="ENG-3")], already, None, slack)
+        outcome = hand_off([gap(worker="ada", repository="", filed_as="ENG-3")], already, None, slack)
         self.assertEqual(slack.asked, ["ENG-3"])
         self.assertEqual(outcome.problems, [])
         self.assertTrue(outcome.filed[0].slack)
 
     def test_a_garry_gap_with_no_repository_is_not_filed(self):
         jira = FakeJira()
-        outcome = product_gaps.hand_off(PULL, [gap(repository="")], [], jira, FakeSlack())
+        outcome = hand_off([gap(repository="")], [], jira, FakeSlack())
         self.assertEqual(jira.created, [])
         self.assertIn("no repository", outcome.problems[0])
 
     def test_a_gap_with_an_empty_field_is_not_filed(self):
-        outcome = product_gaps.hand_off(PULL, [gap(verify=" ")], [], FakeJira(), FakeSlack())
+        outcome = hand_off([gap(verify=" ")], [], FakeJira(), FakeSlack())
         self.assertIn("verify", outcome.problems[0])
 
+    def test_a_gap_no_settled_claim_supports_is_not_filed(self):
+        for claims in ([], [{"sentence": "No setting stops `xtl_bid`.", "status": "unreadable"}],
+                       [{"sentence": "Something else.", "status": "verified"}]):
+            jira = FakeJira()
+            outcome = hand_off([gap()], [], jira, FakeSlack(), claims)
+            self.assertEqual(jira.created, [])
+            self.assertIn("no claim the source marked", outcome.problems[0])
+
+    def test_a_contradicted_claim_settles_a_gap(self):
+        jira = FakeJira()
+        hand_off([gap()], [], jira, FakeSlack(), [{"sentence": "no setting stops xtl_bid", "status": "contradicted"}])
+        self.assertEqual(len(jira.created), 1)
+
     def test_with_no_jira_credential_each_new_gap_is_reported(self):
-        outcome = product_gaps.hand_off(PULL, [gap(), gap(title="Another")], [], None, None)
+        outcome = hand_off([gap(), gap(title="Another")], [], None, None)
         self.assertEqual(len(outcome.problems), 2)
         self.assertIn("JIRA_API_KEY", outcome.problems[0])
 
     def test_with_no_jira_credential_nothing_is_reported_when_every_gap_is_filed(self):
         already = [Filed("ENG-1", "x", "garry", "pluribus")]
-        outcome = product_gaps.hand_off(PULL, [gap(filed_as="ENG-1")], already, None, None)
+        outcome = hand_off([gap(filed_as="ENG-1")], already, None, None)
         self.assertEqual(outcome.problems, [])
 
 
@@ -227,6 +258,50 @@ class CommentTests(unittest.TestCase):
         self.assertIn("product_gaps", pr_judge.SCHEMA["required"])
 
 
+class JiraRequestTests(unittest.TestCase):
+    def capture(self, answer):
+        sent = []
+
+        class Response:
+            def __init__(self, body):
+                self.body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def read(self):
+                return json.dumps(self.body).encode()
+
+        def urlopen(request, timeout):
+            sent.append(request)
+            return Response(answer)
+
+        return sent, mock.patch.object(product_gaps.urllib.request, "urlopen", urlopen)
+
+    def test_search_asks_for_the_pull_request_label_with_basic_auth(self):
+        sent, patch = self.capture({"issues": [{"key": "ENG-1", "fields": {"summary": "s", "labels": ["a"]}}]})
+        with patch:
+            found = product_gaps.Jira("ada@example.com:token").tickets_for(551)
+        self.assertEqual(found, [("ENG-1", "s", ["a"])])
+        self.assertTrue(sent[0].full_url.endswith("/rest/api/3/search/jql"))
+        self.assertIn('labels = "product-docs-pr-551"', json.loads(sent[0].data)["jql"])
+        self.assertTrue(sent[0].get_header("Authorization").startswith("Basic "))
+
+    def test_create_posts_a_v2_task_in_eng(self):
+        sent, patch = self.capture({"key": "ENG-9"})
+        with patch:
+            key = product_gaps.Jira("ada@example.com:token").create("Title", "h3. x", ["product-gap"])
+        self.assertEqual(key, "ENG-9")
+        self.assertTrue(sent[0].full_url.endswith("/rest/api/2/issue"))
+        self.assertEqual(json.loads(sent[0].data)["fields"], {
+            "project": {"key": "ENG"}, "issuetype": {"name": "Task"}, "summary": "Title",
+            "description": "h3. x", "labels": ["product-gap"],
+        })
+
+
 class SlackTests(unittest.TestCase):
     def test_the_message_carries_only_the_key(self):
         slack = product_gaps.Slack("token", "C1")
@@ -235,6 +310,19 @@ class SlackTests(unittest.TestCase):
         self.assertEqual(slack.ask_ada("ENG-12"), "p")
         self.assertEqual(sent[0]["text"], "<@U0BM70V9VAR> please work ENG-12. A docs pull request found a product gap, "
                                           "and the ticket has the full context.")
+
+    def test_a_failed_permalink_still_records_that_ada_was_asked(self):
+        slack = product_gaps.Slack("token", "C1")
+
+        def call(method, payload):
+            if method == "chat.getPermalink":
+                raise HandOffError("ratelimited")
+            return {"ok": True, "channel": "C1", "ts": "1.2"}
+
+        slack._call = call
+        self.assertEqual(slack.ask_ada("ENG-12"), product_gaps.ASKED)
+        body = product_gaps.render_comment(product_gaps.Outcome(filed=[Filed("ENG-12", "a", "ada", "", product_gaps.ASKED)]))
+        self.assertIn("Ada, asked in Slack |", body)
 
     def test_anything_but_a_ticket_key_is_refused(self):
         with self.assertRaises(HandOffError):
