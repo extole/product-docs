@@ -41,7 +41,7 @@ When a customer triggers the chosen event, Extole creates a share link for them 
 
 **Step 2 — Create an API Key**
 
-You'll need to create a credential in their destination system (e.g., a HubSpot private app token, a Salesforce connected app key, or a Klaviyo API key). This is the token Extole will use to authenticate when posting to their endpoint.
+You'll need to create a credential in their destination system (e.g., a Salesforce connected app key or a Klaviyo API key). This is the token Extole will use to authenticate when posting to their endpoint. For HubSpot, use the [Extole app for HubSpot](/technical/partners/crm/hubspot) instead of a webhook.
 
 **Step 3 — Add the Credential in Extole**
 
@@ -143,26 +143,17 @@ Once Extole is pushing share links to your system via the outbound webhook, you 
 
 ### HubSpot
 
+Use the [Extole app for HubSpot](/technical/partners/crm/hubspot) instead of an outbound webhook. Installing the app creates the `extole_share_link` contact property, and the app writes each contact's share link to it. See [Create Share Links for HubSpot Contacts](/technical/partners/crm/hubspot#create-share-links-for-hubspot-contacts).
+
 <Accordion title="Implementation Details" icon="rotate-right">
-  **Step 1 — Create a custom contact property**
-
-  The webhook payload lands in HubSpot and needs to be written to a contact property. Create a dedicated property to hold the share link:
-
-  1. In HubSpot, go to Settings > Properties.
-  2. Click Create property and select Contact as the object type.
-  3. Set the Field type to URL (this makes the value clickable in the contact record and validates the format).
-  4. Name it something like Extole Share Link and save.
-
-  The Extole webhook should be configured to write share\_link to this property, matched on email or partner\_user\_id. Confirm the field mapping with your Solutions Architect.
-
-  **Step 2 — Use the share link in email**
+  **Use the share link in email**
 
   In any HubSpot marketing email or automated email, insert the link as a personalization token:
 
-  Place your cursor in the email body where the link should appear.
-  Click Personalize in the rich text toolbar.
-  Select Contact as the token type, then search for your Extole Share Link property.
-  Set a fallback value (e.g., your main referral program URL) in case the property is empty for some contacts.
+  1. Place your cursor in the email body where the link should appear.
+  2. Click Personalize in the rich text toolbar.
+  3. Select Contact as the token type, then search for the `extole_share_link` property.
+  4. Set a fallback value (e.g., your main referral program URL) in case the property is empty for some contacts.
 
   The token will resolve to that contact's personal share link at send time. This works in subject lines, body copy, and button URLs.
 

@@ -27,10 +27,12 @@ The app also adds an **Extole Activity** card to the contact record. It shows wh
 
 - A HubSpot **Professional** or **Enterprise** subscription for a hub that includes workflows. **Configure Events** runs on HubSpot workflows.
 - A HubSpot **Super Admin** to install the app and approve its access.
-- An **Extole access token** with the `USER_SUPPORT` and `CLIENT_ADMIN` scopes, created in the [Security Center](https://my.extole.com/security-center). See [Get a Token from My Extole](/api-reference/getting-started/authentication-overview#get-a-token-from-my-extole). The app uses `CLIENT_ADMIN` to create your HubSpot events in Extole.
+- An Extole user who is an admin of your Extole client. You sign in to the app as this user, and the app uses the user's `CLIENT_ADMIN` role to create your HubSpot events in Extole.
 - Forms on your site that are embedded with HubSpot's form embed code, if you use **Manage Advocate Codes**. **Configure Events** and **Manage Share Links** work without them.
 
 ## Set Up the Integration
+
+You can do Step 1 and Step 2 in either order. Step 3 needs both.
 
 ### Step 1: Install the HubSpot Integration in My Extole
 
@@ -38,9 +40,17 @@ Go to **Partners** > **HubSpot** and install the HubSpot integration. You connec
 
 ### Step 2: Install the Extole App in HubSpot
 
-1. Signed in to HubSpot as a Super Admin, open `https://hubspot-app.integration.extole.io/install`.
-2. Review the access the app requests, then click **Connect app**.
-3. HubSpot opens the app's **Settings** page. If it doesn't, open the Extole app in HubSpot and go to **Settings**.
+A HubSpot Super Admin installs the app once in each HubSpot account that connects to Extole.
+
+The app isn't listed on the HubSpot Marketplace. Install it from the install link that Extole provides.
+
+1. Sign in to HubSpot as a Super Admin.
+2. In the same browser, open the install link from Extole: `https://hubspot-app.integration.extole.io/install`. HubSpot opens its install screen for the **Extole** app.
+3. If your HubSpot login has access to more than one HubSpot account, choose the account to install the app in.
+4. Review the access the app requests, then click **Connect app**.
+5. When the install finishes, open the app's **Settings** tab. If HubSpot doesn't show the app, go to **Connected Apps** in HubSpot, open **Extole**, and go to **Settings**.
+
+The app requires access to contacts, contact properties, and workflows. It also requests optional access to deals, companies, tickets, custom objects, and forms.
 
 Installing the app creates the `extole_share_link` contact property, where the app writes share links.
 
@@ -53,15 +63,22 @@ Connect the HubSpot integration to your HubSpot portal from My Extole. This step
 3. Choose your HubSpot account and approve access. HubSpot returns you to My Extole, and the setting shows **Connected**.
 
 <Info>
-Keep one HubSpot integration in your Extole account. The app adds the events you create to that integration.
+Keep one HubSpot integration in your Extole account. The app adds the events you create to that integration. Sign in to your Extole client from one HubSpot portal only (Step 4). If two portals sign in to the same client, a **Connect** removes or turns off the other portal's events.
 </Info>
 
-### Step 4: Test the Connection in the App
+When the app is signed in to Extole (Step 4), each **Connect** also makes the integration's **HubSpot Events** tab match the events on the app's **Configure Events** tab. About 10 seconds after you connect, the app adds any missing event, turns each event on or off to match its HubSpot workflow, and removes any other event. An event that a campaign uses is turned off instead of removed. Each **Connect** also publishes any unpublished changes someone made to the integration in My Extole. So add HubSpot events in the app, not on the **HubSpot Events** tab. After you reinstall the HubSpot integration in **Partners**, click **Connect** to get your events back.
 
-After you connect in My Extole, add your Extole access token to the app and test the connection.
+### Step 4: Sign In to Extole in the App
 
-1. On the app's **Settings** page, paste your Extole access token into **Extole API token**.
-2. Click **Test Connection**. When the connection works, the app shows **Connected to Extole client** followed by your Extole client ID.
+Sign in to Extole from the app, then test that Extole can send to it.
+
+1. On the app's **Settings** page, under **Extole Connection**, click **Sign in with Extole**, then click **Continue to Extole sign-in**.
+2. Sign in as an admin of your Extole client, and choose the client. When you return to the app, it shows **Connected to Extole client** followed by your Extole client ID.
+3. Click **Test connection**. When Extole can send to the app, it shows **Test passed: Extole sends to this app**.
+
+To change the Extole client or user, click **Change Extole connection** and sign in again. **Check connection** confirms that the app can still reach Extole.
+
+**Revoke** stops Extole from sending to HubSpot. To connect again, click **Disconnect**, then **Connect**, on the HubSpot integration in My Extole.
 
 ## Send HubSpot Events to Extole
 
@@ -111,9 +128,17 @@ A new event starts with these field mappings, which you can change:
 
 You can also add the **Send Extole event** action to a workflow you build in HubSpot, on a Contact, Deal, Company, or Ticket. Set **Event name** to an event you saved on the **Configure Events** tab, and set **Include associated contact** to **Yes** or **No**.
 
+### Turn an Event Off or On
+
+On the **Configure Events** tab, click **More** on the event's row, then click **Deactivate**. The app turns off the event's HubSpot workflow, so HubSpot stops sending the event. Click **Activate** to turn it back on. The **Status** column shows **Active** or **Inactive**.
+
+When you deactivate an event, the app also turns the event off on the **HubSpot Events** tab of the HubSpot integration in My Extole. When you activate it, the app turns it back on, and adds the event back if it's missing there.
+
 ### Delete an Event
 
-When you delete an event, the app first checks whether an Extole campaign uses it. If no campaign does, click **Delete**. If a campaign does, the app names it. Remove the event from that campaign's **Triggered By** setting before you delete it, or click **Disable Instead** to turn the event's workflow off.
+Click **More** on the event's row, then click **Delete**. The app first checks whether an Extole campaign uses the event. If no campaign does, it shows **No Extole campaign uses this event.** Click **Delete**. The app deletes the HubSpot workflow and removes the event from the HubSpot integration in My Extole.
+
+If a campaign uses the event, the app names it. Remove the event from that campaign's **Triggered By** setting before you delete it, or click **Disable Instead** to turn the event's workflow off.
 
 ## Attribute Friends Who Submit HubSpot Forms
 
@@ -146,11 +171,12 @@ When an advocate creates a share link in an Extole share experience, Extole can 
 
 Extole sends the advocate's `email`, `first_name`, `last_name`, and `share_link` for each new share link from an advocate with an email address.
 
-To turn it on:
+The sync is on by default. Two switches control it, and they are the same setting, so turning either one off stops the sync:
 
-1. In My Extole, open the HubSpot integration's **Configuration** tab and make sure **Send share links to HubSpot** is on. It's on by default.
-2. In the app's **Settings**, open **Manage Share Links**, and under **Anonymous Advocate Sync**, turn the toggle to **Enabled**.
-3. To write the share link onto contacts that already exist in HubSpot, turn on **Update existing contacts with the share link**. When it's off, the app creates new contacts and leaves existing contacts unchanged.
+- In My Extole, **Send share links to HubSpot** on the HubSpot integration's **Configuration** tab.
+- In the app's **Settings**, **Anonymous Advocate Sync** on the **Manage Share Links** tab.
+
+To write the share link onto contacts that already exist in HubSpot, turn on **Update existing contacts with the share link** on the **Manage Share Links** tab. It shows when **Anonymous Advocate Sync** is on. When it's off, the app creates new contacts and leaves existing contacts unchanged.
 
 ## Show Referral Data on Contact Records
 
@@ -174,67 +200,10 @@ A contact without referral data shows **No referral data captured for this conta
 - **Cross-device attribution**: the advocate code is stored in the friend's browser. A friend who opens the share link on one device and submits the form on another isn't attributed.
 - **HubSpot forms only**: **Manage Advocate Codes** works with HubSpot's embedded forms only.
 
-## Custom Setups Without the App
-
-These setups connect HubSpot to Extole without the Extole app. They're kept for accounts that built the integration this way before the app existed.
-
-### Send Share Links to HubSpot's Contacts API
-
-Extole calls HubSpot's Contacts API directly from a campaign webhook.
-
-1. In your HubSpot developer account, create a private app with the `crm.objects.contacts.write` scope and generate a Bearer Token.
-2. In Extole's **Tech Center** > **Outbound Webhooks**, create a Client Key: select **Webhook** as the Key Type, **Password** as the Algorithm, and paste the Bearer Token as the key value.
-3. Create a webhook: Type **Generic**, Client Key set to the key from step 2, API URL `api.hubapi.com/crm/v3/objects/contacts`, method **POST**.
-4. Attach the webhook to the point in your Extole campaign that fires when a share link is created: the advocate journey's SHAREABLE event.
-
-A successful dispatch returns a `201` with a body resembling:
-
-```json
-{
-  "properties": {
-    "email": "test123@example.com",
-    "share_code": "test123",
-    "share_link": "share.test123@example.com",
-    "extole_app_type": "hubspot"
-  }
-}
-```
-
-Create the custom `share_link` and `share_code` contact properties in HubSpot so the contact records can hold them.
-
-### Send Form Completions with a Workflow Webhook
-
-1. Add a custom field to the HubSpot contact record and lead form, with internal name `advocate_code`.
-2. Add Extole's Core and Event [JavaScript tags](/technical/platform-integrations/javascript-sdk/index) to the lead form to track referral attribution even when the friend doesn't enter a code.
-3. In HubSpot, create a workflow that triggers a webhook every time a form is completed with `advocate_code` populated, or the field is populated on a contact record.
-4. Configure the workflow webhook: method **POST**, URL `api.extole.io/v5/events`, authentication **API Key** (an Extole access token), with a customized request body:
-
-```json
-{
-  "event_name": "signed_up",
-  "data": {
-    "email": "{{email}}",
-    "advocate_code": "{{advocate_code}}",
-    "first_name": "{{first_name}}",
-    "last_name": "{{last_name}}",
-    "event_date": "{{date}}",
-    "partner_conversion_id": "{{id}}",
-    "extole_app_type": "hubspot"
-  }
-}
-```
-
-### Send Deal Outcomes with a Workflow Webhook
-
-Repeat the workflow webhook setup above with the event name changed to `converted`, adding keys for `product` and `amount` to pass deal details. Configure a matching rule in the Extole campaign to reward the advocate once the criteria are met.
-
 ## FAQs
 
 **Does the advocate need to exist as a contact in HubSpot already?**
 No. **Anonymous Advocate Sync** creates the contact when it doesn't exist. To also write share links onto existing contacts, turn on **Update existing contacts with the share link**.
-
-**Can I use the app and a custom setup together?**
-Yes. Each capability is independent, so you can use the app for some and a custom setup for others.
 
 **Can I delete an event that a campaign uses?**
 Not until you remove it from the campaign's **Triggered By** setting. Until then, you can disable the event's workflow instead. See [Delete an Event](#delete-an-event).
