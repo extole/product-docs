@@ -9,10 +9,15 @@ A friend clicks a referral link and lands on the right page. After they sign up,
 
 The link is working. The landing page receives the advocate's referral code but not the program, so Extole works out the program itself. Two things can make it pick the wrong one:
 
-- **The advocate's share link does not name this program.** Extole then uses another program the advocate is in.
+- **The advocate's share link does not name this program.** Extole then picks one of the programs on the landing page itself, and it can pick another one.
 - **This program turned the friend away.** The friend did not pass one of the program's rules for new friends, so another program accepted them.
 
-Both causes behave the same on V3 targeting and on V4 targeting. One of the fixes differs, and the page says where.
+<Info>
+Extole has two targeting versions. V4 targeting, described on
+[Targeting](/guides/platform-overview/targeting), is the default for new accounts. The version is
+set per account, and other accounts can use V3 targeting. Your CSM can tell you which version your account uses.
+The causes and the fixes on this page apply to both versions, except how Extole chooses a program when the share link does not name one, which the page describes for each.
+</Info>
 
 <Note>
 An advocate who clicks a call to action and gets another program's share experience is a separate problem. See
@@ -29,13 +34,16 @@ A request can name the program in several ways, such as a promotion link, a coup
 When Extole goes by the advocate's code:
 
 - If the code's label belongs to a program that serves the landing page, that program gets the friend.
-- If the code has no label, or no program on the landing page uses its label, Extole falls back to
+- If the code has no label, or no program on the landing page uses its label, on V3 targeting Extole falls back to
   another program the advocate is already in. That program may have nothing to do with the link the
   friend clicked.
+- On V4 targeting, in the same case, Extole ranks the programs on the landing page by journey priority, then by
+  programs the friend is already in. The program the advocate was in most recently only breaks a tie, and if
+  programs still tie, Extole can pick any of them.
 
 A click on a share link sends Extole the share id when the link has one, together with the advocate's code and its label. Requests that your landing page makes after the click do not carry the share id or the label unless your page passes them on, so they can depend on the advocate's code alone.
 
-This shows up only for advocates who are in more than one program. It follows the advocate, not the friend: every friend who uses the same advocate's link gets the same program, every time. A clean browser does not clear it. Two testers who use different advocates' links can each get a consistent result, and the two results can disagree.
+On V3 targeting, this shows up only for advocates who are in more than one program. It follows the advocate, not the friend: every friend who uses the same advocate's link gets the same program, every time. A clean browser does not clear it. Two testers who use different advocates' links can each get a consistent result, and the two results can disagree. On V4 targeting, it can happen with any advocate's link when the landing page serves more than one program, and the result does not always repeat.
 
 ## When This Program Turned the Friend Away
 
@@ -70,15 +78,7 @@ The hint is a preference. Extole tries the named program first. If that program 
 
 ### Strict: Require the Program
 
-Use a required parameter only when a friend must never be credited to another program. The parameter depends on which targeting version your account uses.
-
-On V3 targeting, use `extole_required_labels`. It works only for campaigns that target by program label, and it does nothing for other campaigns. Your CSM can tell you whether yours do. A required label goes through the label setup on your account, such as labels that forward to a program and labels that belong to a program.
-
-```
-https://www.example.com/your-landing-page?extole_required_labels=your-program-label
-```
-
-On V4 targeting, use `extole_target`. V4 targeting ignores `extole_required_labels`. `extole_target` must spell the program label exactly. Capital letters do not matter.
+Use a required parameter only when a friend must never be credited to another program. Use `extole_target`. It works on both targeting versions. `extole_target` must spell the program label exactly. Capital letters in the label do not matter, but `program:` must be lowercase.
 
 ```
 https://www.example.com/your-landing-page?extole_target=program:your-program-label
