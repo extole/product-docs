@@ -3,9 +3,10 @@ title: "Targeting"
 description: "This document explains how Extole’s targeting system selects the correct campaign and referral relationship for an event using explicit targeting, required matching rules, ranking logic, and fallback behavior."
 ---
 
-> 📌 This targeting description applies to upgraded clients
->
-> Please note that this doc covers our latest targeting technology, which is implemented for new and upgraded clients on Flow Builder. If you have questions about whether or not this doc applies to you and your programs, please reach out to your CSM.
+<Info>
+Extole has two targeting versions. V4 targeting is the default for new accounts. The version is set per account, and other accounts can use V3 targeting. Your CSM can tell you which version your account uses.
+This page describes V4 targeting and notes where V3 targeting differs.
+</Info>
 
 # Extole Targeting System
 
@@ -38,26 +39,30 @@ Among the remaining campaigns, the system:
 3. Ranks candidates by priority, recency, and referral relationship.
 4. Selects one campaign.
 
-If no campaign qualifies, Extole fires an **unattributed event**. No campaign receives credit.
+If campaigns support the event but none of them qualifies, Extole records an **unattributed event**. No campaign receives credit. If no campaign supports the event, Extole records nothing.
 
 ***
 
 ## Key Rules
 
-### 1. Explicit Targeting Always Wins
+### 1. Explicit Targeting Comes First
 
 If the event includes a specific targeting value, the system follows that first.
 
-Examples of explicit targeting include:
+Extole checks explicit targeting values in this order:
 
-- `coupon_code`
-- `share_id`
-- `advocate_code`
-- `journey.campaign_id`
+1. `journey.campaign_id`: the campaign it names.
+2. `journey.label`: the program it names.
+3. `promotable_code`: the program of the promotion link.
+4. `coupon_code`: the campaign of the reward that carried the coupon, then that reward's program.
+5. `share_id`: the campaign the share came from, then the advocate's program.
+6. `advocate_code`: the advocate's program.
 
-These values override normal priority rules.
+Other share values are checked between `share_id` and `advocate_code`.
 
-For example, if a coupon belongs to Campaign A, Campaign A wins even if Campaign B has a higher priority.
+Each value limits the choice to its campaign or program, and ranking applies only among those campaigns. If none of them qualifies for the event, Extole moves to the next value in the list. If no value leads to a qualifying campaign, Extole ranks every campaign that supports the event.
+
+For example, if Extole issued a coupon as a reward from Campaign A, Campaign A wins even if Campaign B has a higher priority. That holds when Campaign A qualifies for the event and no value higher in the list picks another campaign.
 
 ***
 
@@ -65,10 +70,11 @@ For example, if a coupon belongs to Campaign A, Campaign A wins even if Campaign
 
 When multiple campaigns could apply, the system ranks them using:
 
-1. Journey priority
-2. Journey ranking hints<br />Used when the request contains a partner ID that points to an existing journey.
-3. Journey recency<br />The most recent journey wins.
-4. Referral relationship journey recency
+1. Selector<br />A business event, reward, or call-to-action that uses the `MATCHING_CAMPAIGN` selector ranks first.
+2. Journey priority
+3. Partner IDs<br />Used when the event carries a partner ID that also appears on the person's earlier events, or an advocate partner ID that appears on the advocate's earlier events. The campaign where that earlier event happened ranks first, then other campaigns in its program.
+4. Journey recency<br />The campaign with the person's most recent journey wins.
+5. Referral relationship journey recency<br />The campaign with the advocate's most recent journey wins.
 
 ***
 
@@ -84,13 +90,15 @@ For example:
 
 In this case, the signup event can move the user to Campaign B.
 
-To prevent this behavior, Campaign A must also support the signup event.
+If Campaign A also supports the signup event, Campaign A becomes a candidate too. It wins only if its journey priority is at least as high as Campaign B's. Journey recency, which favors Campaign A, applies only between journeys of equal priority.
+
+This is V4 targeting behavior. On V3 targeting, if the person entered Campaign A through the program's label and Campaign A is live, Extole doesn't start the same journey for the person in Campaign B.
 
 ***
 
 ### 4. Required Targeting Groups Must Match
 
-Campaigns may have required targeting groups such as:
+An event can carry required targeting in its `target` parameter, such as:
 
 ```text
 target=journey_name:XYZ
@@ -98,20 +106,20 @@ target=campaign_id:XYZ
 target=program:XYZ
 ```
 
-If required targeting groups do not match, targeting stops. No campaign matches, and no content is shown.
+If campaigns support the event but none of them matches the required targeting, no campaign gets credit for that business event or call-to-action, and Extole records an unattributed event. Targeting for any other business event or call-to-action that the same event triggers continues as usual.
 
 ***
 
 ## Targeting Flow
 
 1. A person triggers an event, such as a signup or purchase.
-2. The system gathers all active campaigns.
+2. The system gathers every campaign that isn't stopped. A paused or ended campaign takes part only with the business events, rewards, and calls-to-action that stay on while it's paused or ended.
 3. Campaigns that clearly do not apply are filtered out.
 4. The system checks whether the event includes explicit targeting, such as a coupon, share ID, or campaign ID.
-5. If explicit targeting identifies a single campaign, that campaign is selected.
+5. If explicit targeting points to campaigns that qualify for the event, the highest-ranked of them is selected. If none qualifies, the system tries the next targeting value.
 6. Otherwise, matching campaigns are ranked.
 7. The highest-ranked matching campaign wins.
-8. If no campaign qualifies, the event is unattributed.
+8. If campaigns support the event but none qualifies, the event is unattributed.
 
 ***
 
@@ -129,13 +137,13 @@ If required targeting groups do not match, targeting stops. No campaign matches,
 
 The event includes a `coupon_code`.
 
-Because `coupon_code` is an explicit targeting parameter, the system immediately routes the purchase to the correct campaign.
+Extole looks for the reward that carried the coupon. If Extole didn't issue the coupon as a friend reward, the coupon doesn't affect targeting.
 
-Priority and recency do not matter.
+If the reward's campaign qualifies for the purchase, that campaign gets credit, even if another campaign has a higher priority or a more recent journey. If it doesn't qualify, Extole tries the campaigns in the reward's program, then ranks the remaining campaigns. A value higher in the list, such as `journey.campaign_id`, is checked before the coupon.
 
 #### Expected Behavior
 
-The correct campaign always gets credit.
+The campaign that issued the coupon gets credit if it qualifies for the purchase.
 
 ***
 
@@ -172,11 +180,11 @@ The friend stays tied to the correct referral campaign.
 
 `journey.campaign_id` is a high-priority targeting hint.
 
-It forces creation or reuse of the correct journey, strongly favoring Campaign A.
+If Campaign A supports the event and qualifies for it, Extole starts or continues the person's journey in Campaign A. If not, Extole moves to the next targeting value.
 
 #### Expected Behavior
 
-The user continues in Campaign A even without a referral link.
+The user continues in Campaign A even without a referral link, as long as Campaign A supports the event.
 
 ***
 
@@ -196,15 +204,15 @@ Campaign A does not match because it does not support the signup step.
 
 Campaign B matches, so the user is pulled into Campaign B.
 
-Programs are not exclusive.
+On V4 targeting, programs are not exclusive.
 
 #### Expected Behavior
 
-The signup goes to Campaign B.
+On V4 targeting, the signup goes to Campaign B.
 
 #### Important
 
-To avoid this behavior, add the signup event to Campaign A.
+Adding the signup event to Campaign A makes Campaign A a candidate too. If both journeys have the same priority, Campaign A wins, because the person already has a journey there. If Campaign B's journey has a higher priority, Campaign B still wins.
 
 ***
 
@@ -222,9 +230,11 @@ If the referral includes hints such as a share ID or coupon code, candidates are
 
 Remaining candidates are ranked by:
 
-1. Friend journey priority
-2. Friend journey recency
-3. Advocate journey recency
+1. Selector
+2. Friend journey priority
+3. Partner IDs
+4. Friend journey recency
+5. Advocate journey recency
 
 #### Expected Behavior
 
@@ -243,7 +253,7 @@ The most relevant journey wins.
 
 #### What Happens
 
-The system does not stick to stopped campaigns.
+The system does not stick to stopped campaigns. A paused or ended campaign is different: it can still win events for the business events, rewards, and calls-to-action that stay on while it's paused or ended.
 
 Campaign B wins.
 
@@ -336,11 +346,11 @@ The targeting system chooses the best campaign by combining strict matching rule
 
 The most important principles are:
 
-1. Explicit targeting wins first.
+1. Explicit targeting comes first, when its campaign qualifies for the event.
 2. Required targeting groups must match.
-3. Programs are not exclusive.
+3. On V4 targeting, programs are not exclusive.
 4. Stopped campaigns are not sticky.
 5. Campaigns must support the relevant event to receive credit.
-6. When no campaign qualifies, the event is unattributed.
+6. When campaigns support the event but none qualifies, the event is unattributed.
 
 <br />
