@@ -30,7 +30,6 @@ POST https://api.extole.io/v4/erasures
 ```http Response
 Sample Response:
 {
-  "id": "8620b00dea6d786780a3bb0d9",
   "status": "COMPLETED",
   "note": "Your custom context",
   "created_date": "2019-09-03T20:38:01.755Z"
@@ -41,8 +40,10 @@ Sample Response:
 
 The `status` in the response says whether Extole completed the erasure:
 
-- **`COMPLETED`**: Extole processed the request.
-- **`FAILED`**: Extole couldn't complete the erasure. Email the Support Team at [support@extole.com](mailto:support@extole.com) with the erasure `id` from the response, and don't confirm the erasure to the person until Support resolves it.
+- **`COMPLETED`**: Extole processed the request. This includes a request that matched no profile, so `COMPLETED` doesn't tell you whether Extole found the person.
+- **`FAILED`**: Extole couldn't complete the erasure. Email the Support Team at [support@extole.com](mailto:support@extole.com) with the email address or `partner_user_id` you sent and the `created_date` from the response, and don't confirm the erasure to the person until Support resolves it.
+
+The response is the only result the API returns. There's no endpoint or report that lists past erasure requests or their results, so record each response in your own system, for example next to the tracking ID you sent in `note`.
 
 ## How Extole Matches the Email Address
 
@@ -86,7 +87,7 @@ A request with neither `email` nor `partner_user_id` returns HTTP 400 with the c
 
 ### Erasing by Your Own Identifier
 
-To erase a person by your own identifier instead of an email address, send `partner_user_id` in place of `email`. Extole doesn't check the value as an email address:
+To erase a person by your own identifier instead of an email address, send `partner_user_id` in place of `email`. Extole doesn't check the value as an email address. The request field must be named `partner_user_id`, and Extole matches its value only against the partner user ID on a profile: the value your integration sent as `partner_user_id`. A value that matches no partner user ID returns `COMPLETED` and erases nothing.
 
 ```http
 POST https://api.extole.io/v4/erasures
@@ -95,5 +96,7 @@ POST https://api.extole.io/v4/erasures
   "note":"Additional context like a tracking id in your own system"
 }
 ```
+
+The erasure API doesn't accept a person key, such as a member number or an account number that your campaigns declare under its own name. For the difference between a partner user ID and a person key, see [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile#identity-keys-and-person-keys). To erase a person you know only by a person key, find their profile with [Search for persons](/api-reference/persons/search-for-persons), which accepts the key in `name:value` form, and then erase it by the email address on the profile.
 
 [//]: ___
