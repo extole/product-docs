@@ -141,6 +141,28 @@ For the full steps in each direction, see [PGP Encryption for SFTP Files](/techn
 
 Using your own SFTP program, follow its instructions to configure your private key.
 
+Connect to `sftp.extole.io` on port 22 with your server's **Username** and your private key.
+
+#### Verify Extole's Host Key
+
+The first time your SFTP client connects, it shows the server's host key fingerprint and asks whether to trust it. Compare it with Extole's host key before you accept:
+
+| Field | Value |
+|---|---|
+| Key type | RSA, 2048-bit |
+| SHA-256 fingerprint | `SHA256:M6x4OUpAH5C2vKX3FYgEhbDFkzBF1FbM7ujjsnRcU/I` |
+| MD5 fingerprint | `7f:9e:c1:47:43:eb:15:57:e3:17:34:98:83:1b:05:38` |
+
+This is the only host key the server offers. If you connect to `sftp.extole.com`, the server returns the same key. Most clients show the SHA-256 form; some older clients show the MD5 form.
+
+To read the fingerprint yourself before you connect, run:
+
+```bash
+ssh-keyscan -t rsa sftp.extole.io | ssh-keygen -lf -
+```
+
+If the fingerprint doesn't match, don't connect, and email [support@extole.com](mailto:support@extole.com).
+
 [//]: ___
 
 ## Uploading to Extole's SFTP server
@@ -152,7 +174,7 @@ Using your own SFTP program, follow its instructions to configure your private k
 The following conventions are used by almost all files at Extole to ensure file transfer consistency:
 
 * Name the file based on the event name (ex: reviews-20201015.csv) or add an "event_name" column to your file and Extole will create events in your campaign based on the file name or value.
-  * NOTE: Previous SFTP directories are not affected by this feature. The priority goes as follows: "event_name" specified in a row, file name, then "unspecified" if neither are defined.
+  * NOTE: Previous SFTP directories are not affected by this feature. To see the event name each row of a file was sent under, see [Trace a File Through Its Batch Job](/technical/troubleshooting/debug-an-inbound-integration#trace-a-file-through-its-batch-job).
   * The event name used in the file name will be used when posting to the **api.extole.io/v5/events** endpoint if no event is specified in the file.
 * Each file type goes into its own directory on the Extole SFTP system.
 * All files are encoded as UTF-8.

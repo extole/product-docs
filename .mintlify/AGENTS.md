@@ -143,10 +143,57 @@ written from the behavior.
   warning and not a fact; delete the sentence.
 - A platform defect is not product behavior. Describe the supported procedure; the defect goes
   to the engineering ticket, not to the page.
+- A missing feature is not a procedure. Teach a setting only for the job it exists to do. Its
+  `display_name` and `description` in the component, or its name when it has neither, must name
+  the outcome the reader wants, not a mechanism that outcome depends on. When no setting does,
+  say in one sentence that the product does not do it, and give the route the surrounding pages
+  give for that, or no route when they give none. Do not teach changing a setting meant for
+  something else to get the effect, and do not name that setting in a warning. A page may still
+  explain how the product computes a value and where to read it, as long as it stops there. A
+  setting that groups, orders or routes events, journeys, rewards or people, or sets an event's
+  own name, is never the way to change a metric, a label, a report or any other effect it is not
+  named for. Examples are **journeyName**, **sequence**, **eventName**, an event's aliases, and a
+  component's socket or parent. The gap goes to a ticket, linked from the pull request, not the
+  page.
 
 Text promoted from an internal source (an agent's lessons, an investigation, a support thread)
 is rewritten under this rule before it is placed, sentence by sentence. The source's facts
 carry over; its register does not.
+
+## Who a page sends the reader to
+
+A page gives the reader a way to finish the task themselves. It names a person only when a
+person is the route. Apply this section to the text you write or rewrite, and to a line a
+task asks you to fix.
+
+- **Steps first.** If the reader can do the task in My Extole or over the API, give the steps
+  or link to the page that has them. Don't write "contact your CSM to set this up" for a task
+  with steps.
+- **No closing help line.** Delete "If you have any questions, contact …" and "reach out for
+  help" at the end of a section whose steps are complete. It tells the reader nothing.
+- **A problem with the reader's own account or programs** goes to Extole Chat, then to a
+  support ticket: "Ask Extole Chat. If a reply doesn't solve the problem, click **File a
+  support ticket** on that reply." Extole Chat appears in My Extole as **Ask Extole**.
+- **Extole Chat is never the only way to do a task.** Not every account has it. Give the My
+  Extole steps or the API request first, then offer Extole Chat as another way.
+- **A page for a reader who may not use My Extole**, such as an API Reference page, sends an
+  unresolved error to `support@extole.com`, and says what to include.
+- **A commercial request** goes to the Customer Success Manager (CSM), or to Extole's Sales
+  team for a reader with no CSM: a plan change, an upgrade, another product, pricing, the
+  contract, billing, a renewal, a cancellation. A page may also name the CSM for program
+  strategy: planning a program, reviewing results, choosing an A/B test.
+- **Something in a partner's product** goes to that partner's own team: a value from the
+  partner's console, or a setting only the partner changes.
+- **A task only Extole can do** is stated in one sentence, with Extole Support as the route
+  and the details to send. Examples are a change in a reward partner account that Extole
+  holds, and a correction to recorded data. Don't describe a way around it; the rule on a
+  missing feature in **Write how it works, never how it fails** applies.
+- **One name for each route.** Don't send the reader to an "Implementation Manager", a
+  "Solutions Architect", a "Solutions Engineer", a "Launch Team", a "Client Services Manager"
+  or "your Extole team". Use the routes above.
+
+A new contact route, or a change to one, is a commitment on Extole's behalf. Say in the pull
+request which route each changed line had and which it has now.
 
 ## Write in the reader's words, not the code's
 
