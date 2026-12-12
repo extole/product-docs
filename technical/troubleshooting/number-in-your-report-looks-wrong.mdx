@@ -1,0 +1,60 @@
+---
+title: "When a Number in Your Report Looks Wrong"
+description: "When a report shows zero, a sudden drop, or a figure that doesn't match your own data, check real incoming events first to tell missing data, missing fields, filters, and real change apart."
+---
+
+# Overview
+
+When a report shows zero, a sudden drop, or a figure that doesn't match your own data, the cause is usually one of four things: the data never reached Extole, it arrived without the field the report needs, the report's filters leave it out, or the change is real. Check real incoming events before anything else: it is the fastest way to tell these apart.
+
+## Start Here: What Kind of Problem Is It?
+
+Name the symptom first. Each one points to a different first check.
+
+| Symptom | Example | Check first |
+| --- | --- | --- |
+| A metric shows zero | Revenue is \$0 for a program, but conversions are counted | Do the incoming conversion events carry an amount? |
+| A metric stopped | No new conversions since a certain date | Are any events of that type arriving at all? |
+| A sudden drop | Weekly sign-ups fell by half | Did earlier events in the referral journey (clicks, shares) drop too, and when? |
+| A mismatch | Extole's count differs from your own system | Do both use the same period, definition and filters? |
+
+## The Checks, in Order
+
+1. **Pin down the scope.** Which program or campaign, which metric, and which exact dates. "This year" or "year to date" should become real dates before you run anything.
+2. **Check the setup.** Confirm the campaign is set to capture this metric. For revenue, the Converted business event must read an amount from the field the campaign is configured to use (for example `cart_value`). A correct setup does not prove the data arrives, so always continue to step 3.
+3. **Look at real incoming events.** Open a few recent events of the type the metric depends on (for revenue, the conversion events) in **Input Events By Event Time** or **Input Records**. See [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration#debugging-reports-check-the-whole-feed). Check three things:
+    - Are events arriving at all, and when did the last one arrive?
+    - Does each event carry the field the metric needs, under the expected name?
+    - Where do they come from: website tags, the Shopify app, an API call, or another system such as a CRM?
+4. **Compare with something that works.** If another program on the account reports correctly, compare one of its events with one from the program that doesn't. The missing field or different source usually shows up immediately.
+5. **Check the report itself.** Some reports count only a subset: for example only new, eligible, or US-based participants, or only one program. A drop or gap can come from those filters rather than from missing data.
+6. **Check the timing.** For a drop, chart the metric by week alongside earlier events in the referral journey (share clicks, shares). If they all fall together, the change is in activity, not tracking. Look for a date where something changed: a site migration, a campaign switch, a holiday.
+7. **Run a test.** Create a test share and sign-up or purchase, then confirm the event arrives with the expected fields.
+
+If events never arrived, send or reconnect them. If they arrived without the needed field, add that field on the next events. If they stopped on a date, fix the feed and run a test. If the report's filters leave rows out, widen or clear those filters. If earlier events in the referral journey fell together, treat the change as real activity.
+
+## Common Causes
+
+| What you see | What the events show | What it means | What fixes it |
+| --- | --- | --- | --- |
+| Conversions counted, revenue \$0 | Conversion events carry no value in the amount field the campaign is configured to read | The Converted business event is set to read an amount from a field that is missing on these events | Add the amount to the conversion your system sends |
+| Revenue or conversions stop on a date | No conversion events after that date | Tracking broke: a tag was removed, a site was migrated, or an integration (such as the Shopify app) isn't connected | Reinstall or reconnect the tag or integration, then run a test purchase |
+| Revenue lower than expected | Some events have the amount, some don't, or it is under a different field name | Different purchase flows send different data | Align all flows to send the same field |
+| Purchases arrive, but not in the program | Events arrive under a different event name than the campaign listens for | The campaign is waiting for one event name while your site sends another | Send the expected event name, or ask Support to map one to the other |
+| Totals differ from your own system | Same events, different counting | Different dates, time zones, definitions (issued vs. fulfilled rewards) or filters | Line up period, time zone and definition before comparing |
+
+## When to Contact Support
+
+Contact Support if events arrive with the right fields but the report still looks wrong, or if you can't tell where your events come from. Include:
+
+- The program or campaign, the metric, and the exact dates
+- A link to the report you ran
+- What you expected and why (for example, your own system's figure)
+- Anything that changed around that date: a site migration, a new integration, a campaign switch
+
+## Related
+
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
+- [Scheduled Report Is Empty or Missing a Period](/technical/troubleshooting/scheduled-report-is-empty-or-missing-a-period)
+- [How to Run a Report](/guides/dashboards-and-reporting/configuring-reports/how-to-run-a-report)
+- [How to Track Referral Revenue Generated by Your Program](/guides/platform-overview/implementing-your-referral-program/technical-items/how-to-track-referral-revenue-generated-by-your-program)
