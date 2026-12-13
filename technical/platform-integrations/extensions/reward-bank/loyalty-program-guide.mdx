@@ -249,6 +249,15 @@ Create one Collectible Reward per way to earn, named so the value is obvious.
 * **Fixed** — a set number of points, for actions with no monetary value such as a review or an app download.
 * **Dynamic** — a percentage of the transaction, for purchases. A maximum per transaction is required; set it deliberately rather than high, because it is the cap on what a single event can cost you.
 
+Each Collectible Reward is a component in the Reward Bank extension's **Collectible Rewards** setting, a socket named `valueRewardSuppliers`. To add one over the API:
+
+1. Find the components that fit that socket, and copy one into it, as [Find a Component That Fits a Socket](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-component-that-fits-a-socket) describes.
+2. Set the copy's **Fixed Value** (`faceValue`) and **Denomination** (`faceValueType`). For a dynamic reward, also set **Use Dynamic Value** (`dynamicValue`), **Dynamic value** (`cashBackPercentage`) as a percent of the transaction value, so `1000` gives 10 points per \$1, and the minimum and maximum per transaction (`cashBackMin`, `cashBackMax`). See [Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest).
+3. Publish the Reward Bank extension, as My Extole does after **+ New Collectible Reward**. The copy in step 1 already adds the Collectible Reward's reward supplier to your account, so the supplier can exist before you publish.
+4. On the campaign that handles the event that earns it, set the **Reward** to that reward supplier, and publish that campaign.
+
+Add Collectible Rewards only through that socket. The Reward Bank balance counts only reward suppliers built from a component in `valueRewardSuppliers`. The balance checks the first entry in each reward supplier's `component_references`. A reward supplier made any other way, for example with `POST /v6/reward-suppliers` and a reference to the Reward Bank component itself, still issues rewards, but the balance does not count them.
+
 Supported Reward Bank Collectible Rewards can also expire on a fixed date or after a delay from the
 earn date. Republish an existing campaign after adding expiration so new rewards receive the
 setting; rewards already issued keep their existing expiration.
