@@ -123,8 +123,8 @@ def reply(payload):
 
 class ClassifyTests(unittest.TestCase):
     def test_the_model_reads_the_authors_rebuttal_and_can_withdraw_the_ask(self):
-        client = mock.Mock()
-        client.messages.create.side_effect = [reply({
+        client = mock.MagicMock()
+        client.messages.stream.return_value.__enter__.return_value.get_final_message.side_effect = [reply({
             "verdict": "merge-floor", "one_line": "The anchor resolves.", "human_question": "", "reserved": "",
             "send_back": [], "claims": [], "reasons": [], "related_open": [], "suggestions": [],
             "earlier_asks": [{"ask": "E1", "status": "withdrawn", "reason": "The anchor resolves, as the author says."}],
@@ -135,7 +135,7 @@ class ClassifyTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"anthropic": SimpleNamespace(Anthropic=lambda: client)}), \
                 mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test"}):
             verdict = pr_judge.classify(pull, "rubric", "standards", FloorResult(), "extole/product-docs", ".")
-        context = client.messages.create.call_args.kwargs["messages"][0]["content"]
+        context = client.messages.stream.call_args.kwargs["messages"][0]["content"]
         self.assertIn("<<<AUTHOR REPLIES (comments by the pull request's author, extole-garry[bot]", context)
         self.assertIn(json.dumps(REBUTTAL), context)
         self.assertEqual(verdict["verdict"], "merge-floor")
