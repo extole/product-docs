@@ -67,16 +67,19 @@ These are the only reasons for `needs-human`. Each one names a decision that sou
   `scripts/`, `url-map.json`, or the rubric. These govern every later change.
 - **R5. A commitment.** A statement that promises something on Extole's behalf: a support
   process, a time to respond, pricing, compliance, or a contact route that the standards do not
-  list. #109 moved a Tango contact address to "go through Extole Support". That is a business
-  decision, and no code states it.
+  list. That is a business decision, and no code states it. #109 moved a Tango contact address to
+  "go through Extole Support" before the standards listed any route.
 
   `.mintlify/AGENTS.md` » Who a page sends the reader to lists the contact routes that the docs
   owner already approved. A sentence that sends the reader along one of those routes, for the kind
-  of request that the section gives the route to, is not R5. Its claim stays `not-in-source`, so the
-  docs owner sees it in the claims list. A sentence that uses a listed route for another kind of
-  request, or a name that the section rules out, is a `send-back` on J8. R5 still applies when the
-  sentence adds a promise to the route, such as a time to respond or a result, and when it
-  describes steps that Extole's staff follow.
+  of request that the section gives the route to, is not R5. That holds for a line that moves from
+  another route onto the listed one too. Its claim stays `not-in-source`, so the docs owner sees it
+  in the claims list. A sentence that uses a listed route for another kind of
+  request, or a name that the section rules out, is a `send-back` on J8. The task that the
+  sentence names is part of the route: "To have a recorded event sent again, contact Extole
+  Support with the webhook's name" follows the listed route for a task that only Extole can do,
+  and it promises nothing more. R5 still applies when the sentence adds a promise to the route,
+  such as a time to respond or a price, and when it describes steps that Extole's staff follow.
 
 A question that CI, the filesystem check, or a read of source or of an account can answer is never
 a reserved question. If a draft reason reads "a person should confirm that ...", the judge must try
@@ -161,7 +164,7 @@ What each status leads to:
 | Status | Verdict |
 |---|---|
 | `contradicted` or `partly` | `send-back`, with the docs sentence the source supports |
-| `not-in-source`, where it is a commitment or a policy | R5 |
+| `not-in-source`, where it is a commitment or a policy, except a sentence in the next row | R5 |
 | `not-in-source`, where it only sends the reader along a contact route that the standards list | No hold. The claim stays in the claims list |
 | `not-in-source`, where no account the verifier can read shows it | R3 |
 | `unreadable` | `needs-human` (the judge is unsure). The comment names the repository the judge could not read |
@@ -274,11 +277,10 @@ Each round reads the judge's last send-back review on an earlier commit:
    - `done`: the current diff makes the edit.
    - `open`: it still applies. The judge repeats it in the review, so do not write it again in
      `send_back`.
-   - `withdrawn`: it was wrong. Give the reason, which goes in the comment.
-
-   An earlier ask that only waits for a person to answer a reserved question is `withdrawn`. The
-   reason says that the question is now in `human_question`. Left `open`, it holds the verdict at
-   `send-back` on an ask that no edit can close.
+   - `withdrawn`: it was wrong, or it only waits for a person to answer a reserved question. Give
+     the reason, which goes in the comment. For a reserved question, the reason says that the
+     question is now in `human_question`. Left `open`, such an ask holds the verdict at `send-back`
+     on an ask that no edit can close.
 3. When the reply leaves an ask out, the judge asks once more for `earlier_asks` alone. An ask that
    is still left out is not carried. The verdict is `needs-human`, reported as "the judge is
    unsure", and the question names each such ask.
@@ -414,8 +416,9 @@ The judge returns one object:
 
 - `verdict`: one of the six.
 - `one_line`: the sentence a reviewer reads first.
-- `human_question`: exactly one sentence that names the page and quotes the text a person
-  decides. Write it for `needs-human`, and for any other verdict where a reserved question applies.
+- `human_question`: exactly one sentence. When the question is about text on a page, it names the
+  page and quotes that text. Write it for `needs-human`, and for any other verdict where a reserved
+  question applies.
 - `reserved`: the R number of that question, or empty.
 - `send_back`: for `send-back`, each edit the author must make, with the file and the sentence.
 - `claims`: each claim, with its status and the repository that settled it. The private record also
