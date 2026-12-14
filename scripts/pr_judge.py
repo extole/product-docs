@@ -51,6 +51,7 @@ VERDICTS = (
 )
 
 MODEL = os.environ.get("PR_JUDGE_MODEL", "claude-opus-5")
+MAX_OUTPUT_TOKENS = 32000
 PER_FILE_PATCH_BUDGET = 20000
 TOTAL_PATCH_BUDGET = 180000
 CANARY_HEADING = re.compile(r"^##\s+Canary\s*$", re.MULTILINE)
@@ -572,13 +573,14 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
         "cache_control": {"type": "ephemeral"},
     }]
     try:
-        response = client.messages.create(
+        with client.messages.stream(
             model=MODEL,
-            max_tokens=6000,
+            max_tokens=MAX_OUTPUT_TOKENS,
             system=system,
             messages=[{"role": "user", "content": context}],
             output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
-        )
+        ) as stream:
+            response = stream.get_final_message()
     except Exception as error:  # noqa: BLE001
         return fallback(f"The judge could not run: {type(error).__name__}.", [str(error)[:300]])
 
