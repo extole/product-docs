@@ -340,7 +340,7 @@ def verdict_status(verdict: dict) -> tuple[str, str]:
         return "failure", f"{label}: the judge comment says what must change before merging."
     if label == "needs-human":
         return "success", "needs-human: answer the judge's question before merging."
-    return "success", f"{label}: the floor passed and every claim was settled from source."
+    return "success", f"{label}: the floor passed, and no claim or question holds the change."
 
 
 def workflow_run_url(repo: str) -> str | None:
