@@ -67,13 +67,14 @@ These are the only reasons for `needs-human`. Each one names a decision that sou
   `scripts/`, `url-map.json`, or the rubric. These govern every later change.
 - **R5. A commitment.** A statement that promises something on Extole's behalf: a support
   process, a time to respond, pricing, compliance, or a contact route that the standards do not
-  list. #109 moved a Tango contact address to "go through Extole Support". That is a business
-  decision, and no code states it.
+  list. That is a business decision, and no code states it. #109 moved a Tango contact address to
+  "go through Extole Support" before the standards listed any route.
 
   `.mintlify/AGENTS.md` » Who a page sends the reader to lists the contact routes that the docs
   owner already approved. A sentence that sends the reader along one of those routes, for the kind
-  of request that the section gives the route to, is not R5. Its claim stays `not-in-source`, so the
-  docs owner sees it in the claims list. A sentence that uses a listed route for another kind of
+  of request that the section gives the route to, is not R5. That holds for a line that moves from
+  another route onto the listed one too. Its claim stays `not-in-source`, so the docs owner sees it
+  in the claims list. A sentence that uses a listed route for another kind of
   request, or a name that the section rules out, is a `send-back` on J8. R5 still applies when the
   sentence adds a promise to the route, such as a time to respond or a result, and when it
   describes steps that Extole's staff follow.
@@ -161,7 +162,7 @@ What each status leads to:
 | Status | Verdict |
 |---|---|
 | `contradicted` or `partly` | `send-back`, with the docs sentence the source supports |
-| `not-in-source`, where it is a commitment or a policy | R5 |
+| `not-in-source`, where it is a commitment or a policy, except a sentence in the next row | R5 |
 | `not-in-source`, where it only sends the reader along a contact route that the standards list | No hold. The claim stays in the claims list |
 | `not-in-source`, where no account the verifier can read shows it | R3 |
 | `unreadable` | `needs-human` (the judge is unsure). The comment names the repository the judge could not read |
