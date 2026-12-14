@@ -139,7 +139,8 @@ Judge the change against the corpus (one home, displacement), not the diff alone
 
 ACCOUNT_AGAIN = """Your reply left out these earlier asks in `earlier_asks`: {labels}. Return `earlier_asks` \
 with one entry for each of them, with `ask` set to the label alone, such as "E1". Use `done` when the current diff \
-makes the edit, `open` when it still applies, and `withdrawn` with the reason when it was wrong. For an ask the \
+makes the edit, `open` when it still applies, and `withdrawn` with the reason when it was wrong or only waits for a person to \
+answer a reserved question. For an ask the \
 author disputed, `open` needs a reason that answers the author. Decide from the pull request, the diff and the \
 EARLIER ASKS block above."""
 

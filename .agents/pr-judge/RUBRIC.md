@@ -263,11 +263,10 @@ Each round reads the judge's last send-back review on an earlier commit:
    - `done`: the current diff makes the edit.
    - `open`: it still applies. The judge repeats it in the review, so do not write it again in
      `send_back`.
-   - `withdrawn`: it was wrong. Give the reason, which goes in the comment.
-
-   An earlier ask that only waits for a person to answer a reserved question is `withdrawn`. The
-   reason says that the question is now in `human_question`. Left `open`, it holds the verdict at
-   `send-back` on an ask that no edit can close.
+   - `withdrawn`: it was wrong, or it only waits for a person to answer a reserved question. Give
+     the reason, which goes in the comment. For a reserved question, the reason says that the
+     question is now in `human_question`. Left `open`, such an ask holds the verdict at `send-back`
+     on an ask that no edit can close.
 3. When the reply leaves an ask out, the judge asks once more for `earlier_asks` alone. An ask that
    is still left out is not carried. The verdict is `needs-human`, reported as "the judge is
    unsure", and the question names each such ask.
@@ -403,8 +402,9 @@ The judge returns one object:
 
 - `verdict`: one of the six.
 - `one_line`: the sentence a reviewer reads first.
-- `human_question`: exactly one sentence that names the page and quotes the text a person
-  decides. Write it for `needs-human`, and for any other verdict where a reserved question applies.
+- `human_question`: exactly one sentence. When the question is about text on a page, it names the
+  page and quotes that text. Write it for `needs-human`, and for any other verdict where a reserved
+  question applies.
 - `reserved`: the R number of that question, or empty.
 - `send_back`: for `send-back`, each edit the author must make, with the file and the sentence.
 - `claims`: each claim, with its status and the repository that settled it. The private record also
