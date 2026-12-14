@@ -75,9 +75,11 @@ These are the only reasons for `needs-human`. Each one names a decision that sou
   of request that the section gives the route to, is not R5. That holds for a line that moves from
   another route onto the listed one too. Its claim stays `not-in-source`, so the docs owner sees it
   in the claims list. A sentence that uses a listed route for another kind of
-  request, or a name that the section rules out, is a `send-back` on J8. R5 still applies when the
-  sentence adds a promise to the route, such as a time to respond or a result, and when it
-  describes steps that Extole's staff follow.
+  request, or a name that the section rules out, is a `send-back` on J8. The task that the
+  sentence names is part of the route: "To have a recorded event sent again, contact Extole
+  Support with the webhook's name" follows the listed route for a task that only Extole can do,
+  and it promises nothing more. R5 still applies when the sentence adds a promise to the route,
+  such as a time to respond or a price, and when it describes steps that Extole's staff follow.
 
 A question that CI, the filesystem check, or a read of source or of an account can answer is never
 a reserved question. If a draft reason reads "a person should confirm that ...", the judge must try
