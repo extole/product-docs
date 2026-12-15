@@ -13,7 +13,8 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
 
 ## When it runs
 
-- **A person's pull request:** after every verdict, once per commit and verdict.
+- **A person's pull request:** after every verdict, once per commit and verdict. A pull request
+  that Mintlify's agent opens for a person counts as a person's.
 - **Ada's or Garry's pull request:** only when the judge reports that the agent has stopped.
 - **Never:** a draft, a fork, another bot's pull request, a pull request the judge does not judge,
   or a commit the judge or the source check has not finished with.
@@ -28,6 +29,10 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
   `validate` are green, no review thread is open, and the review has no finding and hands nothing
   over. It never approves a change to `.github/`, `scripts/`, `.agents/` or the standards. When a
   later commit fails one of these, the run dismisses the approval.
+
+It reads creative and showtime, cloned with the same token, and never quotes them, because this
+repository is public. It changes no file: an edit it proposes is a suggestion on a review thread,
+which the author applies.
 
 It posts as the account of the `EXTOLE_GITHUB_PAT` secret. The judge does not count its posts as
 a person's comment.

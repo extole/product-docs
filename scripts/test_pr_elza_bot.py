@@ -64,6 +64,9 @@ class WhenElzaBotReviewsTests(unittest.TestCase):
             self.assertIn("has not stopped", self.skipped({"verdict": "needs-human", "reserved": "R2"}, agent))
             self.assertIsNone(self.skipped({"verdict": "needs-human", "send_back_held_for_a_person": True}, agent))
 
+    def test_a_pull_request_from_mintlifys_agent_is_reviewed_like_a_persons(self):
+        self.assertIsNone(self.skipped({"verdict": "send-back"}, pull(login="app/mintlify", is_bot=True), judge_status="failure"))
+
     def test_another_bots_pull_request_is_not_reviewed(self):
         self.assertIn("a bot", self.skipped({"verdict": "merge-floor"}, pull(login="app/dependabot", is_bot=True)))
 
@@ -109,6 +112,15 @@ class FindingPlacementTests(unittest.TestCase):
         self.assertIn("```suggestion\nSee [Gift Cards](/guides/rewards/gift-cards).\n```", thread["body"])
         self.assertEqual((thread["start_line"], thread["line"]), (11, 12))
         self.assertNotIn("suggestion", elza_bot.thread_of(finding(), ATTRIBUTION)["body"])
+
+
+class PromptTests(unittest.TestCase):
+    def test_the_prompt_names_the_source_checkouts_and_forbids_quoting_them(self):
+        prompt = elza_bot.build_prompt("extole/product-docs", pull(), "b" * 40, ".elza-bot/judge-7.json",
+                                       elza_bot.added_lines(DIFF), [], [".elza-bot/source/creative", ".elza-bot/source/showtime"])
+        self.assertIn(".elza-bot/source/creative\n.elza-bot/source/showtime", prompt)
+        self.assertIn("Never give a path, a symbol, a line or a quote", prompt)
+        self.assertIn(f"{PAGE}: 11-13", prompt)
 
 
 class ApprovalTests(unittest.TestCase):
