@@ -504,6 +504,25 @@ compared with the previous file the job processed, so set the trigger to match o
 file", not "Deduplication can silently compare the wrong files". This is not a warning about
 a mistake, and **Write how it works, never how it fails** still applies.
 
+**State what a step does that reaches people or can't be reversed.** Two kinds of step get
+one sentence, at the step where the reader acts or in the section directly before the
+procedure. Apply this to the steps you write or rewrite.
+
+- **A step that isn't reversible.** Say what the step removes or merges, and that it isn't
+  reversible: "Erasing a person is not reversible." Verify that first. Don't call a step
+  permanent when the product has a way back, such as an archived item that can be restored.
+  Give the way back instead.
+- **A step that reaches people or changes a live campaign.** Say who or what it reaches:
+  the people an email goes to, the people a reward is issued to, the campaign a publish
+  changes. When the product has a way to try the step first, such as a draft, a preview or
+  a sandbox, give it before the step or link to the page that has it.
+
+Write the sentence as behavior, as **State what a step needs** says: "**Publish Changes**
+publishes the whole draft, including changes a teammate applied", not "Be careful, this
+affects real customers". A plain sentence is enough. If the sentence for a step that isn't
+reversible goes in a callout, **Formatting** names the callout. Write it once, and don't
+repeat it in the overview and again at the end of the page.
+
 **For an extension setting, the label is in `extole/creative`, not in a screenshot here.**
 Each setting declares a `display_name` and a `description` in the extension's
 `component.json`, and that is what My Extole renders. A capture in `images/` is a snapshot
