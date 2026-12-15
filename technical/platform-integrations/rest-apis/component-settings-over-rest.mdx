@@ -23,8 +23,7 @@ The `source` decides which value the campaign uses:
 | `INHERITED` | The value from the component's library template |
 | `PARAMETER` | The value of the parent component's parameter that the setting is bound to |
 
-The campaign uses a setting's own stored value only when its `source` is `LOCAL`. To set a value on
-an `INHERITED` or `PARAMETER` setting, promote it to `LOCAL` first, as described in
+To set a value on an `INHERITED` or `PARAMETER` setting, promote it to `LOCAL` first, as described in
 [Change an Inherited or Parameter Setting](#change-an-inherited-or-parameter-setting).
 
 ## Read the Built Value
@@ -54,12 +53,7 @@ setting, in this order:
 This is the order My Extole uses. Include the setting's other fields from the `GET` response in the
 second request, so the stored setting carries them.
 
-Promotion copies the value the setting was using into the setting as a local value. The response to
-the first request carries that value: the parameter's value for a `PARAMETER` setting, or for an
-`INHERITED` setting the template's value with its build-time expressions resolved. From then on,
-the setting keeps that value and no longer follows the template or the parameter. The second
-request replaces it with the value you send. After the second request, read the setting back and
-compare its `values` with the values you sent.
+After the second request, read the setting back and compare its `values` with the values you sent.
 
 For a setting that holds locales, write the value under the locale key, such as `en`. A
 translatable setting takes locale keys only; a `default` key returns `default_key_not_allowed`.
@@ -87,10 +81,9 @@ its contents can change independently of each other.
 
 ## Compare Two Builds
 
-Each build serializes the campaign again. The `created_date` and `updated_date` values change, and
-scalar lists such as `enabled_on_states` can come back in a different order. To find the change
-between two builds, remove `created_date` and `updated_date` and sort scalar lists before you
-compare them.
+Each build serializes the campaign again, and the `created_date` and `updated_date` values change.
+To find the change between two builds, remove `created_date` and `updated_date` before you compare
+them.
 
 ## Concurrent Updates
 
@@ -98,11 +91,10 @@ Each setting write creates a campaign version, and the campaign builds again aft
 write that arrives while the campaign is updating returns:
 
 ```
-400 campaign_concurrent_update — Campaign is currently updated by other process/user
+400 campaign_concurrent_update
 ```
 
-Retry a request that returns `campaign_concurrent_update` with a backoff. A batch of setting writes
-creates one campaign version per write.
+Retry a request that returns `campaign_concurrent_update` with a backoff.
 
 ## The Root Component's Name
 
