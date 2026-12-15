@@ -1,6 +1,6 @@
 # Writing a partner page
 
-A partner page lives under `technical/partners/<category>/`, one page per partner product. [`.mintlify/AGENTS.md`](../../../../.mintlify/AGENTS.md) » Where a page lives says who it is for and what stays off it. This file adds the shape, and what to read before you write.
+A partner page lives under `technical/partners/<category>/`, one page per partner product. [`.mintlify/AGENTS.md`](../../../../.mintlify/AGENTS.md) » Where a page lives says who it is for and what stays off it. This file adds what to read before you write.
 
 ## Read the integration before you write
 
@@ -17,26 +17,9 @@ The integration's component in `extole/creative` decides what the page can say. 
 
 Check every claim about the partner's own product against the partner's documentation, and link to it. Extole's source does not settle what the partner's product does.
 
-## Shape
+## Shape and conventions
 
-Use this order for a new page. The Snowflake, HubSpot and Stripe pages are the closest examples. On an older page, change the shape only when rewriting the page is the task.
-
-1. **Frontmatter.** `title` is the partner's name alone. `description` says what moves between the two systems.
-2. **`## Overview`.** What moves in which direction, and what stays in the partner's product. One or two paragraphs.
-3. **`## Prerequisites`.** A `Requirement | Description` table: the partner plan or role, the Extole access token or key, and who must approve a permission.
-4. **Setup.** Numbered steps. When setup has parts in both products, give each product its own heading, or use `### Step N: <verb phrase>`.
-5. **One `##` section for each thing the integration does**, with a verb heading such as "Sync Audiences" or "Send Events".
-6. **A section that shows how to check the result.** Point at where the reader sees the result arrive.
-7. **Reference, when the page needs it.** What data the integration reads and writes, an event or field mapping, and limits.
-8. **`## Troubleshooting` or `## FAQs`, when there is something specific to say.** Name each entry by what the reader sees.
-
-## Conventions
-
-**Formatting** in the standards covers a path in My Extole and tables. For a partner page, add these.
-
-- **The partner's screens.** Start the step with the product: "In Snowflake, open **Marketplace**." Bold the partner's labels as the partner spells them. Put a partner property, column or field in backticks.
-- **A mapping.** One row for each field or event. For events in both directions, one table with a direction column serves both.
-- **Who the reader asks.** A value from the partner's console goes to the partner's own team. The standards' **Who a page sends the reader to** has the rule.
+**Page structure** in the standards has the section order for a partner page, and how to write the partner's screens, data and mappings. **Who a page sends the reader to** says who the reader asks for a value from the partner's console.
 
 ## What stays off the page
 
