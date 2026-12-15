@@ -114,7 +114,7 @@ to undo; add a page to a leaf unless the group has no subgroups.
 | Group | Holds | Status |
 |---|---|---|
 | Integration Overview | Orientation, key concepts, and platform mechanisms that span surfaces: identity resolution, profile data scopes, how events attach to people | Grows |
-| Extole AI Tools | The Extole MCP server and CLI: setup per coding tool, what they can do | Grows |
+| Extole AI Tools | The ways in to Extole AI from outside My Extole, the MCP server and the CLI: setup per tool, what they can do | Grows |
 | Platform Integrations | Implementing against one surface: JavaScript SDK, Mobile SDKs, REST APIs, Files, Webhooks, Extensions | Grows |
 | Partners | One page per partner product, under its category | Grows |
 | Building Packaged Integrations | Building and publishing a reusable partner integration with the Management API. Being renamed to Building Partner Integrations in an open PR; its files still sit under `building-custom-integrations/` | Grows; do not rename again without the move |

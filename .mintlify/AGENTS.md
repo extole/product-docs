@@ -188,11 +188,11 @@ task asks you to fix.
   with steps.
 - **No closing help line.** Delete "If you have any questions, contact …" and "reach out for
   help" at the end of a section whose steps are complete. It tells the reader nothing.
-- **A problem with the reader's own account or programs** goes to Extole Chat, then to a
-  support ticket: "Ask Extole Chat. If a reply doesn't solve the problem, click **File a
-  support ticket** on that reply." Extole Chat appears in My Extole as **Ask Extole**.
-- **Extole Chat is never the only way to do a task.** Not every account has it. Give the My
-  Extole steps or the API request first, then offer Extole Chat as another way.
+- **A problem with the reader's own account or programs** goes to Extole AI chat in My
+  Extole, then to a support ticket: "Click **Ask Extole** to open Extole AI chat, and ask about
+  the problem. If a reply doesn't solve it, click **File a support ticket** on that reply."
+- **Extole AI is never the only way to do a task.** Not every account has it. Give the My
+  Extole steps or the API request first, then offer Extole AI as another way.
 - **A page for a reader who may not use My Extole**, such as an API Reference page, sends an
   unresolved error to `support@extole.com`, and says what to include.
 - **A commercial request** goes to the Customer Success Manager (CSM), or to Extole's Sales
@@ -409,6 +409,7 @@ code sample.
 | **super advocate** | power user | A top-performing advocate by conversions, revenue, or shares. |
 | **Ambassador (program)** | Influencer (program) | The program type for ongoing brand ambassadors. "Influencer" is the old name. |
 | **My Extole** | MyExtole, my.extole *(as the product name)* | The client-facing application. `my.extole.com` is fine as a URL. |
+| **Extole AI** | Extole Chat, the Extole MCP, AI chat *(for Extole's chat)* | Extole's AI, written as two words with a capital A and I. Chat in My Extole, MCP and the CLI are ways in to it: "Extole AI chat", "connect Extole AI to Claude". Keep **Ask Extole** only as the label of the My Extole button: "Click **Ask Extole** to open Extole AI chat." Keep "MCP" where it names what the reader sets up. Leave the names and paths of the **Extole Chat** and **Extole MCP Server** navigation groups as they are, because renaming a group changes its URLs. When you send the reader to one of those groups, name the group and Extole AI. |
 
 Prefer **distinct** over **different** when separating two concepts.
 
