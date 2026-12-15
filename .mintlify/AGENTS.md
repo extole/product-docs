@@ -354,7 +354,8 @@ because a similar title is already there.
   Markdown — links, bold, and code spans all work in it, so there is no reason to write one as a
   child. The ReadMe converter emitted the child form and it shipped that way on 17 pages before
   anyone said so.
-- If you rename or move a page, add an old-URL → new-path entry to `url-map.json`.
+- If you rename, move or remove a page, add an old-URL → new-path redirect to `docs.json`
+  and the same entry to `url-map.json`. Mintlify serves the list in `docs.json`.
 
 ## MDX validity
 

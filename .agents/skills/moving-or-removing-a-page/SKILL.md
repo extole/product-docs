@@ -14,7 +14,7 @@ Where the page goes is a placement decision: [`product-docs-placement`](../produ
 - [`docs.json`](../../../docs.json) » `redirects` is the list Mintlify serves.
 - [`url-map.json`](../../../url-map.json) » `redirects` is the record of the same list. Its `readme_redirects` list holds the URLs of the site before Mintlify, and `docs.json` carries those too.
 
-Add, change and remove an entry in both files in the same commit. [`scripts/check_redirects.py`](../../../scripts/check_redirects.py) reports an entry that only one file has.
+Add, change and remove an entry in both files in the same commit. Nothing copies one file to the other, so an entry in `url-map.json` alone is never served. [`scripts/check_redirects.py`](../../../scripts/check_redirects.py) reports an entry that only one file has.
 
 ## Move or rename a page
 
@@ -25,7 +25,7 @@ Add, change and remove an entry in both files in the same commit. [`scripts/chec
 5. Change each link to the old URL in the pages:
 
    ```bash
-   git grep -n '<old path without .mdx>' -- '*.mdx' docs.json
+   git grep -n '<old path without .mdx>' -- '*.mdx' '*.md' docs.json
    ```
 
    Include links with an anchor. Do not change a literal, such as a URL inside a code sample that shows a response.
@@ -55,27 +55,20 @@ python3 scripts/check_navigation.py
 npx mint@latest validate
 ```
 
-- `check_redirects.py` reports `DRIFT`, `CHAIN`, `SHADOW`, `MISSING` and `DUPLICATE`, and exits 1 on any of them. `SHADOW` is a redirect whose source is a page that exists: remove the redirect, or the page is never served.
+- `check_redirects.py` reports `DRIFT`, `SOURCE`, `DUPLICATE`, `SHADOW`, `CHAIN` and `MISSING`, and exits 1 on any of them. Its docstring says what each one is. `SHADOW` is a redirect whose source is a page that exists: one URL cannot be both, so remove the redirect or the page. Compare its output with the output on `main`, and leave no finding that `main` does not have.
 - `check_navigation.py` reports a moved page that the navigation does not list, and a path that does not mirror its group.
 - `validate` does not read redirect destinations.
 
-`check_redirects.py` cannot resolve a destination that Mintlify generates in the API Reference tab. Its last line counts them. For each such destination you added, and for each destination with an anchor, request the URL on the preview once it is ready:
+The check reads a destination's page and not its anchor. For a destination with an anchor, find the heading in the destination file. Then request each redirect you added on the preview, once it is ready:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code} %{url_effective}\n' -L https://extole-<branch>.mintlify.site<old url>
 ```
 
-The request must end at `200` on the page you meant. [`mintlify-branch-preview`](../mintlify-branch-preview/SKILL.md) says how the preview host is named.
+The request must end at `200` on the page you meant. The request does not send the anchor, so `200` confirms the page only. [`mintlify-branch-preview`](../mintlify-branch-preview/SKILL.md) says how the preview host is named.
 
 ## In the pull request
 
 - List each old URL with its new one, in the body.
 - A moved page is a changed page: give it a line in the **Preview** section.
 - If another open pull request edits a page you move, say which one. The second of the two to merge must carry the edit to the new path.
-
-## Scenarios
-
-- **A guide moves from Guides to Technical Docs.** `git mv`, new navigation entry, one redirect in both files, two older redirects repointed, five links changed. All three checks pass.
-- **Two pages that answer the same question become one.** The content moves into the page that stays, under a new heading. The removed page redirects to that heading's anchor, and the anchor is requested on the preview.
-- **A page is deleted and nothing replaces it.** The pull request names the destination chosen for its URL and asks the docs owner to confirm it.
-- **A draft page that is only on a branch is renamed.** No redirect: the old URL was never on `main`.
