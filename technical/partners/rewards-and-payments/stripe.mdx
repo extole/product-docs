@@ -47,7 +47,7 @@ Don't have an Extole account? On the app's settings page, click **New to Extole?
 5. Open the integration's **Rewards** tab and add a [Stripe reward supplier](#reward-types). For promotion codes, pick the **Stripe Coupon**.
 6. In the [Flow Builder](/guides/flow-campaigns), open the reward on the business event that should issue it, and select the Stripe reward supplier in its **Reward** section.
 
-Connect only the one that matches where you installed Extole Offers. If more than one is connected, Extole uses the live account first, then test mode, then the sandbox.
+Connect only the one that matches where you installed Extole Offers. If more than one is connected, Extole uses the live account first, then test mode, then the sandbox. Only a live account issues rewards your customers can use. Test mode and sandboxes issue test credits and codes.
 
 **Sign out** on the app's settings page removes the Extole sign-in from the app. It doesn't disconnect Stripe from Extole.
 
@@ -67,7 +67,9 @@ To stop rewards, click **Disconnect** on the connected setting on the integratio
 
 A Customer Balance credit goes to a Stripe customer, identified by `partner_user_id`, the Stripe customer id (`cus_…`). Send it on the Extole event that earns the reward, usually the conversion your existing integration already sends. A promotion code doesn't need one. See [Advocates and Friends](#advocates-and-friends).
 
-To find an advocate's Stripe customer without sending it, duplicate the advocate lookup controller into your marketing campaign and set its **Journey Names** to the campaign's advocate journey. When the advocate creates a share link, it looks up Stripe customers whose email matches the advocate's email, ignoring case. One match writes `partner_user_id`. Several matches use the customer created most recently. No match leaves the person without a Stripe customer id.
+To find an advocate's Stripe customer without sending it, duplicate the `stripe_advocate_lookup_controller` component into your marketing campaign. Set its **Journey name** to the campaign's advocate journey, and pick the `stripe_advocate_lookup` webhook in **Stripe Advocate Lookup Webhook**. When the advocate creates a share link, it looks up Stripe customers whose email matches the advocate's email, ignoring case. If the advocate has no `partner_user_id`, one match writes it, and several matches use the customer created most recently. No match leaves the person without a Stripe customer id.
+
+If the advocate already has a `partner_user_id`, the lookup keeps it and writes nothing. A balance credit needs a `cus_` id in `partner_user_id`, so if your program uses `partner_user_id` for another id, reward those advocates with a promotion code.
 
 Stripe's customer search can lag about a minute behind a new customer. A lookup for someone who became a Stripe customer moments earlier can find no match.
 
@@ -84,7 +86,7 @@ Either Stripe reward can go to advocates or friends:
 | **Stripe Promotion Code** | Anyone | No |
 | **Stripe Customer Balance** | Anyone with a Stripe customer | Yes: `partner_user_id` (`cus_…`) on the person |
 
-A balance credit gets the person's Stripe customer id from `partner_user_id` on the Extole event that earns the reward, usually the conversion your existing integration already sends. For advocates, the [advocate lookup](#identity) also finds it by email when they create a share link. Without a Stripe customer id, the credit fails with a reward message saying the person has no Stripe customer id.
+A balance credit gets the person's Stripe customer id from `partner_user_id` on the Extole event that earns the reward, usually the conversion your existing integration already sends. For an advocate with no `partner_user_id`, the [advocate lookup](#identity) also finds it by email when they create a share link. Without a Stripe customer id, the credit fails with a reward message saying the person has no Stripe customer id.
 
 A typical setup is a balance credit for the advocate and a promotion code for the friend. A friend credit also works if the conversion event carries the friend's `cus_` id.
 
@@ -141,11 +143,13 @@ No. Extole doesn't receive Stripe events. It only calls Stripe to issue rewards.
 
 ### What happens if Stripe is unavailable when a reward is earned?
 
-Extole tries again, and a retry doesn't issue a second credit or code. If Stripe is still unavailable after the last retry, Extole marks the reward failed. If Stripe rejects the request, Extole marks the reward failed with Stripe's error message.
+Extole tries again a few times, minutes apart. A retry doesn't issue a second credit. A retry of a promotion code doesn't issue a second code either, unless the code expires and the retry runs after midnight UTC: then Stripe creates a new code, the reward shows the new one, and a code Extole didn't record stays unused in Stripe.
+
+If Stripe is still unavailable after the last retry, Extole marks the reward failed. If Stripe rejects the request, Extole marks the reward failed with Stripe's error message. A reward that Extole can't send at all, such as a balance credit for a person with no Stripe customer id, fails at once without retries.
 
 ### What happens if the Stripe connection stops working?
 
-Rewards fail. On the integration's **Configuration** tab, click **Disconnect** on the setting, then click **Connect** again.
+Rewards fail, and the failed reward's message says what to do: on the integration's **Configuration** tab, click **Disconnect** on the setting, then click **Connect** again.
 
 ### Can a promotion code be a percentage of the cart?
 
