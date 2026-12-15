@@ -5,12 +5,13 @@ description: "Start with the right Extole API, authenticate your request, and ma
 
 Extole is the incentive operating system for enterprises. It is an event-driven platform that orchestrates offers, rewards, and incentive-driven customer journeys across programs, channels, and systems.
 
-The platform ingests behavioral events from web, mobile, servers, batch systems, and integrations; runs them through a configurable rules and journey engine; resolves participant identity; issues rewards across the supported reward types; and reports on the outcome. These capabilities are exposed across three REST APIs, plus a per-feature surface:
+The platform ingests behavioral events from web, mobile, servers, batch systems, and integrations; runs them through a configurable rules and journey engine; resolves participant identity; issues rewards across the supported reward types; and reports on the outcome. These capabilities are exposed across three REST APIs, a per-feature surface, and the Feature Building Blocks APIs:
 
 - [Integration: Server to Extole](#integration-server-to-extole). Backend services submit events, manage persons, drive the reward lifecycle, render zones server-side, and run bulk data operations.
 - [Integration: Consumer to Extole](#integration-consumer-to-extole). Browser and native-app surface; backs the Extole JavaScript and mobile SDKs.
 - [Management API](#management-api). Configures campaigns, audiences, reward suppliers, and reports. Most operations available in the My Extole UI are reachable here as well.
-- [Feature Specific APIs](/api-reference/getting-started/feature-specific-apis). The operations an individual feature exposes, such as reading a Reward Bank balance. Available once that feature is installed in your program.
+- [Feature Specific APIs](/api-reference/feature-specific-apis). The operations an individual feature exposes, such as reading a Reward Bank balance. Available once that feature is installed in your program.
+- [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis). Campaign controllers with their triggers and actions, which sit beneath a component's settings, and account-level and reporting configuration the Management API does not cover. For experienced integrators only.
 
 ## Architecture
 
@@ -39,6 +40,8 @@ Events arrive from anywhere a participant touches the brand. Campaigns evaluate 
 
 ## Concepts
 
+Each of these concepts has a **runtime** meaning and a **configuration** meaning. At runtime, a campaign is the one that accepted this event and a reward is the one this person earned. The two Integration APIs work with that meaning, and [Key Concepts](/technical/integration-overview/key-concepts) explains it. In configuration, you work with components. A component manages what lies behind one of these concepts, and often supporting pieces as well, and you change it through its settings. The Management API works with that meaning, and [Configuration Concepts](/technical/configuring-extole/configuration-concepts) explains it. The definitions below are the runtime meanings.
+
 ### Events
 
 Behavioral signals published to Extole. Each event has a name and a data payload. Common types include conversion events (purchase, signup, subscribe), engagement events (share, click, open, view), and lifecycle events (refund, cancellation, account\_created). Brands can also define additional events or import events from other platforms.
@@ -58,6 +61,29 @@ Anything of value Extole grants, fulfills, redeems, cancels, or revokes for a pa
 ### Persons
 
 Extole's unified participant identity across channels (web, app, email, brand systems) and across roles. A single Person can be an advocate in one campaign, a friend in another, and a loyalty member in a third, simultaneously. The Person carries the consolidated identity, activity history, audience memberships, rewards, and relationships.
+
+## How an Update Changes a Resource
+
+Most JSON `PUT` requests, such as a component or controller update, change only the fields their body includes. On those requests, every top-level field you leave out keeps its stored value, so you can change one field without sending the whole resource. A `PUT` that uploads an archive, such as updating a campaign from a ZIP archive, replaces the whole definition instead.
+
+When an update replaces an array whole, a field you leave out of an item in that array isn't kept. For example, a setting you list in a component update loses its values if you leave out `values`.
+
+Most `PUT` requests replace an array, or an object that maps keys to values, whole. On those requests, Extole doesn't merge the value you send with the stored items. To add one item, send every item the resource should keep, plus the new one. To remove every item, send an empty array or object, unless the operation's page says the collection can't be emptied.
+
+For example, a campaign controller has the aliases `share` and `share_page`. To add the alias `refer`, send all three:
+
+```json
+{
+  "type": "CONTROLLER",
+  "aliases": ["share", "share_page", "refer"]
+}
+```
+
+A body that holds only `["refer"]` leaves the controller with the single alias `refer`.
+
+An object works the same way. For example, a redeem-reward action's `data` holds the keys `channel` and `order_id`. To add `store_id`, send `data` with all three keys. A `data` that holds only `store_id` leaves the action with that one key.
+
+Some batch updates merge by key instead. They change only the items you name and keep the rest. The [batch update of component settings](/api-reference/components/batch-update-component-settings) and the batch updates of creative variables work this way.
 
 ## The APIs
 
