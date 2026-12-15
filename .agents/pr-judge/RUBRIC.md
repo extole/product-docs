@@ -253,7 +253,9 @@ comment lists every finding, not only the one that decided.
    posted `<!-- garry:pr-review-paused -->` after the last comment by a person. He keeps working
    while each round shrinks the asks, so his round count does not decide. Ada has stopped when the
    judge has posted 2 send-back reviews on earlier commits since a person last commented. A person
-   who authors a pull request never counts as stopped.
+   who authors a pull request never counts as stopped. A post that opens with
+   `<!-- pr-review:elza-bot -->` is not a comment by a person, so elza-bot's answer does not
+   restart the count.
    The question asks the docs owner to decide the open asks, or to comment so the author starts
    again. The comment lists each item as one to send back after a person decides. The judge still
    posts the send-back review, so the author has the current list when a person restarts it.
@@ -266,6 +268,11 @@ comment lists every finding, not only the one that decided.
    finding left, this step does not match, and step 8 decides.
 8. Any reserved question from R1 to R5: `needs-human`, with the one question.
 9. Everything else: `merge-floor`.
+
+After the judge finishes with a commit, elza-bot answers it for the docs owner
+([`.agents/pr-review/elza-bot.md`](../pr-review/elza-bot.md)). It answers the reserved question,
+decides the asks a stopped agent left open, and may approve a `merge-floor` change. It changes no
+verdict, and the docs owner can overrule it with a comment.
 
 A `send-back` is the verdict that removes the most work from a person. A defect that a machine can
 name and the author can fix never waits for the docs owner.
