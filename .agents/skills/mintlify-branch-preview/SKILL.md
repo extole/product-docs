@@ -54,13 +54,13 @@ The workflow carries no `paths:` filter on purpose. A required check that is ski
 
 Mintlify serves a branch of this repo at `https://extole-<branch>.mintlify.site` once it has built a preview of that branch. That is the rendered preview to send a reviewer.
 
-**The host comes from the branch name.** The name becomes a DNS label, so Mintlify lowercases it and turns each `/` into a `-`: `docs/loyalty-content-gaps` is served at `extole-docs-loyalty-content-gaps.mintlify.site`. The name must otherwise be `[a-z0-9-]`, and the whole `extole-<branch>` label must stay at 63 characters or fewer. Nothing else about the branch name affects the preview.
+**The host comes from the branch name.** The name becomes a DNS label, so Mintlify lowercases it and turns each `/` into a `-`: `docs/loyalty-content-gaps` is served at `extole-docs-loyalty-content-gaps.mintlify.site`. The name must otherwise be `[a-z0-9-]`, and the whole `extole-<branch>` label must fit in a DNS label, which is 63 characters. Nothing else about the branch name affects the preview.
 
 **Normal path: open the PR.** The Mintlify GitHub App deploys each branch that has a pull request. It posts a `Preview deployment for your docs` comment on the pull request within seconds, and then edits that comment in place to 🟢 Ready when the build ends, usually two to four minutes later. The link works only after that edit, so read the comment again before you rely on it. A build that ends 🔴 Failed also posts a comment, with no link.
 
-**The View Preview link opens the first changed page in path order**, which is often not the page the PR is for. Build the link to the page you mean, as the next section says.
+**The View Preview link opens the first changed page in path order**, which is often not the page the PR is for. When the PR changes only `docs.json` or the API bundles, it opens the site root. Build the link to the page you mean: the host, then the page's file path with `.mdx` dropped. **Put a preview link to every changed page in the PR body** below prints them.
 
-**When there is no PR, ask for the preview directly.** A branch with no pull request has no preview, and its host answers `404` until you request a build:
+**When there is no PR, ask for the preview directly.** A branch with no pull request has no preview, and its host answers `404` until you request a build. The OpenAPI preview pipeline does this for its `openapi-preview-*` branches:
 
 ```bash
 curl -X POST \
@@ -93,7 +93,7 @@ Every PR body has a **Preview** section with one link for each page the PR adds 
    - [Configuration Concepts](https://extole-find-components-over-rest.mintlify.site/technical/configuring-extole/configuration-concepts)
    ```
 
-   It leaves out `api-reference/` and agent files. If only `docs.json` changed, it prints nothing: link the pages whose navigation moved by hand.
+   It reads the pages and titles from the branch, and leaves out `api-reference/` and agent files. If only `docs.json` changed, it prints nothing: link the pages whose navigation moved by hand.
 2. Put the section in the body and open the PR.
 3. Wait for the bot comment to show 🟢 Ready. Then check each link:
 
@@ -123,11 +123,7 @@ Review feedback often arrives as the preview link the reviewer was reading ("her
    git show origin/<branch>:<path/to/page.mdx>
    ```
 
-3. Fetch the branch, commit on its tip, and fetch it again before you push. Then say on the PR what you changed. The preview host does not change, so the reviewer's own link shows the edits once **Mintlify Deployment** is green.
-
-### When the preview does not behave
-
-[`references/preview-failures.md`](references/preview-failures.md) covers each case: a page or a whole host that answers `404` on a green preview, a pull request with no bot comment, and how to show a reviewer a page whose link is dead.
+3. Fetch the branch, commit on its tip, and fetch it again before you push. If the branch moved, merge its tip into your commit and read the page again. Then say on the PR what you changed. The preview host does not change, so the reviewer's own link shows the edits once **Mintlify Deployment** is green.
 
 ## What merging does and does not publish
 

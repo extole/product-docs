@@ -243,10 +243,10 @@ To read and resolve inline PR comments — the common "apply the reviewer's sugg
 - List them: `gh api repos/extole/product-docs/pulls/<n>/comments --jq '.[] | {path,line:(.line//.original_line),body,id}'`.
 - Apply straightforward suggestions directly, correcting obvious typos in the suggestion
   text; **surface genuinely ambiguous ones to the user** instead of guessing.
-- Reply on each thread, and resolve or leave it open, as `tech`'s
+- Reply on each thread. Resolve a thread only when you made the change it asked for.
+  Otherwise reply with your reasoning and leave it open. `tech`'s
   [`pr-comment-merge-policy`](../../../../../.agents/skills/pr-comment-merge-policy/SKILL.md)
-  says. It applies to every repository, and it owns the reply wording and when a thread is
-  resolved.
+  owns the reply wording and the full procedure, and applies to every repository.
 
 ## PR workflow
 

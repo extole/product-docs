@@ -10,9 +10,10 @@ one, and prints them as the Markdown list the pull request body carries:
 
 `--check` requests each URL and prints its status. It exits 1 when a page does not answer 200, and
 the output names that page, so run it after the preview build is ready. It exits 2 when the branch
-name cannot make a preview host.
+name cannot make a preview host, or when a request gets no answer.
 
-`--branch` and `--base` default to the current branch and `origin/main`.
+`--branch` and `--base` default to the current branch and `origin/main`. The pages and their titles
+are read from the branch, not from the working tree.
 """
 from __future__ import annotations
 
@@ -24,29 +25,44 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pr_floor import preview_host  # noqa: E402
+
 CONTENT_DIRECTORIES = ("guides", "product", "technical", "news", "runbooks")
+HOME_PAGE = "index.mdx"
 LONGEST_DNS_LABEL = 63
+DETACHED = "HEAD"
 
 
 class PreviewHostUnavailable(Exception):
     pass
 
 
-def preview_host(branch: str) -> str:
-    label = "extole-" + branch.lower().replace("/", "-")
-    if not re.fullmatch(r"[a-z0-9-]+", label):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *arguments, **keywords):
+        return None
+
+
+def host_of(branch: str) -> str:
+    if branch == DETACHED:
+        raise PreviewHostUnavailable("no branch is checked out, so pass --branch")
+    host = preview_host(branch)
+    if host is None:
         raise PreviewHostUnavailable(f"branch {branch!r} has a character a preview host cannot carry")
+    label = host.split(".", 1)[0]
     if len(label) > LONGEST_DNS_LABEL:
         raise PreviewHostUnavailable(f"branch {branch!r} makes a host label longer than {LONGEST_DNS_LABEL} characters")
-    return f"{label}.mintlify.site"
+    return host
 
 
 def is_page(path: str) -> bool:
-    return path.endswith(".mdx") and path.split("/", 1)[0] in CONTENT_DIRECTORIES
+    return path == HOME_PAGE or (path.endswith(".mdx") and path.split("/", 1)[0] in CONTENT_DIRECTORIES)
 
 
 def preview_url(host: str, page: str) -> str:
-    return f"https://{host}/{page[: -len('.mdx')]}"
+    path = "" if page == HOME_PAGE else page[: -len(".mdx")]
+    return f"https://{host}/{path}"
 
 
 def title_of(page_text: str, fallback: str) -> str:
@@ -55,36 +71,41 @@ def title_of(page_text: str, fallback: str) -> str:
     return title.group(1).strip().strip("\"'") if title else fallback
 
 
-def preview_section(host: str, pages: list[tuple[str, str, bool]]) -> str:
-    lines = ["## Preview", ""]
-    for page, title, is_new in pages:
-        lines.append(f"- [{title}]({preview_url(host, page)})" + (" (new)" if is_new else ""))
-    return "\n".join(lines)
-
-
-def changed_pages(root: Path, base: str) -> list[tuple[str, str, bool]]:
-    diff = subprocess.run(
-        ["git", "-C", str(root), "diff", "--name-status", "--diff-filter=AMR", f"{base}...HEAD"],
-        check=True, capture_output=True, text=True,
-    ).stdout
+def added_and_changed(name_status: str) -> list[tuple[str, bool]]:
     pages = []
-    for line in diff.splitlines():
+    for line in name_status.splitlines():
         status, *paths = line.split("\t")
-        page = paths[-1]
-        if is_page(page):
-            pages.append((page, title_of((root / page).read_text(encoding="utf-8"), page), status == "A"))
+        if paths and is_page(paths[-1]):
+            pages.append((paths[-1], status == "A"))
     return pages
 
 
-def current_branch(root: Path) -> str:
-    return subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--abbrev-ref", "HEAD"], check=True, capture_output=True, text=True,
-    ).stdout.strip()
+def link_text(title: str) -> str:
+    return title.replace("[", "\\[").replace("]", "\\]")
+
+
+def preview_section(host: str, pages: list[tuple[str, str, bool]]) -> str:
+    lines = ["## Preview", ""]
+    for page, title, is_new in pages:
+        lines.append(f"- [{link_text(title)}]({preview_url(host, page)})" + (" (new)" if is_new else ""))
+    return "\n".join(lines)
+
+
+def git(root: Path, *arguments: str) -> str:
+    return subprocess.run(["git", "-C", str(root), *arguments], check=True, capture_output=True, text=True).stdout
+
+
+def changed_pages(root: Path, base: str, branch: str) -> list[tuple[str, str, bool]]:
+    name_status = git(root, "-c", "core.quotePath=false", "diff", "--name-status", "--diff-filter=AMR", f"{base}...{branch}")
+    return [
+        (page, title_of(git(root, "show", f"{branch}:{page}"), page), is_new)
+        for page, is_new in added_and_changed(name_status)
+    ]
 
 
 def status_of(url: str) -> int:
     try:
-        return urllib.request.urlopen(urllib.request.Request(url, method="GET"), timeout=30).status
+        return urllib.request.build_opener(NoRedirect).open(url, timeout=30).status
     except urllib.error.HTTPError as error:
         return error.code
 
@@ -97,24 +118,32 @@ def main() -> int:
     arguments = parser.parse_args()
 
     root = Path(__file__).resolve().parent.parent
+    branch = arguments.branch or git(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
     try:
-        host = preview_host(arguments.branch or current_branch(root))
+        host = host_of(branch)
     except PreviewHostUnavailable as unavailable:
         print(f"No preview host: {unavailable}.", file=sys.stderr)
         return 2
-    pages = changed_pages(root, arguments.base)
+    pages = changed_pages(root, arguments.base, branch)
     if not pages:
-        print(f"No page under {', '.join(CONTENT_DIRECTORIES)} differs from {arguments.base}.", file=sys.stderr)
+        print(f"No page on {branch} differs from {arguments.base}.", file=sys.stderr)
         return 0
     print(preview_section(host, pages))
     if not arguments.check:
         return 0
 
     print()
-    statuses = [(status_of(preview_url(host, page)), page) for page, _, _ in pages]
-    for status, page in statuses:
-        print(f"{status} {preview_url(host, page)}")
-    return 0 if all(status == 200 for status, _ in statuses) else 1
+    all_loaded = True
+    for page, _, _ in pages:
+        url = preview_url(host, page)
+        try:
+            status = status_of(url)
+        except urllib.error.URLError as no_answer:
+            print(f"No answer from {url}: {no_answer.reason}.", file=sys.stderr)
+            return 2
+        print(f"{status} {url}")
+        all_loaded = all_loaded and status == 200
+    return 0 if all_loaded else 1
 
 
 if __name__ == "__main__":

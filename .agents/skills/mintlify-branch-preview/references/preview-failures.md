@@ -21,21 +21,15 @@ The bot comment is 🟢 Ready, the **Mintlify Deployment** check is green, `vali
    | In the page | Write instead |
    |---|---|
    | An angle-bracket placeholder inside a code span, such as `` `<reward name>_reward_earned` `` | A concrete example value |
-   | A callout such as `<Warning>` that holds an indented Markdown list | Plain paragraphs inside the callout |
-   | A `×` (U+00D7) inside a callout | An ASCII `x` |
+   | A callout such as `<Warning>` that holds an indented Markdown list and a `×` (U+00D7) | Plain paragraphs inside the callout, and an ASCII `x` |
 
-4. If the page has none of these, push a commit that changes the file. The next deployment often serves the page about 90 seconds after it finishes. An empty commit makes no new deployment.
-5. If the page still answers `404`, the cause is not known. Say so in the Preview section of the PR body, and show the page another way, as below.
+4. If the page has none of these, push one commit that changes the file, and request the page about 90 seconds after that deployment finishes. This has served the page before, and why is not known. An empty commit makes no new deployment.
+5. Request the same path on the preview host of another open pull request. If it answers `404` there too, the fault is not in your branch.
+6. If the page still answers `404`, the cause is not known. Say so in the Preview section of the PR body, and show the page another way, as below.
 
 ## The whole preview host answers 404
 
-The host answers `404` at `/` and on the changed page, while `/llms.txt` and the changed path with `.md` appended answer `200`. The deployment is real and holds your edit. Confirm it:
-
-```bash
-gh api repos/extole/product-docs/deployments --jq '.[0:3][]|"\(.created_at) \(.ref)"'
-```
-
-The branch is the newest deployment, at the time the bot reported. The cause is not known, and a retry of the same commit changes nothing. Say in the PR that the link does not load, and show the page another way.
+The host answers `404` at `/` and on the changed page, while `/llms.txt` and the changed path with `.md` appended answer `200`. The deployment is real and holds your edit. To confirm it, list the newest deployments with the command in [No bot comment arrives](#no-bot-comment-arrives): the branch is among them, at the time the bot reported. The cause is not known, and a retry of the same commit changes nothing. Say in the PR that the link does not load, and show the page another way.
 
 ## Show a reviewer a page whose link is dead
 
