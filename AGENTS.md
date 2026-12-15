@@ -70,6 +70,7 @@ distillation and defers to them.
 - `npx mint@latest validate` — strict build check; must be **0 errors, 0 warnings** before a PR.
 - `python3 scripts/check_navigation.py` — reports pages absent from `docs.json` (they serve but appear in no sidebar or search), navigation entries with no file, and paths that do not mirror their navigation group chain. `validate` catches only the second.
 - `python3 scripts/check_unpublished_endpoints.py --base origin/main <page.mdx> ...` — reports API endpoints a change names that the API Reference does not publish. What to do with each one is in the `product-docs-authoring` skill's `references/api-endpoints.md`.
+- `python3 scripts/preview_links.py` — prints the **Preview** section of a pull request body, with a link to each page the branch adds or changes. `--check` requests each link and exits 1 when one does not answer `200`.
 - Mintlify MCP servers: `https://mcp.mintlify.com` to edit content and settings, `https://www.mintlify.com/docs/mcp` to query how to use Mintlify.
 
 ## Merging

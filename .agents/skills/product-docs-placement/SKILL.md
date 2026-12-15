@@ -1,6 +1,6 @@
 ---
 name: product-docs-placement
-description: Decide where a docs.extole.com page belongs — which tab, which group, and which file path — and whether new content should be a new page, an addition to an existing page, or a link to a page in another tab. Use before creating a page, before adding a section to an existing page, before adding a path to docs.json, before renaming or creating a navigation group, and when reviewing a PR that does any of those. Covers the three-tab model (Product Docs answers what and why, Guides answers how in My Extole, Technical Docs answers how it works and how to implement or diagnose it), the tests that pick the tab, the group each tab holds, the groups inherited from the migration that must not grow, and the path-mirrors-navigation invariant. Guides is the largest tab and the wrong default.
+description: Must be read before creating a page, adding a section to an existing page, adding a path to docs.json, creating or renaming a navigation group, and when reviewing a pull request that does any of those.
 ---
 
 # Product-docs placement
