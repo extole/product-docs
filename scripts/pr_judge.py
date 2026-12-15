@@ -56,6 +56,8 @@ PER_FILE_PATCH_BUDGET = 20000
 TOTAL_PATCH_BUDGET = 180000
 CANARY_HEADING = re.compile(r"^##\s+Canary\s*$", re.MULTILINE)
 GENERATED_PATH = re.compile(r"^api-reference/.*\.json$")
+CLI_VERSION_PATHS = {"package.json", "package-lock.json"}
+DEPENDABOT_AUTHOR = "app/dependabot"
 
 SCHEMA = {
     "type": "object",
@@ -342,6 +344,8 @@ def verdict_status(verdict: dict) -> tuple[str, str]:
     """The commit status for a verdict: (state, description)."""
     if verdict.get("failed_closed"):
         return "error", "The judge could not run on this commit. Read its comment before merging."
+    if verdict.get("skipped"):
+        return "success", f"Not judged: {verdict['one_line']}"[:140]
     if verdict.get("source_check_pending"):
         return "pending", "Waiting for the source check. The judge runs again when it finishes."
     label = verdict["verdict"]
@@ -535,19 +539,38 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
     return verdict
 
 
+def not_judged(one_line: str, reason: str) -> dict:
+    return {
+        "verdict": "needs-human",
+        "one_line": one_line,
+        "human_question": "",
+        "reserved": "",
+        "send_back": [],
+        "claims": [],
+        "reasons": [reason],
+        "related_open": [],
+        "skipped": True,
+    }
+
+
+def skipped_verdict(pull) -> dict | None:
+    paths = [entry["filename"] for entry in pull["files"]]
+    if not paths:
+        return None
+    if all(GENERATED_PATH.match(path) for path in paths):
+        return not_judged("Generated OpenAPI bundles only — not judged for docs quality.",
+                          "Every changed file is `api-reference/*.json` synced from extole/openapi.")
+    if (pull.get("author") or {}).get("login") == DEPENDABOT_AUTHOR and set(paths) <= CLI_VERSION_PATHS:
+        return not_judged("Mintlify CLI version bump only — `validate` builds the site at the new version.",
+                          "Dependabot changed only `package.json`, which holds the Mintlify CLI version CI uses. "
+                          "Dependabot pull requests get no API key, so the judge could not read it anyway.")
+    return None
+
+
 def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
-    if all(GENERATED_PATH.match(entry["filename"]) for entry in pull["files"]) and pull["files"]:
-        return {
-            "verdict": "needs-human",
-            "one_line": "Generated OpenAPI bundles only — not judged for docs quality.",
-            "human_question": "",
-            "reserved": "",
-            "send_back": [],
-            "claims": [],
-            "reasons": ["Every changed file is `api-reference/*.json` synced from extole/openapi."],
-            "related_open": [],
-            "skipped": True,
-        }
+    skipped = skipped_verdict(pull)
+    if skipped:
+        return skipped
 
     context, truncated = render_context(pull, floor)
     if truncated:
