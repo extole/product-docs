@@ -83,7 +83,7 @@ Token creation: `POST /v4/tokens`; managed tokens via `POST /v4/tokens/managed` 
 - **A report filter on a column its mappings do not define matches no rows.** The report still completes as `DONE`. Compare the run's `parameters` with the last run that had rows.
 - **Event names match on exact spelling, in any letter case.** `order_complete` does not match `order_completed`.
 - **The consumer `/events` endpoints return `200`, with any error in a header.** Read `X-Extole-Error` on each response.
-- **Retry `429` and `500` with exponential backoff, and `401` after you refresh the token. Other statuses are not retryable.** A state-changing call that returns a `5xx` may have taken effect. Use idempotency where the API supports it.
+- **Retry `429` and `500` with exponential backoff. On a `403` with the code `expired_access_token` or `invalid_access_token`, get a new token and retry once. Other statuses are not retryable.** A state-changing call that returns a `5xx` may have taken effect. Use idempotency where the API supports it.
 
 ## Verification checklist
 

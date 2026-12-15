@@ -98,7 +98,7 @@ When implementing retry logic:
 - Use **exponential backoff** with jitter. A reasonable starting pattern: 1s, 2s, 4s, 8s, capped at 30s.
 - Avoid retrying immediately. Even a 100 ms retry can keep the limit tripped.
 - For `/v6/events`, retry after the next UTC minute starts, or send the event to `/v6/async-events` instead.
-- Distinguish retryable from non-retryable errors. `429` and `500` are retryable, and `401` is retryable after you refresh the token; `400`, `403`, `415` are not (the request is the problem, not the platform).
+- Distinguish retryable from non-retryable errors. `429` and `500` are retryable. A `403` with the code `expired_access_token` or `invalid_access_token` is retryable once, with a new token. `400`, `401`, `415` and any other `403` are not (the request is the problem, not the platform).
 
 If your integration encounters rate limiting that does not match these patterns, contact [support@extole.com](mailto:support@extole.com).
 
@@ -107,9 +107,9 @@ If your integration encounters rate limiting that does not match these patterns,
 | Status | Retryable     | Notes                                                                      |
 | ------ | ------------- | -------------------------------------------------------------------------- |
 | 400    | No            | The request itself is invalid. Fix and resubmit.                           |
-| 401    | After refresh | Acquire or refresh a token, then retry.                                    |
+| 401    | No            | The caller is not authorized to use the endpoint.                          |
 | 402    | No            | Feature is not enabled. Contact your Extole guide.                         |
-| 403    | No            | Token lacks scope or resource is forbidden. Retrying will not help.        |
+| 403    | With a new token, for two codes | For `expired_access_token` or `invalid_access_token`, get a new token and retry once. For any other code, retrying will not help. |
 | 415    | No            | Set `Content-Type: application/json` and retry once.                       |
 | 429    | Yes           | Exponential backoff. Prefer `/v6/async-events` for high-volume event flow. |
 | 500    | Yes           | Transient. Exponential backoff. Escalate if persistent.                    |
@@ -145,9 +145,9 @@ For endpoint-specific behavior or errors not documented here, consult the API re
 | ------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | 200    | Success. For consumer event endpoints, see [Asynchronous error handling](#asynchronous-error-handling). | Continue.                                                               |
 | 400    | Bad Request. The request body, parameters, or headers are invalid.                                      | Fix the request and retry.                                              |
-| 401    | Unauthorized. Missing or invalid access token.                                                          | Acquire or refresh a token.                                             |
+| 401    | Unauthorized. The caller is not authorized to use the endpoint.                                         | Do not retry with the same credentials.                                 |
 | 402    | Payment Required. The feature is not enabled for this client.                                           | Check provisioning with your Extole guide.                              |
-| 403    | Forbidden. The token does not carry the required scope, or the resource is not accessible.              | Use a token with the correct scope.                                     |
+| 403    | Forbidden. The access token is missing, invalid or expired, or it does not carry the required scope, or the resource is not accessible. | Read the error code. Get a new token, or use a token with the correct scope. |
 | 415    | Unsupported Media Type. The `Content-Type` header is missing or wrong.                                  | Set `Content-Type: application/json`.                                   |
 | 429    | Too Many Requests. Rate limit exceeded.                                                                 | Back off exponentially and retry.                                       |
 | 500    | Server Error. Extole encountered an unexpected condition.                                               | Retry with backoff. If persistent, log `unique_id` and contact support. |
