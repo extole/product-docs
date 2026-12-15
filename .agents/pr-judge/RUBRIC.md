@@ -10,7 +10,9 @@ a green `validate` and one approving review, and nothing here changes branch pro
 The judge also sets a commit status, `docs judge verdict`, on the commit it judged. It is pending
 while the judge reads the commit and while the source check has not run for it. It is a failure for
 `send-back`, `consolidate`, `close` and `route-elsewhere`, an error when the judge could not run, and
-a success for `merge-floor` and `needs-human`. No branch rule requires it, so it shows the verdict
+a success for `merge-floor` and `needs-human`. The exception is a `needs-human` verdict on a change
+that adds a sentence the source check marks `contradicted`: that is a failure, because the sentence
+is wrong whatever the person decides. No branch rule requires the status, so it shows the verdict
 next to the merge button and blocks nothing.
 
 The judge does not decide before its inputs exist. While the source check has not run for the head
