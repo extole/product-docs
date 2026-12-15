@@ -333,6 +333,13 @@ VERDICT_STATUS_CONTEXT = "docs judge verdict"
 HOLDING_VERDICTS = ("send-back", "consolidate", "close", "route-elsewhere")
 
 
+def contradicted_in_change(verdict: dict) -> bool:
+    return any(
+        claim.get("status") == "contradicted" and claim.get("sentence") != source_check.WITHHELD
+        for claim in verdict.get("claims") or []
+    )
+
+
 def verdict_status(verdict: dict) -> tuple[str, str]:
     """The commit status for a verdict: (state, description)."""
     if verdict.get("failed_closed"):
@@ -344,6 +351,8 @@ def verdict_status(verdict: dict) -> tuple[str, str]:
     label = verdict["verdict"]
     if label in HOLDING_VERDICTS:
         return "failure", f"{label}: the judge comment says what must change before merging."
+    if label == "needs-human" and contradicted_in_change(verdict):
+        return "failure", "needs-human: the source check contradicts a sentence this change adds. Correct it before merging."
     if label == "needs-human":
         return "success", "needs-human: answer the judge's question before merging."
     return "success", f"{label}: the floor passed, and no claim or question holds the change."
