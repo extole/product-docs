@@ -120,10 +120,27 @@ published page, or does not happen.
 ## Brand voice
 
 Professional and informative, optimistic and encouraging, confident. Client-centric,
-expert, clear and accessible. Educate the reader about getting value from their referral
-programs. Use industry language — event tracking, audience segmentation, real-time event
+expert, clear and accessible. Educate the reader about getting value from their programs.
+Use industry language — event tracking, audience segmentation, real-time event
 streams — without slipping into internal jargon. Don't oversell, and don't hunt for
 problems the reader didn't ask about.
+
+## Extole is offer management, and referral is one program type
+
+Extole is an offer management platform. It runs referral, loyalty, welcome offer, ambassador
+and other programs that reward people for an action. Referral is one program type, not what
+Extole is.
+
+- Describe Extole, My Extole, the APIs and the AI tools by what they do for every program:
+  "operate Extole", "your programs", "your offers and rewards". Don't write "your referral
+  programs", "referral platform" or "referral marketing" for the product as a whole.
+- In an example that could be about any program, say "program", "campaign", "offer",
+  "reward" and "participant". Don't make it a referral example by default.
+- Write "referral", "advocate" and "friend" when the subject is a referral program: a Refer A
+  Friend program, a referral journey, a share link. Keep every literal, such as `referred`.
+
+Apply this section to the text you write or rewrite. Leave older text on a page as it is
+unless rewriting it is the task.
 
 ## Write how it works, never how it fails
 
@@ -364,9 +381,9 @@ code sample.
 | **event** | step *(as loose prose)* | A recorded occurrence in a person's journey (shared, clicked, converted, reward earned). Prose only — see "step". |
 | **business event, reward, call-to-action** | step *(for a part of a campaign)* | Name the part of the campaign you mean. "Open the reward", not "open the step"; "the friend's Converted business event", not "the Converted step". When a sentence covers all three, say "business event, reward, or call-to-action", or "part of the campaign". A numbered step in a procedure is still a step. |
 | **step** *(literal only)* | — in prose | Keep it only where it is a literal: the schema field (`step_name`, `stepName`, `person.steps`), and quoted UI or error text such as *The Triggered By setting on '`step`' is not configured.* When quoted text says `step`, say what it stands for. |
-| **outcome event** | success step, goal step | The event that defines a successful referral for a program (converted, account opened, loan funded). |
+| **outcome event** | success step, goal step | The event that defines success for a program (converted, account opened, loan funded). |
 | **conversion / converted** | — | A friend completing the program's goal action. |
-| **program** | campaign *(when you mean the use case)* | The overall referral use case: audience plus outcome (Refer A Friend, Welcome Offer, Ambassador). |
+| **program** | campaign *(when you mean the use case)* | The overall use case: audience plus outcome (Refer A Friend, Welcome Offer, Ambassador). |
 | **campaign** | program *(when you mean an implementation)* | A specific implementation within a program: creative, behavior, and rules. |
 | **Flow Builder campaign** | v10, V10, "v10 campaign", "v10 microsite", and any other version number for a current campaign | A campaign built in Flow Builder. Say this instead of a version. |
 | **legacy campaign** | v8, V8, v9, V9, and any version below v10 | A campaign from before Flow Builder. Say "legacy" instead of the version. |
