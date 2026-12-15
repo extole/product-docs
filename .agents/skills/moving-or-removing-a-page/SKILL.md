@@ -55,9 +55,9 @@ python3 scripts/check_navigation.py
 npx mint@latest validate
 ```
 
-- `check_redirects.py` reports `DRIFT`, `SOURCE`, `DUPLICATE`, `SHADOW`, `CHAIN` and `MISSING`, and exits 1 on any of them. Its docstring says what each one is. `SHADOW` is a redirect whose source is a page that exists: one URL cannot be both, so remove the redirect or the page. Compare its output with the output on `main`, and leave no finding that `main` does not have.
+- `check_redirects.py` reports `DRIFT`, `SOURCE`, `DUPLICATE`, `SHADOW`, `CHAIN` and `MISSING`, and exits 1 on any of them. Its docstring says what each one is. `SHADOW` is a redirect whose source is a page that exists: one URL cannot be both, so remove the redirect or the page. The required `validate` job in CI runs it, so leave no finding.
 - `check_navigation.py` reports a moved page that the navigation does not list, and a path that does not mirror its group.
-- `validate` does not read redirect destinations.
+- `mint validate` does not read redirect destinations.
 
 The check reads a destination's page and not its anchor. For a destination with an anchor, find the heading in the destination file. Then request each redirect you added on the preview, once it is ready:
 
