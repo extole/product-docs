@@ -13,6 +13,11 @@ while the judge reads the commit and while the source check has not run for it. 
 a success for `merge-floor` and `needs-human`. No branch rule requires it, so it shows the verdict
 next to the merge button and blocks nothing.
 
+Two kinds of pull request are not judged, and their status is a success that starts "Not judged":
+generated `api-reference/*.json` bundles, and a Dependabot pull request that changes only
+`package.json` or `package-lock.json`, the Mintlify CLI version. Dependabot pull requests get no API
+key, so the judge could not read one anyway; `validate` builds the site at the new version.
+
 The judge does not decide before its inputs exist. While the source check has not run for the head
 of a pull request it checks, the comment says the judge is waiting, the judge sets no verdict label,
 and the status stays pending. The source check runs the judge again when it posts. The judge also
