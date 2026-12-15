@@ -322,13 +322,13 @@ the task.
   optional quick-reference table.
 - Lead with the reader's goal. Match the structure of neighbouring pages in the same group.
 
-**A partner page has its own shape.** Use this order for a new page under
-`technical/partners/`. The Snowflake, HubSpot and Stripe pages are the closest examples. On
+**A partner page has its own shape.** Use this order for a new page about one partner
+product under `technical/partners/`, and not the order of an older neighbouring page. The Snowflake, HubSpot and Stripe pages are the closest examples. On
 an older partner page, change the shape only when rewriting the page is the task.
 
 1. **Frontmatter.** `title` is the partner's name alone. `description` says what moves
    between the two systems.
-2. **`## Overview`.** What moves in which direction, and what stays in the partner's
+2. **`## Overview`**, a `##` heading on a partner page. What moves in which direction, and what stays in the partner's
    product. One or two paragraphs.
 3. **`## Prerequisites`.** A `Requirement | Description` table: the partner plan or role,
    the Extole access token or key, and who must approve a permission.

@@ -15,7 +15,7 @@ The integration's component in `extole/creative` decides what the page can say. 
 - **Whether it is live.** Check that the integration, and the partner's app if it has one, are released. When one is not, say in the pull request what the page waits for, and leave the pull request a draft until it is released.
 - **An older integration.** If accounts still have an earlier integration for the same partner, and its tile links to this page, keep its setup on the page or on a page the tile can reach.
 
-Check every claim about the partner's own product against the partner's documentation, and link to it. Extole's source does not settle what the partner's product does.
+Check every claim about the partner's own product against the partner's documentation. Extole's source does not settle what the partner's product does.
 
 ## Shape and conventions
 
@@ -24,4 +24,3 @@ Check every claim about the partner's own product against the partner's document
 ## What stays off the page
 
 - A sentence carried over from the page's earlier version that you did not check against the current integration.
-- A claim about the partner's product that the partner's documentation does not state.
