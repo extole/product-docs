@@ -171,7 +171,8 @@ write anything.
 
 Before you write or rewrite a page under `technical/partners/`, read
 [`references/partner-pages.md`](references/partner-pages.md): what to read in the integration
-first, the section order, and what stays off the page.
+first, and what stays off the page. The section order is under **Page structure** in
+`.mintlify/AGENTS.md`.
 
 ## Self-review checklist
 

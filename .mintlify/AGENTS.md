@@ -326,6 +326,38 @@ the task.
   optional quick-reference table.
 - Lead with the reader's goal. Match the structure of neighbouring pages in the same group.
 
+**A partner page has its own shape.** Use this order for a new page about one partner
+product under `technical/partners/`, and not the order of an older neighbouring page. The
+Snowflake, HubSpot and Stripe pages are the closest examples. On an older partner page,
+change the shape only when rewriting the page is the task.
+
+1. **Frontmatter.** `title` is the partner's name alone. `description` says what moves
+   between the two systems.
+2. **`## Overview`**, not the `# Overview` above. What moves in which direction, and what
+   stays in the partner's product. One or two paragraphs.
+3. **`## Prerequisites`.** A `Requirement | Description` table: the partner plan or role,
+   the Extole access token or key, and who must approve a permission.
+4. **Setup.** Numbered steps. When setup has parts in both products, give each product its
+   own heading, or use `### Step N: <verb phrase>`.
+5. **One `##` section for each thing the integration does**, with a verb heading such as
+   "Sync Audiences" or "Send Events".
+6. **A section that shows how to check the result.** Point at where the reader sees the
+   result arrive.
+7. **Reference, when the page needs it.** What data the integration reads and writes, an
+   event or field mapping, and limits.
+8. **`## Troubleshooting` or `## FAQs`, when there is something specific to say.** Name
+   each entry by what the reader sees.
+
+On a partner page, write the partner's screens and data this way:
+
+- **The partner's screens.** Start the step with the product: "In Snowflake, open
+  **Marketplace**." Bold the partner's labels as the partner spells them. Put a partner
+  property, column or field in backticks.
+- **A mapping.** One row for each field or event. For events in both directions, one table
+  with a direction column serves both.
+- **A claim about the partner's product** is one the partner's documentation states. Link
+  to it.
+
 ## Frontmatter
 
 Every page carries YAML frontmatter:
@@ -503,6 +535,25 @@ sentence that says what the product does and what the reader sets up for it: "Ea
 compared with the previous file the job processed, so set the trigger to match one kind of
 file", not "Deduplication can silently compare the wrong files". This is not a warning about
 a mistake, and **Write how it works, never how it fails** still applies.
+
+**State what a step does that reaches people or can't be reversed.** Two kinds of step get
+one sentence, at the step where the reader acts or in the section directly before the
+procedure. Apply this to the steps you write or rewrite.
+
+- **A step that isn't reversible.** Say what the step removes or merges, and that it isn't
+  reversible: "Erasing a person is not reversible." Verify that first. Don't call a step
+  permanent when the product has a way back, such as an archived item that can be restored.
+  Give the way back instead.
+- **A step that reaches people or changes a live campaign.** Say who or what it reaches:
+  the people an email goes to, the people a reward is issued to, the campaign a publish
+  changes. When the product has a way to try the step first, such as a draft, a preview or
+  a sandbox, give it before the step or link to the page that has it.
+
+Write the sentence as behavior, as **State what a step needs** says: "**Publish Changes**
+publishes the whole draft, including changes a teammate applied", not "Be careful, this
+affects real customers". A plain sentence is enough. If the sentence for a step that isn't
+reversible goes in a callout, **Formatting** names the callout. Write it once, and don't
+repeat it in the overview and again at the end of the page.
 
 **For an extension setting, the label is in `extole/creative`, not in a screenshot here.**
 Each setting declares a `display_name` and a `description` in the extension's
