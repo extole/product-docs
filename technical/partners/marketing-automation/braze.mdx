@@ -1,34 +1,32 @@
 ---
 title: "Braze"
-description: "Set up a connection between your Extole programs and Braze's customer-engagement platform."
+description: "Send Extole business events, rewards, profiles, and email subscriptions to Braze, and opt people out of Extole email when they unsubscribe in Braze."
 ---
 
 ## Overview
 
 [//]: # "Does Extole integrate with Braze?"
 
-Integrating Extole and Braze allows you to pull valuable customer insights from your Extole programs into Braze, empowering you to create more personalized marketing campaigns that boost customer acquisition, engagement, and loyalty. You can also dynamically pull Extole content attributes, such as personalized share codes and links, into Braze communications to turn every customer into a brand advocate.
+The Braze integration sends your Extole program activity to Braze, so you can trigger Braze campaigns and Canvases from it and build segments and reports on it. Extole can also send personalized content, such as a person's share link and advocate code, to their Braze profile.
 
 [Learn more about Braze](https://www.braze.com/)
 
-## Integration Model
+The integration sends four kinds of data to Braze. Each one is an **Extole Event Sent to Braze** on the integration's **Braze Events** tab:
 
-Braze is mainly an Extole to Partner integration: Extole forwards program activity to Braze. It installs from a maintained source and is then configured for your Braze account. Braze can also send audience membership into Extole — see [Send Audience Membership from Braze](#send-audience-membership-from-braze).
+| Extole Event Sent to Braze | What Braze receives |
+| :--- | :--- |
+| **Event** | A custom event for each business event or reward a program sends to it. |
+| **Profile** | The person's Extole attributes, such as their share link and advocate code. |
+| **Subscribe** | An email subscription each time the person opts in to Extole email, and an SMS subscription when you set one up. |
+| **Unsubscribe** | An email unsubscription each time the person opts out of Extole email. |
 
-| Extole call | Braze endpoint | Purpose |
-| :---------- | :------------- | :------ |
-| Event tracking | `/users/track` | Custom events, event properties, and user attributes |
-| Campaign trigger | `/campaigns/trigger/send` | API-triggered campaign and Canvas sends |
+A program sends business events and rewards with the **Publish to Braze Integration** action. **Subscribe** and **Unsubscribe** run on every Extole email opt-in and opt-out, with no action in a program.
 
-Extole calls both endpoints, so a finished Braze integration owns two outbound connections. Both use your Braze instance URL and authenticate with your Braze REST API key, stored in Extole as a webhook client key.
+Braze can also send data to Extole. A Braze webhook can opt a person out of Extole email when they unsubscribe in Braze, and Braze can sync audience membership into Extole.
 
-The two values arrive on different schedules. The Braze API URL has to hold a valid instance host before the integration can be published, so it keeps a placeholder until you supply yours. The REST API key can stay empty until you are ready; nothing reaches Braze without it.
-
-The finished integration forwards exactly three kinds of activity out of the box: share-link creation, subscription, and unsubscription. Any other Extole event — outcomes, shares, reward states — reaches Braze only after you add it during setup, so an installation that already forwards them is sending more than this integration defines.
-
-Program campaigns attach Braze data items to their own events, so the integration also provides a reusable Braze data item for them to use, and it exposes each outbound connection as a setting rather than as a raw webhook reference. A Braze action added to a program that way keeps working after the integration is rebuilt.
-
-For the platform build sequence — installing the maintained source, reshaping it, attaching webhooks, and verifying the result — see [Integration Categories](/technical/building-partner-integrations/integration-types/integration-categories), [Build an Extole to Partner Integration](/technical/building-partner-integrations/integration-types/integration-build-extole-to-partner), and [Create the Integration Campaign and Component Model](/technical/building-partner-integrations/integration-lifecycle/integration-component-model).
+<Note>
+My Extole lists two Braze integrations under Partners: **Braze V10** and the earlier **Braze**. This page covers **Braze V10**. Install only one of them, because with both installed each event reaches Braze twice.
+</Note>
 
 [//]: ___
 
@@ -36,13 +34,12 @@ For the platform build sequence — installing the maintained source, reshaping 
 
 [//]: # "What are the requirements for integrating Extole with Braze?"
 
-The table below lists the prerequisites you need to complete this partnership integration.
-
-| Requirement        | Description                                                                                                                        |
-| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| Braze Account      | A Braze account is required in order to take advantage of this partnership.                                                        |
-| Braze REST API Key | A Braze REST API key with both the `users.track` and `campaigns.trigger.send` permissions, created within your Braze **Settings** > **REST API Key** > **Create New API Key**. Extole calls both endpoints, and a key missing either permission is rejected with `403 Access Denied` on the calls it does not cover. Braze does not allow a key's permissions to be edited after it is created, so a key that already exists with only `users.track` has to be replaced rather than amended. |
-| Braze API URL      | Your Braze API URL is specific to your Braze Instance. You can find it [in Braze's API documentation](https://www.braze.com/docs/api/basics/#endpoints).   |
+| Requirement | Description |
+| :--- | :--- |
+| Braze account | A Braze account and a user who can create REST API keys. |
+| Braze REST API key | Created in Braze under **Settings** > **APIs and Identifiers**, with the `users.track` permission. Add `campaigns.trigger.send` to trigger Braze campaigns and `canvas.trigger.send` to trigger Canvases. Braze doesn't let you add a permission to an existing key, so select every permission you'll need when you create it. |
+| Braze instance | The REST endpoint Braze shows under **Settings** > **APIs and Identifiers**, for example `rest.iad-01.braze.com`. |
+| My Extole access | A user who can create keys in the [Security Center](https://my.extole.com/security-center) and install integrations. |
 
 [//]: ___
 
@@ -50,395 +47,131 @@ The table below lists the prerequisites you need to complete this partnership in
 
 [//]: # "How can I leverage the Extole integration with Braze?"
 
-The following use cases showcase a few ways you can leverage Extole’s integration with Braze. Work with your Extole implementation and customer success managers to develop an option that fits your company’s specific needs.
-
-* Leverage custom events from your referral and engagement programs to trigger a Braze campaign or Canvas
-* Create custom segments, dashboards, and reporting using data from your Extole-powered programs
-* Automatically unsubscribe or subscribe users to your marketing list in Braze
+* Trigger a Braze campaign or Canvas from a share, a conversion, or a reward
+* Build segments, dashboards, and reports in Braze from your program activity
+* Keep Braze email and SMS subscriptions in step with Extole opt-ins and opt-outs
+* Stop Extole email to people who unsubscribe in Braze
 
 [//]: ___
 
-## Integration
+## Set Up the Integration
 
-Complete the following steps to quickly get your integration up and running. Your Extole implementation and customer success managers will support you through this process and answer any questions you may have.
+### Create the Key
 
-### Create a Key in Extole
+Store your Braze REST API key in Extole as a webhook key.
 
-In your My Extole account, go to the Security Center and complete the following steps.
-
-Create a new key by clicking the + New Key button.\
-Provide the necessary information for the key:
-
-Key Name = Braze Integration\
-Key Type = Webhook\
-Partner Key ID = N/A\
-Algorithm = password\
-Key = Your Braze Rest API Key
-
-Save the key.
+1. In My Extole, navigate to [**Security Center**](https://my.extole.com/security-center) and find the **Keys** section.
+2. Click **+ New Key**.
+3. Enter a **Key Name**, such as `Braze Integration`.
+4. Select **Webhook** as the **Key Type**.
+5. Set the **Algorithm** to **PASSWORD**.
+6. Paste your Braze REST API key into **Key**, and save the key.
 
 ![The My Extole Security Center form for creating a webhook key named Braze Integration](/images/extole/57a3fd1239df52c006b882f6a01b50f4e4073f286f75b1eb915dbb75c220b003.png)
 
-### Connect to Your Braze Account
-
-1. Select the Braze integration on the [Partners](https://my.extole.com/partners) page of your My Extole account.
-2. Within the Braze integration, hit the Install button to initiate the connection between Extole and Braze.
-3. Fill out the required fields, starting with the Braze REST API key. Create it in your Braze account under **Settings** > **REST API Key** > **Create New API Key**, and select both the `users.track` and `campaigns.trigger.send` options. Extole uses `users.track` to record events and attributes and `campaigns.trigger.send` to trigger campaigns and Canvases, so a key with only the first authorizes half the integration. Select both at creation: Braze does not let you add a permission to an existing key.
-4. Enter your Braze API URL. This URL depends on which instance your Braze account is provisioned to. You can find it [in Braze's API documentation](https://www.braze.com/docs/api/basics/#endpoints).
-5. Add any additional Extole events you'd like to send to Braze beyond the defaults. The default events, event properties, and user attributes are described in the [Extole Events table](https://docs.extole.com/docs/braze#extole-program-events) below.
-6. Add any additional Reward states you'd like to send to Braze beyond the default `FULFILLED` state. Refer to the [Extole Rewards table](https://docs.extole.com/docs/braze#extole-rewards) below for a description of all available reward states.
-7. Select your Braze External ID key mapping, which is how Extole updates user profiles in Braze. You can map the Braze External ID key to Extole's`email_address`or `partner_user_id`for the user.
-8. Complete the connection by saving your settings. Once this is done, Extole events will be able to flow into your Braze account.
-
-### Extole Program Events
-
-Below are the default events, event properties, and user attributes Extole will send into Braze. In addition to the default events listed here, you can add any other Extole events to your integration. Please work with your Extole Implementation or Customer Success Manager to identify and add any additional events you would like to send to Braze.
-
-<table>
-  <thead>
-    <tr>
-      <th>
-        Event Name
-      </th>
-
-      <th>
-        Event Definition
-      </th>
-
-      <th>
-        Event Properties
-      </th>
-
-      <th>
-        User Attributes
-      </th>
-    </tr>
-  </thead>
-
-  <tbody>
-    <tr>
-      <td>
-        `extole_share_link_created`
-      </td>
-
-      <td>
-        A participant creates their share link by entering their email in the Extole Share Experience.
-      </td>
-
-      <td>
-        Email\
-        Funnel (advocate or friend)\
-        Program
-      </td>
-
-      <td>
-        Email\
-        External ID\
-        Share link
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `extole_shared`
-      </td>
-
-      <td>
-        A participant shares their referral link with a friend.
-      </td>
-
-      <td>
-        Email\
-        Funnel (advocate or friend)\
-        Program\
-        Share channel
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `extole_outcome` - The outcome is dynamic based on the configuration of your program (e.g., `extole_shipped`, `extole_converted`, etc.)
-      </td>
-
-      <td>
-        A participant has converted or completed the desired outcome event configured for the program.
-      </td>
-
-      <td>
-        Dynamic per program
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-### Extole Subscription States
-
-Below are the default subscription states Extole will send into Braze. 
-
-<table>
-  <thead>
-    <tr>
-      <th>
-        State
-      </th>
-
-      <th>
-        Definition
-      </th>
-
-      <th>
-        Data
-      </th>
-
-      <th>
-        User Attributes
-      </th>
-    </tr>
-  </thead>
-
-  <tbody>
-    <tr>
-      <td>
-        `subscribed`
-      </td>
-
-      <td>
-        A participant has opted-in to receive marketing messages.
-      </td>
-
-      <td>
-        NA
-      </td>
-
-      <td>
-        Email\
-        List type\
-        External ID\
-        Email subscribe (opted in)
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `unsubscribed`
-      </td>
-
-      <td>
-        A participant has opted-out of receiving Extole email communications.
-      </td>
-
-      <td>
-        Email\
-        External ID\
-        Subscription state (unsubscribed)\
-        Subscription group ID
-      </td>
-
-      <td>
-        List type
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-### Extole Rewards
-
-By default, Extole will send reward events in the `FULFILLED` state to Braze so that you can trigger reward notifications via a Braze campaign or canvas. See the table below for additional reward states you may be interested in sending from Extole to Braze.
-
-<table>
-  <thead>
-    <tr>
-      <th>
-        Reward State (Event Name)
-      </th>
-
-      <th>
-        Definition
-      </th>
-
-      <th>
-        Event Properties
-      </th>
-
-      <th>
-        User Attributes
-      </th>
-    </tr>
-  </thead>
-
-  <tbody>
-    <tr>
-      <td>
-        `FULFILLED` - Default
-      </td>
-
-      <td>
-        The reward has been assigned a value (e.g., coupon, gift card, etc.) by an Extole reward supplier.
-      </td>
-
-      <td>
-        Email\
-        Face value\
-        Coupon code\
-        Face value type
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `EARNED`
-      </td>
-
-      <td>
-        A reward has been created and associated with a person.
-      </td>
-
-      <td>
-        Email\
-        Face value\
-        Coupon code\
-        Face value type
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `SENT`
-      </td>
-
-      <td>
-        The reward has been fulfilled and has been sent either via email or on a device to the recipient.
-      </td>
-
-      <td>
-        Email\
-        Face value\
-        Coupon code\
-        Face value type
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `REDEEMED`
-      </td>
-
-      <td>
-        The reward has been used by the recipient, as evidenced in a conversion or  redemption event sent to Extole.
-      </td>
-
-      <td>
-        Email\
-        Face value\
-        Coupon code\
-        Face value type
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `FAILED`
-      </td>
-
-      <td>
-        An issue has prevented the reward from being issued or sent, requiring attention.
-      </td>
-
-      <td>
-        Email\
-        Face value\
-        Coupon code\
-        Face value type
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `CANCELED`
-      </td>
-
-      <td>
-        The reward has been deactivated and will return to inventory.
-      </td>
-
-      <td>
-        Email\
-        Face value\
-        Face value type
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        `REVOKED`
-      </td>
-
-      <td>
-        The fulfilled reward has been invalidated. For example, Extole requested a gift card from a supplier and then subsequently determined that the card was sent in error. If the supplier supports revoking the reward, we would request the funds back and the reward would no longer be valid.
-      </td>
-
-      <td>
-        Email\
-        Face value\
-        Face value type
-      </td>
-
-      <td>
-        Email\
-        First name\
-        Last name
-      </td>
-    </tr>
-  </tbody>
-</table>
+### Install the Integration
+
+1. Open [Partners](https://my.extole.com/integrations) in My Extole, find **Braze V10**, and click **Install**.
+2. On the **Configuration** tab, fill in these settings:
+
+   | Setting | Value |
+   | :--- | :--- |
+   | **REST API Key** | The key you created in [Create the Key](#create-the-key). |
+   | **Braze Instance** | Your Braze instance. Match it to your REST endpoint: `rest.iad-01.braze.com` is `US_01`, and `rest.fra-01.braze.eu` is `EU_01`. |
+   | **Email Subscription Group ID** | Optional. The Braze email subscription group that **Subscribe** and **Unsubscribe** change. Leave it empty to change the person's global Braze email subscription state instead. |
+   | **SMS Subscription Group ID** | Optional. The Braze SMS subscription group that **Subscribe** adds the person's phone to. |
+
+3. Publish the integration.
+
+Nothing is sent to Braze until **REST API Key** is set.
+
+### Identify People in Braze
+
+Extole identifies each person to Braze by their email address. To use your own Braze external ID instead, set **External ID** on the **Configuration** tab to an expression that returns it, for example `context.person.partnerUserId`.
+
+Set **External ID** only when your Braze profiles already carry that ID. Braze creates a new profile for an external ID it doesn't know, even when a profile with the same email address exists. When **External ID** is set, Extole sends nothing for a person whose external ID is empty, such as a friend who hasn't signed up.
+
+## Send Program Activity to Braze
+
+### Send Business Events and Rewards
+
+A program sends a business event or a reward to Braze with the **Publish to Braze Integration** action:
+
+- **Business event**: in Flow Builder, open the business event and add **Publish to Braze Integration** under **Actions**.
+- **Reward**: open the reward and add **Publish to Braze Integration** under **Fulfillment Actions**.
+
+Publish the campaign.
+
+By default the action sends to **Event**. Braze receives a custom event named `extole_` followed by the business event name, such as `extole_shared`, or `extole_reward_` followed by the reward state for a reward. The event carries the business event's data, the program, and the funnel as event properties. A reward also carries its face value, face value type, and coupon code. Extole updates the person's email, first name, last name, and phone on their Braze profile in the same call.
+
+To send the person's Extole attributes instead, set **Publishes To** on the action to **Profile**. Braze receives these attributes:
+
+| Attribute | Value |
+| :--- | :--- |
+| `email`, `first_name`, `last_name`, `phone` | The person's details in Extole. |
+| `extole_share_link` | The person's share link for the program. |
+| `extole_advocate_code` | The person's advocate code for the program. |
+| `extole_program` | The program that sent the profile. |
+| `extole_rewards_earned` | The number of rewards the person has earned. |
+| `extole_last_reward_at` | When the person last earned a reward. |
+| `extole_last_activity_at` | When the business event or reward that sent the profile happened. |
+
+Braze counts each custom attribute as a data point.
+
+### Trigger a Braze Campaign or Canvas
+
+To send a Braze message from a business event or reward, add an Extole Event Sent to Braze that triggers it:
+
+1. In Braze, create a campaign with **API-Triggered Delivery**, or a Canvas with API-triggered entry. Copy its ID from **Campaign Details** or **Canvas Details**.
+2. In My Extole, open the integration's **Braze Events** tab and add an event under **Extole Events Sent to Braze**.
+3. Add a **Campaign Trigger Webhook** or a **Canvas Trigger Webhook** to the event, and paste the ID into **Braze Campaign ID** or **Braze Canvas ID**.
+4. Publish the integration.
+5. In the program, set **Publishes To** on **Publish to Braze Integration** to the event you added, and publish the campaign.
+
+Braze receives the person as the recipient, with the business event's data, the program, and the funnel as trigger properties. Your REST API key needs the `campaigns.trigger.send` or `canvas.trigger.send` permission.
+
+## Email and SMS Subscriptions
+
+**Subscribe** and **Unsubscribe** keep Braze subscriptions in step with Extole email consent:
+
+- **Subscribe** runs each time a person opts in to Extole email, for example from an opt-in checkbox. It subscribes the person to the **Email Subscription Group ID** if you set one, or sets their global Braze email subscription to opted in if you didn't.
+- **Unsubscribe** runs each time a person opts out of Extole email, for example from an unsubscribe link, the opt-out page, or an opt-out file. It unsubscribes the person from the **Email Subscription Group ID** if you set one, or sets their global Braze email subscription to unsubscribed if you didn't.
+
+**Subscribe** also adds the person's phone to the **SMS Subscription Group ID** when the person opts in to Extole email and has agreed to SMS marketing. By default, Extole reads the phone and the SMS agreement from the share experience or the friend landing page. The phone must be in E.164 format, such as `+15555555555`. An SMS opt-in alone doesn't change the SMS subscription.
+
+## Opt People Out of Extole Email From Braze
+
+When a person unsubscribes in Braze, a Braze webhook can add their email address to your Extole opt-out list, and Extole stops sending them email. If the person has a profile in Extole, the opt-out is also recorded on it, with `braze` as the source.
+
+### Create an Extole Access Token
+
+Create an Extole access token with the `USER_SUPPORT` scope in the [Security Center](https://my.extole.com/security-center). See [Get a Token from My Extole](/api-reference/getting-started/authentication-overview#get-a-token-from-my-extole).
+
+### Set Up the Webhook in Braze
+
+1. In Braze, create a Canvas with action-based entry. Set the trigger to **Update Subscription Status**, choose email, and choose **Unsubscribed**. If you manage email consent with a subscription group, use **Update Subscription Group Status** for that group instead.
+2. Add a **Webhook** step with these values:
+
+   | Field | Value |
+   | :--- | :--- |
+   | Webhook URL | `https://api.extole.io/v4/optouts` |
+   | HTTP method | `POST` |
+   | Request headers | `Authorization: Bearer` followed by your Extole access token, and `Content-Type: application/json` |
+   | Request body | Raw text, shown below |
+
+   ```json
+   {"email": "{{${email_address}}}", "source": "braze"}
+   ```
+
+3. Launch the Canvas.
+
+The request is described in [Opt Out an Email Address](/api-reference/optout/opt-out-an-email-address).
+
+After the opt-out, **Unsubscribe** sends it back to Braze, where the person is already unsubscribed.
+
+### Resubscribing in Braze
+
+Resubscribing in Braze doesn't remove the person's email address from your Extole opt-out list.
 
 ## Send Audience Membership from Braze
 
@@ -464,17 +197,16 @@ curl "$EXTOLE_API_HOST/v5/persons?person_keys=partner_user_id:$BRAZE_EXTERNAL_ID
 
 **Token storage.** Create the server access token in **Security Center** in My Extole with permission to write audience membership. Store it in Braze's secret storage and reference it from the webhook or Currents configuration that calls Extole. Do not put it in an Extole integration setting.
 
-## Customization
-
-### Find and Create Users in Braze
-
-For certain use cases, such as a new email or SMS subscription where Extole does not have an external id (user id) for the user, Extole can check for the user's identifier using Braze's Export User by Identifier endpoint. If the user exists within Braze, Extole will add and update any profile attributes. If the request does not return a user profile, Extole will instead use the User Track endpoint to create a User Alias with the user's email address as the Alias Name.
-
-## Using this Integration
+## Check the Data
 
 [//]: # "How do I use the Extole integration with Braze?"
 
-After connecting your accounts, events will automatically begin flowing from Extole to Braze without any action on your part. A live view of events being sent to Braze can be found in Extole’s Outbound Webhook Center for troubleshooting. 
+1. Trigger a business event, or earn a reward, for a test person in a program that publishes to Braze.
+2. In Braze, open the person's profile and find the `extole_` event or attributes.
+
+Each call to Braze and the Braze response are in My Extole under **Tech Center** > **Outbound Webhooks**, in [Webhook Live View](/technical/platform-integrations/webhooks/webhook-creation#webhook-live-view). Extole retries a call when Braze is rate limiting or unavailable.
+
+If Braze rejects the REST API key, Extole raises the `braze_api_key_rejected` notification. Check the key, its permissions, and **Braze Instance**.
 
 ![The Extole Outbound Webhook Center showing live events sent to Braze](/images/extole/75255c747971ce4b2851ad50b958d2cb2566aa5f6eb5961043df404db2855a9f.png)
 
