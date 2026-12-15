@@ -91,14 +91,14 @@ Attentive uses the phone number as a subscriber's primary identifier. When a per
 
 Extole reads the phone number from the person's profile. The share experience and the friend landing experience save the number there when the person enters it. A custom creative saves it to the profile by naming its phone input `me.private.phone`.
 
-Extole sends a subscription once per person:
+Extole sends a subscription at these points:
 
 - **Advocate**: Extole sends the subscription when the advocate shares.
 - **Friend**: Extole sends the subscription when the friend's sign-up is recorded as the `signed_up` event and the quality rules score it high.
 
 Each subscription carries the person's email, phone number, and your **Sign Up Source ID**. Attentive adds the person to the sign-up unit that ID belongs to. If your sign-up unit asks new subscribers to confirm by text, the subscription is confirmed when the person replies.
 
-When Attentive reports that a person subscribed or opted out, Extole stores that status on the person's profile in the `opted_in_sms_attentive` field. Extole doesn't send another subscription for a person who has a value in that field. A consent checkbox in a custom creative uses a field name of its own, because `opted_in_sms_attentive` holds the status Attentive reports.
+When Attentive reports that a person subscribed or opted out, Extole stores that status on the person's profile in the `opted_in_sms_attentive` field. Extole doesn't send another subscription for an advocate who has a value in that field. A consent checkbox in a custom creative uses a field name of its own, because `opted_in_sms_attentive` holds the status Attentive reports.
 
 Extole sends phone numbers in US format with a `+1` country code. It removes spaces, brackets, dots, dashes, and any leading `+1` from the stored number, then adds `+1`. For example, `(311) 555-2368` is sent as `+13115552368`. The integration supports US phone numbers only.
 
@@ -111,7 +111,6 @@ Extole sends a reward event when a person earns a reward with one of these rewar
 | `Advocate Rewarded` | `signed_up_advocate`, `registered_advocate`, `promoted_advocate`, `converted_advocate` |
 | `Friend Rewarded` | `share_clicked_friend`, `signed_up_friend`, `shared_friend`, `converted_friend`, `registered_friend` |
 
-To send reward events for a reward with another name, ask your Extole Customer Success Manager to add it to the integration.
 
 Extole also sends `Friend Rewarded` when Attentive reports a friend's subscription after the friend has earned a reward. A friend who confirms the subscription after earning the reward still receives the coupon by text.
 
@@ -296,7 +295,7 @@ Each custom event carries these fields. A dotted key arrives nested in the reque
 | `properties.reward_face_value` | The reward's value | The reward's value, rounded to a whole number |
 | `properties.reward_face_value_type` | The reward's value type | The reward's value type |
 | `properties.share_link` | The advocate's share link for the program | — |
-| `externalEventId` | The id of the Extole reward event | The id of the Extole event the friend's journey started from |
+| `externalEventId` | The id of the Extole reward event | An Extole event id |
 | `occurredAt` | When the event happened | When the event happened |
 
 ### Increase Conversion Rates by Sending Personalized Messages to Extole Segments
@@ -350,14 +349,14 @@ If the report shows no call for the person, check these in order:
 
 1. The campaign is published with the integration applied.
 2. The **Sign Up Source ID** field on the **Configuration** tab holds your Attentive Sign Up Source ID.
-3. The experience the person used shows a phone field, and the person's profile has a phone number.
+4. For an advocate, the profile has no value in `opted_in_sms_attentive`. An advocate with a value there already has a status from Attentive, so Extole doesn't subscribe them again.
 4. The person's profile has no value in `opted_in_sms_attentive`. A person with a value there already has a status from Attentive, so Extole doesn't subscribe them again.
 
 ### The Advocate Is Subscribed but the Friend Is Not
 
 Extole subscribes the friend when the friend's sign-up is recorded as the `signed_up` event and the quality rules score it high. Check that:
 
-- The friend landing experience shows a phone field and saves the number to the friend's profile.
+- The friend's sign-up appears in their journey as `signed_up`.
 - The friend's sign-up appears in their journey as `signed_up`. If your campaign records the friend's sign-up under another name, ask your Extole Customer Success Manager to connect it to the integration.
 - The quality rules scored the friend's sign-up high.
 
