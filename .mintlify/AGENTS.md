@@ -262,28 +262,33 @@ uses a word the reader wouldn't know, rewrite it.
 ## How deep a page goes
 
 A page explains as much of the product as its reader acts on, and no more. Apply this section
-to the text you write or rewrite.
+to the text you write or rewrite. Leave older text on a page as it is unless rewriting it is
+the task.
 
-- **A concept page stops at what the reader can see or set.** Say what a thing is in the
-  reader's terms: "A program is a collection of campaigns." Don't explain how the platform
-  stores or builds it. If the reader never sees, sets or sends a name, such as a label, a
-  storage source or an internal stage, leave the name out.
-- **Don't publish an internal mechanism.** If nothing outside Extole can read or call a thing,
-  it has no page and no section, however accurate the description is.
-- **Start a concept from My Extole.** On a page that explains how the product is organized,
-  say where the reader finds each thing in My Extole before any request. Most readers never
-  call the API. Put a request on a Technical Docs page whose task is the API, and link to it.
-- **Name the important ones, and say the list is open.** When a thing has many types, name
-  the few that the page's reader meets, and say that the account shows the rest. Don't
-  enumerate every type, and don't count them.
+- **Explain a thing in the reader's terms.** "A program is a collection of campaigns." Leave
+  out how Extole implements it when the reader can't act on that: the label that groups the
+  campaigns, the campaign under a component, where data is stored. Keep a mechanism the
+  reader acts on, such as what a save builds or what an upgrade keeps.
+- **Don't publish what the reader can't use.** If a reader can't use a thing directly,
+  through My Extole or a request, it has no page and no section, even when an API response
+  names it.
+- **Say where the reader finds it before any request.** On a Technical Docs page that
+  explains how the product is organized, say where the reader finds each thing in My Extole
+  before any request. Most readers never call the API. Put a request on a page whose task is
+  the API, and link to it.
+- **Name the ones the reader meets, and say the list is open.** When a thing has many types,
+  name the few that the page's reader meets, and say that the account shows the rest. A full
+  list lives on one reference page, and other pages link to it. Don't state how many there
+  are.
 - **Link to the API Reference for a field. Don't copy it.** The API Reference states each
   parameter and response field once, and it is generated from the API. A Technical Docs page
   names the parameters its task needs, says what the task uses each one for, and links to the
   operation. It doesn't restate the full parameter list, the response object or the error
-  list of an operation.
-- **Use the general term in a general procedure.** If a procedure applies to every kind of
-  component, write it for a component. Give a campaign as an example only after the general
-  step.
+  list of an operation. A task gets a section when it takes more than one request, or a
+  choice the API Reference can't make for the reader. One parameter on its own doesn't.
+- **Use the general term in a general procedure.** On a Technical Docs page, if a procedure
+  applies to every kind of component, write it for a component. Give a campaign as an example
+  only after the general step.
 
 ## Voice and grammar
 
@@ -476,22 +481,23 @@ than writing something plausible.
 **Describe what the reader's account has today.** Two cases need care.
 
 - **A feature that is not released.** A page describes the product as it is on the day the
-  page publishes. Don't merge a page, or a sentence, about a feature before the feature is
-  live for the readers the page is for. If a page change is ready first, say in the pull
-  request which release it waits for.
+  page publishes. A sentence about a feature is published when the feature is live for the
+  readers the page is for, and not before. Keep what the page says about a version that
+  accounts still have.
 - **A copy that an account already has.** A component, an integration or an extension is
   copied into an account when it is installed, and the account keeps that copy. A change to
   what Extole installs today doesn't change a copy an account already has. If a setting, an
-  action or a behavior exists only in a newer version, name the version that has it. Don't
-  write "the integration does X" when only a new install does X.
+  action or a behavior exists only on an installation made after a change, say so in one
+  sentence, and say how an earlier installation gets it: an upgrade, or a new installation.
+  Verify that route first. Don't name an internal version. Don't write "the integration does
+  X" when only a new installation does X.
 
-**State what a step needs, and everything it does.** If a setting or a step works as
-described only under a condition, state the condition in the step where the reader acts. If
-it changes something beyond what the reader asked for, state that effect in the same place.
-Write both as behavior, in a sentence that says what the product does and what the reader
-sets up for it. This is not a warning about a mistake, and **Write how it works, never how
-it fails** still applies. A step that can't be undone, sends
-something to real people, or issues real rewards says so before the reader takes it.
+**State what a step needs.** If a setting or a step works as described only under a
+condition, state the condition in the step where the reader acts. Write it as behavior, in a
+sentence that says what the product does and what the reader sets up for it: "Each file is
+compared with the previous file the job processed, so set the trigger to match one kind of
+file", not "Deduplication can silently compare the wrong files". This is not a warning about
+a mistake, and **Write how it works, never how it fails** still applies.
 
 **For an extension setting, the label is in `extole/creative`, not in a screenshot here.**
 Each setting declares a `display_name` and a `description` in the extension's
