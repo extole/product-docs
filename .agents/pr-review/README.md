@@ -1,0 +1,44 @@
+# elza-bot
+
+elza-bot answers the docs judge on a pull request, the way the docs owner would. It is separate
+from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives the verdict.
+
+| File | What it is |
+|------|------------|
+| [`elza-bot.md`](elza-bot.md) | The rules: how to answer each reserved question, decide open asks, review, and approve |
+| [`elza-bot.schema.json`](elza-bot.schema.json) | The shape of one review |
+| [`scripts/elza_bot.py`](../../scripts/elza_bot.py) | Decides when to review, runs the review, and posts it |
+| [`scripts/elza-bot-runner`](../../scripts/elza-bot-runner) | Runs the Claude Code CLI with read-only tools |
+| [`.github/workflows/elza-bot.yml`](../../.github/workflows/elza-bot.yml) | Runs after each `pr-judge` run, from `main` |
+
+## When it runs
+
+- **A person's pull request:** after every verdict, once per commit and verdict.
+- **Ada's or Garry's pull request:** only when the judge reports that the agent has stopped.
+- **Never:** a draft, a fork, another bot's pull request, a pull request the judge does not judge,
+  or a commit the judge or the source check has not finished with.
+
+## What it posts
+
+- One comment, which each run replaces. It holds the answer to the judge, a decision for each open
+  ask, and one line for the docs owner when elza-bot hands a question over.
+- A review thread for each finding, at most 15 on one pull request, the most severe first. Each run
+  is shown the earlier threads and their replies, and raises none of them again.
+- An approving review, only when the verdict is `merge-floor`, the `docs judge verdict` status and
+  `validate` are green, no review thread is open, and the review has no finding and hands nothing
+  over. It never approves a change to `.github/`, `scripts/`, `.agents/` or the standards. When a
+  later commit fails one of these, the run dismisses the approval.
+
+It posts as the account of the `EXTOLE_GITHUB_PAT` secret. The judge does not count its posts as
+a person's comment.
+
+## Run it by hand
+
+Run **elza-bot** from Actions with the id of a `pr-judge` run. Tick **dry_run** to print the
+comment and the threads in the log and post nothing.
+
+Locally, with `gh`, `claude` and the judge's `pr-judge-results.json` artifact:
+
+```bash
+python3 scripts/elza_bot.py --repo extole/product-docs --results pr-judge-results.json --dry-run
+```
