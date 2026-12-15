@@ -61,7 +61,7 @@ The judge marks this `consolidate`. To fold them:
 - `validate` is green, and the branch is up to date with `main`.
 - **`docs judge verdict`** is green on the latest commit. On `needs-human`, the question in the judge's comment has an answer on the pull request.
 - Every link in the **Preview** section answers `200`.
-- No review thread is open.
+- Each review thread has a reply.
 
 An agent does not approve or merge. It reports these four to the person who does.
 
