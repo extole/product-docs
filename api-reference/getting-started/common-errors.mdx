@@ -58,7 +58,7 @@ To detect processing errors on these endpoints, inspect the response headers:
 
 | Header                    | Meaning                                                                  |
 | ------------------------- | ------------------------------------------------------------------------ |
-| `X-Extole-Error-Message`  | Human-readable error message, set when processing failed.                |
+| `X-Extole-Error`          | Human-readable error message, set when processing failed.                |
 | `X-Extole-Token`          | The current access token value (which may have rotated during the call). |
 | `X-Extole-Cookie-Consent` | Cookie consent status.                                                   |
 
@@ -69,7 +69,7 @@ curl -i https://acme.extole.io/events \
 
 HTTP/1.1 200 OK
 X-Extole-Token: EXAMPLE_ACCESS_TOKEN
-X-Extole-Error-Message: invalid_email
+X-Extole-Error: invalid_email
 ```
 
 For all other endpoints, errors return non-200 status codes with the standard error body.
@@ -118,16 +118,15 @@ For state-changing operations (`POST`, `PATCH`, `PUT`, `DELETE`), be cautious ab
 
 ## Debugging
 
-Set the `X-Extole-Debug` header to a value between `1` and `3` on any request to receive expanded diagnostic information in the response. Higher levels return more detail.
+On a consumer event call, add the `X-Extole-Debug` header or the `debug` query parameter with any value other than `false` or `0`. The response returns the processing log in `X-Extole-Log` headers. The value `trace` adds timing and trace detail.
 
 ```bash
-curl https://api.extole.io/v6/async-events \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "X-Extole-Debug: 2" \
-  -d '{...}'
+curl -i "https://acme.extole.io/events?debug=true" \
+  -H "Content-Type: application/json" \
+  -d '{"event_name":"purchase","data":{"email":"customer@example.com"}}'
 ```
 
-Debug responses can be verbose; use level `1` in routine logging and reserve `2` or `3` for active troubleshooting.
+The log can be long. Ask for it while you troubleshoot, and not on every request.
 
 ## Support and Escalation
 
