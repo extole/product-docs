@@ -2,8 +2,8 @@
 
 The judge's verdict arrives as its artifact, `pr-judge-results.json`. This script decides whether
 elza-bot acts on it, runs one review through `scripts/elza-bot-runner`, and posts the result: one
-comment that each run replaces, a review thread per finding, and an approving review when every
-gate below holds. The review reads creative and showtime, cloned with the posting token. A person's pull request
+comment that each run replaces, a commit on the pull request's branch for the findings it can fix, a
+review thread for each other finding, and an approving review when every gate below holds. The review reads creative and showtime, cloned with the posting token. A person's pull request
 is reviewed on every verdict, and so is one that Mintlify's agent opens for a person. Ada's and Garry's are
 reviewed only once the judge reports that the agent has stopped.
 
@@ -14,6 +14,7 @@ instruction.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -21,6 +22,7 @@ import subprocess
 import sys
 
 import pr_floor
+import pr_judge
 import reason_ab
 
 LENS = "elza-bot"
@@ -40,6 +42,8 @@ APPROVABLE_VERDICT = "merge-floor"
 JUDGE_STATUS_CONTEXT = "docs judge verdict"
 VALIDATE_CHECK = pr_floor.REQUIRED_CHECK
 MAXIMUM_THREADS_PER_PULL_REQUEST = 15
+FIX_COMMIT_PREFIX = "elza-bot: "
+MAXIMUM_FIX_COMMITS_SINCE_A_PERSON = pr_judge.AGENT_SEND_BACK_ROUNDS
 SEVERITY_RANK = {"blocking": 0, "should-fix": 1, "consider": 2}
 ASK_DECISIONS = {"keep": "keep", "withdraw": "withdraw", "side-with-author": "the author is right"}
 THREADS_QUERY = """
@@ -148,11 +152,53 @@ def thread_of(finding: dict, attribution: str) -> dict:
     return thread
 
 
-def sort_findings(review: dict, under_review: set[tuple[str, int]], thread_slots: int) -> tuple[list[dict], list[dict]]:
+def is_fixable(finding: dict) -> bool:
+    return bool(finding["suggestion"] or finding["delete_lines"]) and bool(pr_floor.MDX_PATH.match(finding["path"]))
+
+
+def overlaps(finding: dict, others: list[dict]) -> bool:
+    return any(other["path"] == finding["path"] and other["start_line"] <= finding["line"] and finding["start_line"] <= other["line"]
+               for other in others)
+
+
+def sort_findings(review: dict, under_review: set[tuple[str, int]], thread_slots: int,
+                  may_fix: bool) -> tuple[list[dict], list[dict], list[dict]]:
     by_severity = sorted(review["findings"], key=lambda finding: SEVERITY_RANK[finding["severity"]])
     placed = [finding for finding in by_severity if is_placed(finding, under_review)]
-    posted = placed[:max(thread_slots, 0)]
-    return posted, [finding for finding in by_severity if finding not in posted]
+    fixes: list[dict] = []
+    for finding in placed:
+        if may_fix and is_fixable(finding) and not overlaps(finding, fixes):
+            fixes.append(finding)
+    posted = [finding for finding in placed if finding not in fixes][:max(thread_slots, 0)]
+    return fixes, posted, [finding for finding in by_severity if finding not in fixes and finding not in posted]
+
+
+def apply_fixes(text: str, fixes: list[dict]) -> str:
+    lines = text.split("\n")
+    for fix in sorted(fixes, key=lambda fix: fix["start_line"], reverse=True):
+        lines[fix["start_line"] - 1:fix["line"]] = [] if fix["delete_lines"] else fix["suggestion"].split("\n")
+    return "\n".join(lines)
+
+
+def fix_commits(commits: list[dict]) -> list[dict]:
+    return [commit for commit in commits if commit["commit"]["message"].startswith(FIX_COMMIT_PREFIX)]
+
+
+def fix_commits_since(commits: list[dict], last_person: str) -> int:
+    return sum(1 for commit in fix_commits(commits) if commit["commit"]["committer"]["date"] > last_person)
+
+
+def push_fixes(repository: str, pull: dict, fixes: list[dict]) -> str:
+    commit = ""
+    for path in sorted({fix["path"] for fix in fixes}):
+        of_path = [fix for fix in fixes if fix["path"] == path]
+        stored = gh_json(["api", f"repos/{repository}/contents/{path}?ref={pull['headRefOid']}"])
+        fixed = apply_fixes(base64.b64decode(stored["content"]).decode("utf-8"), of_path)
+        rules = ", ".join(sorted({fix["rule"] for fix in of_path}))
+        payload = {"message": f"{FIX_COMMIT_PREFIX}{rules} in {path}", "branch": pull["headRefName"], "sha": stored["sha"],
+                   "content": base64.b64encode(fixed.encode("utf-8")).decode("ascii")}
+        commit = gh_json(["api", "-X", "PUT", f"repos/{repository}/contents/{path}", "--input", "-"], json.dumps(payload))["commit"]["sha"]
+    return commit
 
 
 def mechanism_paths(changed_paths: list[str]) -> list[str]:
@@ -161,9 +207,10 @@ def mechanism_paths(changed_paths: list[str]) -> list[str]:
 
 
 def approval_blockers(review: dict, result: dict, pull: dict, judge_status: str, validate_conclusion: str,
-                      unresolved_threads: int, posting_account: str, changed_paths: list[str]) -> list[str]:
+                      unresolved_threads: int, posting_account: str, changed_paths: list[str], holds_a_fix: bool) -> list[str]:
     mechanisms = mechanism_paths(changed_paths)
     checks = [
+        (holds_a_fix, "the pull request holds a fix that elza-bot pushed, so a person approves it"),
         (bool(mechanisms), f"the change touches `{(mechanisms or [''])[0]}`, which decides how pull requests are judged"),
         (result.get("verdict") != APPROVABLE_VERDICT, f"the judge's verdict is `{result.get('verdict')}`, not `{APPROVABLE_VERDICT}`"),
         (judge_status != "success", f"the `{JUDGE_STATUS_CONTEXT}` status is {judge_status or 'missing'}"),
@@ -178,7 +225,7 @@ def approval_blockers(review: dict, result: dict, pull: dict, judge_status: str,
 
 
 def render_comment(review: dict, result: dict, pull: dict, attribution: str, repository: str, posted: list[dict],
-                   unposted: list[dict], blockers: list[str]) -> str:
+                   unposted: list[dict], blockers: list[str], fixes: list[dict], fix_commit: str) -> str:
     head = pull["headRefOid"]
     answer = review["judge_answer"]
     lines = [MARKER, f"<!-- pr-review:reviewed:{head} verdict={result.get('verdict')} -->", attribution, "",
@@ -192,6 +239,10 @@ def render_comment(review: dict, result: dict, pull: dict, attribution: str, rep
         lines.append("")
     if review["owner_note"]:
         lines += [f"**For @{DOCS_OWNER}:** {review['owner_note']}", ""]
+    if fixes:
+        lines += [f"**Fixes pushed in {fix_commit}:**" if fix_commit else "**Fixes to push:**", ""]
+        lines += [f"- `{fix['path']}` lines {fix['start_line']}-{fix['line']}: {heading(fix)}" for fix in fixes]
+        lines.append("")
     notes = [heading(finding) for finding in unposted] + review["directions"]
     lines += [f"{index}. {note}\n" for index, note in enumerate(notes, start=1)]
     if blockers:
@@ -288,12 +339,9 @@ def dismiss_earlier_approvals(repository: str, number: int, posting_account: str
                  "-f", f"message=elza-bot no longer approves: {reason}."])
 
 
-def post(repository: str, pull: dict, comment: str, comment_id: int | None, threads: list[dict], blockers: list[str],
-         approve_reason: str, attribution: str, posting_account: str) -> None:
+def post(repository: str, pull: dict, threads: list[dict], fixes: list[dict], blockers: list[str],
+         approve_reason: str, attribution: str, posting_account: str) -> str:
     number, head = pull["number"], pull["headRefOid"]
-    if gh_json(["pr", "view", str(number), "--repo", repository, "--json", "headRefOid"])["headRefOid"] != head:
-        print(f"#{number}: the head moved while elza-bot reviewed, so nothing is posted. The judge runs again on the new commit.")
-        return
     if threads:
         payload = {"commit_id": head, "event": "COMMENT", "body": MARKER, "comments": threads}
         run(["gh", "api", f"repos/{repository}/pulls/{number}/reviews", "--input", "-"], json.dumps(payload))
@@ -302,6 +350,10 @@ def post(repository: str, pull: dict, comment: str, comment_id: int | None, thre
     else:
         payload = {"commit_id": head, "event": "APPROVE", "body": f"{MARKER}\n{attribution}\n\n{approve_reason}"}
         run(["gh", "api", f"repos/{repository}/pulls/{number}/reviews", "--input", "-"], json.dumps(payload))
+    return push_fixes(repository, pull, fixes) if fixes else ""
+
+
+def post_comment(repository: str, number: int, comment: str, comment_id: int | None) -> None:
     if comment_id:
         run(["gh", "api", "-X", "PATCH", f"repos/{repository}/issues/comments/{comment_id}", "-f", f"body={comment}"])
     else:
@@ -319,7 +371,7 @@ def results_of(path: str, pull_request: str) -> list[dict]:
 def review_one(arguments: argparse.Namespace, result: dict, posting_account: str) -> None:
     repository, number = arguments.repo, result["number"]
     pull = gh_json(["pr", "view", str(number), "--repo", repository, "--json",
-                    "number,author,isDraft,state,isCrossRepository,headRefOid,baseRefName"])
+                    "number,author,isDraft,state,isCrossRepository,headRefOid,headRefName,baseRefName"])
     head = pull["headRefOid"]
     comments = gh_json(["api", "--paginate", f"repos/{repository}/issues/{number}/comments?per_page=100"]) or []
     summary_comment, last_review = last_review_of(comments)
@@ -348,20 +400,26 @@ def review_one(arguments: argparse.Namespace, result: dict, posting_account: str
     review = read_review(review_path)
 
     attribution = f"{ATTRIBUTION_PREFIX}, on behalf of @{posting_account}. It applies the docs owner's review rules._"
-    posted, unposted = sort_findings(review, under_review, MAXIMUM_THREADS_PER_PULL_REQUEST - len(own_threads))
+    commits = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/commits?per_page=100"]) or []
+    reviews = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/reviews?per_page=100"]) or []
+    fixes_left = MAXIMUM_FIX_COMMITS_SINCE_A_PERSON - fix_commits_since(commits, pr_judge.last_person_spoke_at(reviews, comments))
+    fixes, posted, unposted = sort_findings(review, under_review, MAXIMUM_THREADS_PER_PULL_REQUEST - len(own_threads), fixes_left > 0)
     unresolved = sum(1 for thread in threads if not thread["isResolved"])
     changed_paths = run(["git", "diff", "--name-only", merge_base, head]).splitlines()
     blockers = approval_blockers(review, result, pull, judge_status, validate_conclusion_of(repository, head),
-                                 unresolved, posting_account, changed_paths)
-    comment = render_comment(review, result, pull, attribution, repository, posted, unposted, blockers)
+                                 unresolved, posting_account, changed_paths, bool(fixes or fix_commits(commits)))
     post_threads = [thread_of(finding, attribution) for finding in posted]
     if arguments.dry_run:
-        print(comment)
-        print(json.dumps(post_threads, indent=2))
+        print(render_comment(review, result, pull, attribution, repository, posted, unposted, blockers, fixes, ""))
+        print(json.dumps({"threads": post_threads, "fixes": fixes}, indent=2))
         return
-    post(repository, pull, comment, (summary_comment or {}).get("id"), post_threads, blockers, review["approve_reason"],
-         attribution, posting_account)
-    print(f"#{number}: {'approved' if not blockers else 'reviewed'}, {len(posted)} threads.")
+    if gh_json(["pr", "view", str(number), "--repo", repository, "--json", "headRefOid"])["headRefOid"] != head:
+        print(f"#{number}: the head moved while elza-bot reviewed, so nothing is posted. The judge runs again on the new commit.")
+        return
+    fix_commit = post(repository, pull, post_threads, fixes, blockers, review["approve_reason"], attribution, posting_account)
+    comment = render_comment(review, result, pull, attribution, repository, posted, unposted, blockers, fixes, fix_commit)
+    post_comment(repository, number, comment, (summary_comment or {}).get("id"))
+    print(f"#{number}: {'approved' if not blockers else 'reviewed'}, {len(posted)} threads, {len(fixes)} fixes pushed.")
 
 
 def main() -> int:

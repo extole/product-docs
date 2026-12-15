@@ -70,6 +70,10 @@ Give each one a decision in `asks`:
 
 An author who is a person gets no `asks`. The judge's send-back already lists the edits.
 
+For an ask you keep, and for an edit in the judge's `send_back` list, raise a finding with the fix
+when the edit is on lines under review and the suggestion rule under Write allows the wording. The
+script then makes the edit, and the author does not have to.
+
 ## Review rules
 
 A finding names its rule by one of these names.
@@ -118,7 +122,8 @@ names.
 Set `approve` to true only when all of these hold:
 
 - The judge's verdict is `merge-floor`.
-- You have no finding and no direction.
+- You have no finding and no direction. A pull request that holds a fix elza-bot pushed is never
+  approved by elza-bot, so that a person reads the result.
 - You read the `claims` list for scope, and each sentence covers no more cases than its status
   supports.
 - No reserved question applies, and you handed nothing to the docs owner.
@@ -137,7 +142,12 @@ Return the review in the given JSON shape.
 - In a finding, `comment` says what is wrong and what to do, in at most 120 words. Do not repeat
   the rule or the severity, which lead the thread. Say what you checked and what you did not
   check. Write "Suggest" where the author may decline.
-- In a finding, `suggestion` is the replacement for those lines, or empty. Suggest wording only
+- The script pushes a fix for a finding that has a `suggestion`, or that sets `delete_lines`, on
+  an `.mdx` page. It replaces lines `start_line` to `line` with the suggestion, or removes them. So
+  give whole lines, keep each line's indentation and list marker, and leave valid MDX. Any other
+  finding becomes a review thread for the author.
+- In a finding, `suggestion` is the replacement for those lines, or empty. Set `delete_lines` to
+  cut the lines with nothing in their place, and leave `suggestion` empty. Suggest wording only
   when it cuts or narrows a claim, links to a page on `main`, or repeats a sentence the source
   check marked `verified`. Any other new sentence is a product claim that nobody checked: describe
   the edit in `comment` and leave `suggestion` empty.

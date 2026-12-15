@@ -32,9 +32,13 @@ def pull(login="josmolets", is_bot=False, **extra):
             "baseRefName": "main", "author": {"login": login, "is_bot": is_bot}, **extra}
 
 
-def finding(start_line=11, line=12, severity="should-fix", suggestion=""):
-    return {"path": PAGE, "start_line": start_line, "line": line, "rule": "one-home", "severity": severity,
-            "comment": "**Already covered.** Link to the page that has it.", "suggestion": suggestion}
+def finding(start_line=11, line=12, severity="should-fix", suggestion="", delete_lines=False, path=PAGE):
+    return {"path": path, "start_line": start_line, "line": line, "rule": "one-home", "severity": severity,
+            "comment": "Link to the page that has it.", "suggestion": suggestion, "delete_lines": delete_lines}
+
+
+def commit(message, date="2026-12-15T12:00:00Z"):
+    return {"commit": {"message": message, "committer": {"date": date}}}
 
 
 def review(**extra):
@@ -44,9 +48,9 @@ def review(**extra):
 
 
 def blockers(review_result=None, verdict="merge-floor", pull_request=None, judge_status="success", validate="success", unresolved=0,
-             changed_paths=(PAGE,)):
+             changed_paths=(PAGE,), holds_a_fix=False):
     return elza_bot.approval_blockers(review_result or review(), {"verdict": verdict}, pull_request or pull(), judge_status,
-                                      validate, unresolved, "extole-github-actions", list(changed_paths))
+                                      validate, unresolved, "extole-github-actions", list(changed_paths), holds_a_fix)
 
 
 class WhenElzaBotReviewsTests(unittest.TestCase):
@@ -98,13 +102,13 @@ class FindingPlacementTests(unittest.TestCase):
 
     def test_a_finding_off_the_added_lines_is_listed_in_the_comment_instead(self):
         on_lines, off_lines = finding(), finding(start_line=13, line=14)
-        posted, unposted = elza_bot.sort_findings(review(findings=[off_lines, on_lines]), elza_bot.added_lines(DIFF), 15)
-        self.assertEqual((posted, unposted), ([on_lines], [off_lines]))
+        fixes, posted, unposted = elza_bot.sort_findings(review(findings=[off_lines, on_lines]), elza_bot.added_lines(DIFF), 15, True)
+        self.assertEqual((fixes, posted, unposted), ([], [on_lines], [off_lines]))
 
     def test_the_most_severe_findings_take_the_thread_slots_that_are_left(self):
         consider, blocking = finding(severity="consider"), finding(start_line=24, line=24, severity="blocking")
-        posted, unposted = elza_bot.sort_findings(review(findings=[consider, blocking]), elza_bot.added_lines(DIFF), 1)
-        self.assertEqual((posted, unposted), ([blocking], [consider]))
+        fixes, posted, unposted = elza_bot.sort_findings(review(findings=[consider, blocking]), elza_bot.added_lines(DIFF), 1, True)
+        self.assertEqual((fixes, posted, unposted), ([], [blocking], [consider]))
 
     def test_a_thread_carries_the_marker_the_attribution_and_the_suggestion(self):
         thread = elza_bot.thread_of(finding(suggestion="See [Gift Cards](/guides/rewards/gift-cards)."), ATTRIBUTION)
@@ -112,6 +116,39 @@ class FindingPlacementTests(unittest.TestCase):
         self.assertIn("```suggestion\nSee [Gift Cards](/guides/rewards/gift-cards).\n```", thread["body"])
         self.assertEqual((thread["start_line"], thread["line"]), (11, 12))
         self.assertNotIn("suggestion", elza_bot.thread_of(finding(), ATTRIBUTION)["body"])
+
+
+class FixTests(unittest.TestCase):
+    def sort(self, findings, may_fix=True):
+        return elza_bot.sort_findings(review(findings=findings), elza_bot.added_lines(DIFF), 15, may_fix)
+
+    def test_a_finding_with_a_rewrite_or_a_deletion_is_fixed_and_gets_no_thread(self):
+        rewrite, deletion, described = finding(suggestion="See [Gift Cards](/guides/gift-cards)."), finding(24, 24, delete_lines=True), finding(13, 13)
+        self.assertEqual(self.sort([rewrite, deletion, described]), ([rewrite, deletion], [described], []))
+
+    def test_past_the_bound_a_fixable_finding_is_a_thread_for_the_author(self):
+        rewrite = finding(suggestion="Shorter.")
+        self.assertEqual(self.sort([rewrite], may_fix=False), ([], [rewrite], []))
+
+    def test_only_a_page_is_fixed_and_two_fixes_never_share_a_line(self):
+        first, second = finding(11, 12, suggestion="One."), finding(12, 13, suggestion="Two.")
+        self.assertEqual(self.sort([first, second]), ([first], [second], []))
+        self.assertFalse(elza_bot.is_fixable(finding(suggestion="{}", path="docs.json")))
+        self.assertFalse(elza_bot.is_fixable(finding(suggestion="x", path="scripts/elza_bot.py")))
+
+    def test_fixes_replace_and_remove_whole_lines_from_the_bottom_up(self):
+        text = "one\ntwo\nthree\nfour\nfive\n"
+        fixes = [finding(1, 2, suggestion="first\nsecond\nextra"), finding(4, 4, delete_lines=True)]
+        self.assertEqual(elza_bot.apply_fixes(text, fixes), "first\nsecond\nextra\nthree\nfive\n")
+
+    def test_fix_rounds_are_counted_since_a_person_last_commented(self):
+        commits = [commit("Add the page"), commit("elza-bot: scope in a.mdx", "2026-12-14T08:00:00Z"), commit("elza-bot: one-home in a.mdx")]
+        self.assertEqual(len(elza_bot.fix_commits(commits)), 2)
+        self.assertEqual(elza_bot.fix_commits_since(commits, ""), 2)
+        self.assertEqual(elza_bot.fix_commits_since(commits, "2026-12-15T09:00:00Z"), 1)
+
+    def test_a_pull_request_that_holds_a_fix_is_not_approved(self):
+        self.assertIn("holds a fix", blockers(holds_a_fix=True)[0])
 
 
 class PromptTests(unittest.TestCase):
@@ -148,8 +185,14 @@ class ApprovalTests(unittest.TestCase):
 
 
 class CommentTests(unittest.TestCase):
-    def render(self, review_result, result, blocked):
-        return elza_bot.render_comment(review_result, result, pull(), ATTRIBUTION, "extole/product-docs", [], [], blocked)
+    def render(self, review_result, result, blocked, fixes=(), fix_commit=""):
+        return elza_bot.render_comment(review_result, result, pull(), ATTRIBUTION, "extole/product-docs", [], [], blocked, list(fixes), fix_commit)
+
+    def test_the_comment_lists_the_fixes_and_their_commit(self):
+        body = self.render(review(findings=[finding()]), {"verdict": "send-back"}, ["elza-bot has findings on this commit"],
+                           fixes=[finding(suggestion="Shorter.")], fix_commit="c" * 40)
+        self.assertIn(f"**Fixes pushed in {'c' * 40}:**", body)
+        self.assertIn(f"- `{PAGE}` lines 11-12: **Should-fix. One home.** Link to the page that has it.", body)
 
     def test_the_comment_answers_the_judge_and_names_the_docs_owner(self):
         answered = review(judge_answer={"status": "answered", "text": "Guides > Compliance & Policies."},

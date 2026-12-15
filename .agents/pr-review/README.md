@@ -23,16 +23,20 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
 
 - One comment, which each run replaces. It holds the answer to the judge, a decision for each open
   ask, and one line for the docs owner when elza-bot hands a question over.
-- A review thread for each finding, at most 15 on one pull request, the most severe first. Each run
+- A commit on the pull request's branch for each page with a finding it can fix: a rewrite that
+  cuts or narrows a claim, a link to a page on `main`, wording the source check verified, or a
+  deletion. The commit message starts with `elza-bot: `. It pushes at most 2 such rounds after a
+  person last commented, the same bound as Ada's and Garry's send-back rounds, and only to `.mdx`
+  pages.
+- A review thread for each other finding, at most 15 on one pull request, the most severe first. Each run
   is shown the earlier threads and their replies, and raises none of them again.
 - An approving review, only when the verdict is `merge-floor`, the `docs judge verdict` status and
   `validate` are green, no review thread is open, and the review has no finding and hands nothing
-  over. It never approves a change to `.github/`, `scripts/`, `.agents/` or the standards. When a
+  over. It never approves a pull request that holds one of its own fixes, or a change to `.github/`, `scripts/`, `.agents/` or the standards. When a
   later commit fails one of these, the run dismisses the approval.
 
 It reads creative and showtime, cloned with the same token, and never quotes them, because this
-repository is public. It changes no file: an edit it proposes is a suggestion on a review thread,
-which the author applies.
+repository is public. A fix is pushed with the same token, so that account needs write access.
 
 It posts as the account of the `EXTOLE_GITHUB_PAT` secret. The judge does not count its posts as
 a person's comment.
