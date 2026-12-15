@@ -191,8 +191,12 @@ task asks you to fix.
 - **A problem with the reader's own account or programs** goes to Extole Chat, then to a
   support ticket: "Ask Extole Chat. If a reply doesn't solve the problem, click **File a
   support ticket** on that reply." Extole Chat appears in My Extole as **Ask Extole**.
-- **Extole Chat is never the only way to do a task.** Not every account has it. Give the My
-  Extole steps or the API request first, then offer Extole Chat as another way.
+- **Extole Chat first, My Extole second.** When Extole Chat can do a task, give the Extole
+  Chat request first. Then give the My Extole steps, or the API request on a page for a
+  developer, for an account that doesn't have Extole Chat yet. Extole Chat is never the only
+  way to do a task, because not every account has it. In a list or a table of the places to
+  do a task, the Extole Chat entry comes before the My Extole entry. Offer Extole Chat only
+  for a task you verified it can do.
 - **A page for a reader who may not use My Extole**, such as an API Reference page, sends an
   unresolved error to `support@extole.com`, and says what to include.
 - **A commercial request** goes to the Customer Success Manager (CSM), or to Extole's Sales
