@@ -154,8 +154,9 @@ class FixTests(unittest.TestCase):
 class PromptTests(unittest.TestCase):
     def test_the_prompt_names_the_source_checkouts_and_forbids_quoting_them(self):
         prompt = elza_bot.build_prompt("extole/product-docs", pull(), "b" * 40, ".elza-bot/judge-7.json",
-                                       elza_bot.added_lines(DIFF), [], [".elza-bot/source/creative", ".elza-bot/source/showtime"])
-        self.assertIn(".elza-bot/source/creative\n.elza-bot/source/showtime", prompt)
+                                       elza_bot.added_lines(DIFF), [], [".elza-bot/source/pluribus", ".elza-bot/source/creative"])
+        self.assertIn(".elza-bot/source/pluribus\n.elza-bot/source/creative", prompt)
+        self.assertEqual(elza_bot.SOURCE_REPOSITORIES, ("pluribus", "creative", "showtime"))
         self.assertIn("Never give a path, a symbol, a line or a quote", prompt)
         self.assertIn(f"{PAGE}: 11-13", prompt)
 

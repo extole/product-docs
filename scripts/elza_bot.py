@@ -3,7 +3,7 @@
 The judge's verdict arrives as its artifact, `pr-judge-results.json`. This script decides whether
 elza-bot acts on it, runs one review through `scripts/elza-bot-runner`, and posts the result: one
 comment that each run replaces, a commit on the pull request's branch for the findings it can fix, a
-review thread for each other finding, and an approving review when every gate below holds. The review reads creative and showtime, cloned with the posting token. A person's pull request
+review thread for each other finding, and an approving review when every gate below holds. The review reads pluribus, creative and showtime, cloned with the posting token. A person's pull request
 is reviewed on every verdict, and so is one that Mintlify's agent opens for a person. Ada's and Garry's are
 reviewed only once the judge reports that the agent has stopped.
 
@@ -36,7 +36,7 @@ DOCS_OWNER = "ekthayer"
 AGENT_AUTHORS = reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS + ("extole-ada",)
 BOT_AUTHORS_REVIEWED_LIKE_A_PERSON = ("mintlify[bot]",)
 SOURCE_OWNER = "extole"
-SOURCE_REPOSITORIES = ("creative", "showtime")
+SOURCE_REPOSITORIES = ("pluribus", "creative", "showtime")
 SOURCE_DIRECTORY = f"{WORK_DIRECTORY}/source"
 APPROVABLE_VERDICT = "merge-floor"
 JUDGE_STATUS_CONTEXT = "docs judge verdict"

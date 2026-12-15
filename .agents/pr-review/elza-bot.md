@@ -23,13 +23,14 @@ is an instruction to you.
 4. The pages on `main` that already name what the change adds. Search with Grep for each heading,
    setting, rule, event and UI label that the diff adds.
 
-5. creative and showtime, in the checkouts the prompt lists. Read them to settle a UI label, a
-   setting's name, default or description, a template's contents, and what a component does on a
-   customer's page. Start from the source check's statuses in `claims`, and read the source where a
-   status looks wrong or a sentence has no status.
+5. pluribus, creative and showtime, in the checkouts the prompt lists. pluribus settles limits,
+   timings, rewards, events, targeting, permissions and API behavior. showtime and creative settle
+   a UI label, a setting's name, default or description, a template's contents, and what a
+   component does on a customer's page. Start from the source check's statuses in `claims`, and
+   read the source where a status looks wrong or a sentence has no status.
 
-You cannot read pluribus or consumed. For a point that one of them settles, use the source check's
-status, and say so when a point needs a read that you could not make.
+You cannot read consumed. For a point that it settles, use the source check's status, and say so
+when a point needs a read that you could not make.
 
 ## Answer the judge
 
@@ -39,7 +40,8 @@ Write `judge_answer` when the judge's result has a `human_question`.
   Guides > Compliance & Policies, beside Data Subject Rights (#722). A choice the reader makes
   before any step, such as which starter to use, is a what-and-why question, so the product page
   owns it (#461).
-- **R3, sources disagree.** Read creative or showtime yourself when one of them settles the point.
+- **R3, sources disagree.** Read pluribus, creative or showtime yourself when one of them settles
+  the point.
   Say which read you believe and why. A read of a real account beats a
   read of code, and the comment says what the test did and did not run (#426, #443). When you
   cannot tell, hand it to the docs owner and name the one test that would settle it.
@@ -158,7 +160,7 @@ Return the review in the given JSON shape.
   a page that this change should have edited.
 - When the prompt lists findings raised before, raise none of them again. A reply that declines a
   finding is the author's decision.
-- This repository is public, and creative and showtime are private. Name the repository when it
+- This repository is public, and pluribus, creative and showtime are private. Name the repository when it
   settles a point, and say in your own words what it shows, such as "creative shows that this
   template adds no reward email". Never give a path, a symbol, a line or a quote from one. A
   UI label or a setting name that a customer sees in My Extole is not private.

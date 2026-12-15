@@ -35,7 +35,7 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
   over. It never approves a pull request that holds one of its own fixes, or a change to `.github/`, `scripts/`, `.agents/` or the standards. When a
   later commit fails one of these, the run dismisses the approval.
 
-It reads creative and showtime, cloned with the same token, and never quotes them, because this
+It reads pluribus, creative and showtime, cloned with the same token, and never quotes them, because this
 repository is public. A fix is pushed with the same token, so that account needs write access.
 
 It posts as the account of the `EXTOLE_GITHUB_PAT` secret. The judge does not count its posts as
