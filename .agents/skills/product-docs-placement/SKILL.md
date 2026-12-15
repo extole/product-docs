@@ -117,7 +117,7 @@ to undo; add a page to a leaf unless the group has no subgroups.
 | Extole AI Tools | The Extole MCP server and CLI: setup per coding tool, what they can do | Grows |
 | Platform Integrations | Implementing against one surface: JavaScript SDK, Mobile SDKs, REST APIs, Files, Webhooks, Extensions | Grows |
 | Partners | One page per partner product, under its category | Grows |
-| Building Packaged Integrations | Building and publishing a reusable partner integration with the Management API. Being renamed to Building Partner Integrations in an open PR; its files still sit under `building-custom-integrations/` | Grows; do not rename again without the move |
+| Building Partner Integrations | Building and publishing a reusable partner integration with the Management API. Its files sit under `building-partner-integrations/` | Grows; do not rename again without the move |
 | Solutions | Industry launch guides that mix tagging, branding, rewards, and opt-ins for a launch team, plus the Go Extole app | Inherited; do not add |
 | Operational Tasks | Account-level work an integration owner or admin does: DNS, SSL, tokens, SSO, firewall, opt-out lists, test-data exclusion | Grows. Its **Program Testing** subgroup holds My Extole A/B click-paths that duplicate Guides; do not add there |
 | Troubleshooting | Symptom-to-cause diagnosis an integration owner runs | Grows |

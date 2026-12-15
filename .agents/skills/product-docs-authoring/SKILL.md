@@ -175,6 +175,12 @@ page and restore what it lost, as
 [`references/replacing-a-live-page.md`](references/replacing-a-live-page.md) says, before you
 write anything.
 
+## Writing a partner page
+
+Before you write or rewrite a page under `technical/partners/`, read
+[`references/partner-pages.md`](references/partner-pages.md): what to read in the integration
+first, the section order, and what stays off the page.
+
 ## Self-review checklist
 
 Derived from repeated reviewer feedback — clearing these is the point of this skill. Each
