@@ -61,8 +61,9 @@ publishes docs.extole.com.
   reads as one section while living at the URL of another — five operations tagged `Rewards`
   grouped as `"Reward Suppliers"` serve at `/api-reference/rewards/…` under a **Reward
   Suppliers** heading. Worse, any redirect written against the group name — in `docs.json` or
-  `url-map.json` — points at a path that exists nowhere and 404s, and nothing catches it:
-  `mint validate` does not resolve redirect destinations. Name an API group after the tag the
+  `url-map.json` — points at a path that exists nowhere and 404s.
+  `mint validate` does not resolve redirect destinations. `scripts/check_redirects.py` does,
+  and the `validate` job runs it. Name an API group after the tag the
   bundle already carries, and `curl -L` any redirect destination you typed by hand.
 - **The API navigation is generated too.** Every bundle sync from
   [`extole/openapi`](https://github.com/extole/openapi) rewrites the API Reference groups in
