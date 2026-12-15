@@ -45,7 +45,7 @@ An API Reference group is different. The sync from `extole/openapi` writes those
 4. Add the redirect, point existing redirects at the new destination, and change the links, as in steps 3 to 5 of **Move or rename a page**.
 5. If nothing replaces the page, say so in the pull request, and name the redirect destination you chose and why. That choice is the docs owner's to confirm.
 
-An API operation that the sync removes is the same case. Its old URL needs a redirect to the page that replaces it, one redirect for each operation, or to the overview of its section when nothing replaces it. A sync that renames an operation leaves each redirect to the old URL as a `MISSING` finding, and the sync pull request fails `validate`. Repoint the redirect in a pull request to `main`, and add one from the old operation URL to the new one.
+An API operation that the sync removes is the same case. Its old URL needs a redirect to the page that replaces it, one redirect for each operation, or to the overview of its section when nothing replaces it. A sync that renames an operation leaves each redirect to the old URL as a `MISSING` finding, and the sync pull request fails `validate`. The repoint has to land with the renamed bundle, because on `main` the old operation is still a page. Add it as a commit on the sync pull request's branch, with a redirect from the old operation URL to the new one.
 
 ## Check the result
 
