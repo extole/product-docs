@@ -988,16 +988,21 @@ def send_back_review_body(pull, verdict: dict) -> str:
 AGENT_SEND_BACK_ROUNDS = 2
 AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
 PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
+ELZA_BOT_MARKER = "<!-- pr-review:elza-bot -->"
 
 
 def is_a_person(account: dict | None) -> bool:
     return (account or {}).get("type") == "User"
 
 
+def is_from_elza_bot(post: dict) -> bool:
+    return (post.get("body") or "").startswith(ELZA_BOT_MARKER)
+
+
 def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
     return max(
-        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user"))]
-        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user"))],
+        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user")) and not is_from_elza_bot(review)]
+        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user")) and not is_from_elza_bot(comment)],
         default="",
     )
 
