@@ -5,8 +5,8 @@ description: "Use when working with Extole, the offer management platform:
   Consumer-to-Extole, or Feature APIs, sending events or files, managing rewards
   and persons, running or debugging reports, or using the Extole CLI or MCP
   server. Trigger on requests mentioning Extole, my.extole.com, api.extole.io,
-  campaigns, offers, rewards, participants, advocates, friends, reward suppliers,
-  share links, or Extole event streams."
+  campaigns, advocates, friends, reward suppliers, share links, or Extole event
+  streams."
 metadata:
   mintlify-proj: extole
   version: "1.1"
@@ -71,19 +71,19 @@ Token creation: `POST /v4/tokens`; managed tokens via `POST /v4/tokens/managed` 
 ## How the APIs behave
 
 - **PUT replaces arrays and maps whole.** Sending `aliases: ["refer"]` leaves only `refer`. Send every item you want to keep.
-- **PUT keeps omitted scalar fields.** Batch-update endpoints for component settings merge by key.
+- **Most JSON `PUT` requests keep a top-level scalar field that you omit.** Batch-update endpoints for component settings merge by key.
 - **Inherited settings take two requests.** Send `PUT` with `source: LOCAL` and no values first, then the full body with values. The built endpoint returns the effective value.
-- **A list endpoint ignores a query parameter it does not recognize.** To confirm a filter, compare the filtered result with an unfiltered control query.
-- **List endpoints return one page at a default size.** Page with `offset` until a page comes back shorter than the page size. A count of exactly 20 or 1000 is one full page.
-- **Campaign reads take the version in the path.** Use the `/version/{n}/` form, not a `version` query parameter.
-- **`is_published: false` means the latest version is unpublished.** The live version is the newest entry with a non-null `published_date`.
+- **An endpoint ignores a query parameter it does not recognize.** To confirm a filter, compare with the unfiltered call, or run a query that must return nothing.
+- **Several list endpoints return a default first page.** On an endpoint that takes `offset` and `limit`, page until a page has fewer records than `limit`. A count of exactly 20 or 1000 is the sign of a default page, not the end of the data.
+- **Campaign reads return the current version.** A `version` query parameter is ignored. Use the `/version/{n}/` path to read another version.
+- **`is_published: false` means the latest version is unpublished.** The live version is the newest entry of `GET /v2/campaigns/{id}/versions` with a non-null `published_date`.
 - **The production sandbox runs published campaigns.** Use a preview or campaign sandbox to test a draft.
 - **Write to a campaign with a token for the account that owns it.** A token minted without `client_id` can read another account's campaign, and a write with it returns `invalid_campaign_id`.
 - **Passwords and tokens are secrets.** Never paste a token into chat, email, or a ticket. Create tokens in Security Center.
-- **A report filter names a mapped column.** A filter on a column the report does not map completes as `DONE` with zero rows. Compare with the last run that had rows.
+- **A report filter on a column its mappings do not define matches no rows.** The report still completes as `DONE`. Compare the run's `parameters` with the last run that had rows.
 - **Event names match on exact spelling, in any letter case.** `order_complete` does not match `order_completed`.
 - **Consumer event endpoints return `200`, with any error in a header.** Read `X-Extole-Error-Message` on each response.
-- **Retry `429` and `500` with exponential backoff.** Before you retry a state-changing call after a `5xx`, read the object to see whether the first call took effect.
+- **Retry `429` and `500` with exponential backoff. Other statuses are not retryable.** A state-changing call that returns a `5xx` may have taken effect. Use idempotency where the API supports it.
 
 ## Verification checklist
 
