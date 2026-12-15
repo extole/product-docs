@@ -158,10 +158,11 @@ as `and` (`programs-and-campaigns`). So:
   add that path, without `.mdx`, to the matching `navigation.tabs[] → groups[] → pages[]`
   entry in `docs.json`.
 - **Renaming a navigation group is a URL change for every page in it.** Do it with the
-  directory move and an `url-map.json` redirect per published page, in one PR, or do not do
+  directory move and a redirect per published page, in one PR, or do not do
   it. A group renamed in `docs.json` alone leaves the sidebar and the URLs disagreeing.
-- Moving or renaming a page that has published needs an old-URL → new-path entry in
-  `url-map.json`. A page that has never been on `main` needs none.
+- Moving, renaming or removing a page that has published needs a redirect.
+  [`moving-or-removing-a-page`](../moving-or-removing-a-page/SKILL.md) owns the steps. A page
+  that has never been on `main` needs none.
 - A valid page absent from `docs.json` passes `mint validate` and ships unreachable: it serves
   at its URL but appears in no sidebar and no search. Six troubleshooting pages shipped that
   way. Run the check below before opening the PR.
