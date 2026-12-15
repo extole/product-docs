@@ -42,7 +42,7 @@ Also leave `api-reference/*.json` and `feature-specific-apis/*.json`, which CI w
 - Edit by hand, or with a script that prints each line it changes. Read every changed line. Do not run a blind replace over the tree.
 - Change nothing else on the page. A sweep whose diff holds a second kind of edit cannot be reviewed as a sweep.
 - When a replacement changes a heading's words, the anchor changes. A change of letter case alone keeps it. Search for links to the old anchor.
-- When it changes a page title or a group name, the path may change too. A path change needs a redirect, as [`AGENTS.md`](../../../AGENTS.md) » Critical rules says.
+- When it changes a page title or a group name, [`moving-or-removing-a-page`](../moving-or-removing-a-page/SKILL.md) applies if the path changes too.
 - Keep one sweep to a size a person can read. Above about 25 pages, split it by tab, and give each pull request the full count and its own share.
 
 ## Prove it is complete
