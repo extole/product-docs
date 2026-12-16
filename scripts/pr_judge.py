@@ -333,6 +333,13 @@ VERDICT_STATUS_CONTEXT = "docs judge verdict"
 HOLDING_VERDICTS = ("send-back", "consolidate", "close", "route-elsewhere")
 
 
+def contradicted_in_change(verdict: dict) -> bool:
+    return any(
+        claim.get("status") == "contradicted" and claim.get("sentence") != source_check.WITHHELD
+        for claim in verdict.get("claims") or []
+    )
+
+
 def verdict_status(verdict: dict) -> tuple[str, str]:
     """The commit status for a verdict: (state, description)."""
     if verdict.get("failed_closed"):
@@ -344,6 +351,8 @@ def verdict_status(verdict: dict) -> tuple[str, str]:
     label = verdict["verdict"]
     if label in HOLDING_VERDICTS:
         return "failure", f"{label}: the judge comment says what must change before merging."
+    if label == "needs-human" and contradicted_in_change(verdict):
+        return "failure", "needs-human: the source check contradicts a sentence this change adds. Correct it before merging."
     if label == "needs-human":
         return "success", "needs-human: answer the judge's question before merging."
     return "success", f"{label}: the floor passed, and no claim or question holds the change."
@@ -979,16 +988,21 @@ def send_back_review_body(pull, verdict: dict) -> str:
 AGENT_SEND_BACK_ROUNDS = 2
 AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
 PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
+ELZA_BOT_MARKER = "<!-- pr-review:elza-bot -->"
 
 
 def is_a_person(account: dict | None) -> bool:
     return (account or {}).get("type") == "User"
 
 
+def is_from_elza_bot(post: dict) -> bool:
+    return (post.get("body") or "").startswith(ELZA_BOT_MARKER)
+
+
 def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
     return max(
-        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user"))]
-        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user"))],
+        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user")) and not is_from_elza_bot(review)]
+        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user")) and not is_from_elza_bot(comment)],
         default="",
     )
 

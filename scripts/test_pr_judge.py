@@ -83,6 +83,37 @@ class VerdictStatusTests(unittest.TestCase):
 PULL = {"number": 7, "title": "A change"}
 
 
+class ContradictedNeedsHumanStatusTests(unittest.TestCase):
+    def needs_human(self, *claims):
+        return {"verdict": "needs-human", "claims": [{"sentence": sentence, "status": status} for sentence, status in claims]}
+
+    def test_a_contradicted_sentence_turns_needs_human_red(self):
+        state, description = verdict_status(self.needs_human(("Go to Partners > HubSpot.", "contradicted")))
+
+        self.assertEqual(state, "failure")
+        self.assertLessEqual(len(description), 140)
+
+    def test_partly_alone_stays_green(self):
+        self.assertEqual(verdict_status(self.needs_human(("A sentence.", "partly")))[0], "success")
+
+    def test_a_withheld_contradicted_claim_stays_green(self):
+        verdict = self.needs_human((pr_judge.source_check.WITHHELD, "contradicted"))
+
+        self.assertEqual(verdict_status(verdict)[0], "success")
+
+    def test_a_judge_that_could_not_run_is_still_an_error(self):
+        verdict = self.needs_human(("A sentence.", "contradicted"))
+        verdict["failed_closed"] = True
+
+        self.assertEqual(verdict_status(verdict)[0], "error")
+
+    def test_a_pending_source_check_is_still_pending(self):
+        verdict = self.needs_human(("A sentence.", "contradicted"))
+        verdict["source_check_pending"] = True
+
+        self.assertEqual(verdict_status(verdict)[0], "pending")
+
+
 class SkippedVerdictTests(unittest.TestCase):
     def pull(self, login, *paths):
         return {"author": {"login": login}, "files": [{"filename": path} for path in paths]}
