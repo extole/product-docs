@@ -73,10 +73,10 @@ The integration sends subscriptions and reward events from Extole to Attentive, 
 
 | Direction | Event | When |
 |---|---|---|
-| Extole to Attentive | Subscription for the advocate | The advocate shares and their profile has a phone number |
-| Extole to Attentive | Subscription for the friend | The friend signs up on the friend landing experience and their profile has a phone number |
-| Extole to Attentive | `Advocate Rewarded` | The advocate earns a reward |
-| Extole to Attentive | `Friend Rewarded` | The friend earns a reward |
+| Extole to Attentive | Subscription for the advocate | The advocate shares, their profile has a phone number, and `opted_in_sms_attentive` is empty |
+| Extole to Attentive | Subscription for the friend | The friend's sign-up is recorded as the `signed_up` event, the quality rules score it high, and their profile has a phone number |
+| Extole to Attentive | `Advocate Rewarded` | The advocate earns a reward named in [Reward Events](#reward-events) |
+| Extole to Attentive | `Friend Rewarded` | The friend earns a reward named in [Reward Events](#reward-events) |
 | Attentive to Extole | `sms.subscribed` | The person's subscription is confirmed in Attentive |
 | Attentive to Extole | `sms.unsubscribed` | The person opts out of texts |
 | Attentive to Extole | `sms.sent` | Attentive sends the person a text |
@@ -104,7 +104,7 @@ Extole sends phone numbers in US format with a `+1` country code. It removes spa
 
 ### Reward Events
 
-Extole sends a reward event when a person earns a reward with one of these reward names:
+By default, Extole sends a reward event when a person earns a reward with one of these reward names:
 
 | Event | Reward names |
 |---|---|
@@ -349,15 +349,13 @@ If the report shows no call for the person, check these in order:
 
 1. The campaign is published with the integration applied.
 2. The **Sign Up Source ID** field on the **Configuration** tab holds your Attentive Sign Up Source ID.
-4. For an advocate, the profile has no value in `opted_in_sms_attentive`. An advocate with a value there already has a status from Attentive, so Extole doesn't subscribe them again.
-4. The person's profile has no value in `opted_in_sms_attentive`. A person with a value there already has a status from Attentive, so Extole doesn't subscribe them again.
+3. For an advocate, the profile has no value in `opted_in_sms_attentive`. An advocate with a value there already has a status from Attentive, so Extole doesn't subscribe them again.
 
 ### The Advocate Is Subscribed but the Friend Is Not
 
 Extole subscribes the friend when the friend's sign-up is recorded as the `signed_up` event and the quality rules score it high. Check that:
 
 - The friend's sign-up appears in their journey as `signed_up`.
-- The friend's sign-up appears in their journey as `signed_up`. If your campaign records the friend's sign-up under another name, ask your Extole Customer Success Manager to connect it to the integration.
 - The quality rules scored the friend's sign-up high.
 
 ### A Reward Was Earned but No Text Arrived
