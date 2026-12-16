@@ -9,7 +9,7 @@ description: "Use when working with Extole, the offer management platform:
   streams."
 metadata:
   mintlify-proj: extole
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## Product summary
@@ -36,13 +36,13 @@ Do not use this skill for the Extole Chat assistant inside My Extole; that is a 
 | Browser or app calls | Consumer API on the brand's program domain, cookie-managed token |
 | Campaign state | `POST /v2/campaigns/{id}/pause`, `/end`, `/stop`, `/schedule` |
 | Read effective setting value | `GET .../settings/{name}/built` |
-| Read a campaign version | `GET /v2/campaigns/{id}/version/{n}/components/built` |
+| Read a campaign version | `GET /v2/campaigns/{id}/version/{n}/built` |
 | Test a draft | Send events with sandbox `campaign_preview-<id>-<journey>` or `campaign-<id>-test` |
 | CLI auth | `extole auth login --token TOKEN` or `EXTOLE_TOKEN` + `EXTOLE_ACCOUNT` |
 | CLI output | Add `--json` for machine output; `extole <cmd> --help` for flags |
-| Debug an event | `X-Extole-Debug: 1-3` header (server); `?debug=true` (consumer) |
+| Debug an event | On a consumer call, `?debug=true` or the `X-Extole-Debug: true` header; the processing log returns in `X-Extole-Log` headers |
 
-Token creation: `POST /v4/tokens`; managed tokens via `POST /v4/tokens/managed` require the user's **password** in the body. Revoke with `DELETE /v4/tokens`.
+Token creation: `POST /v4/tokens`; managed tokens via `POST /v4/tokens/managed` require the user's **password** in the body. `DELETE /v4/tokens` revokes the token that sends the request. Revoke a managed token with `DELETE /v4/tokens/managed/{access_token_id}`.
 
 ## Decision guidance
 
@@ -62,7 +62,7 @@ Token creation: `POST /v4/tokens`; managed tokens via `POST /v4/tokens/managed` 
 
 1. **Confirm the account and scope.** Identify the client, whether the target is production or a sandbox, and which campaign ID and program. Read `client_id` back from a token response to confirm which account it is for.
 2. **Read before writing.** List or get the component/campaign, read built values, and note `is_published` and the current version. Check `enabled_on_states` for controllers if states matter.
-3. **Check existing docs.** Search docs for the specific endpoint or feature. Each endpoint page lists its errors and required scope.
+3. **Check existing docs.** Search docs for the specific endpoint or feature. Each endpoint page lists its errors.
 4. **Make the smallest change.** Use settings, send only the fields you change where the endpoint keeps omitted fields, and promote an inherited setting before you set its values (see How the APIs behave).
 5. **Test in a sandbox.** Send a full test journey (for a referral program: share, click, signup, conversion) to a campaign preview or campaign sandbox. Use test email addresses. Cancel schedules started by test events.
 6. **Verify the result.** Read the object back, check the built value, and for events, trace the input event → step → person's rewards.
@@ -82,8 +82,8 @@ Token creation: `POST /v4/tokens`; managed tokens via `POST /v4/tokens/managed` 
 - **Passwords and tokens are secrets.** Never paste a token into chat, email, or a ticket. Create tokens in Security Center.
 - **A report filter on a column its mappings do not define matches no rows.** The report still completes as `DONE`. Compare the run's `parameters` with the last run that had rows.
 - **Event names match on exact spelling, in any letter case.** `order_complete` does not match `order_completed`.
-- **Consumer event endpoints return `200`, with any error in a header.** Read `X-Extole-Error-Message` on each response.
-- **Retry `429` and `500` with exponential backoff. Other statuses are not retryable.** A state-changing call that returns a `5xx` may have taken effect. Use idempotency where the API supports it.
+- **The consumer `/events` endpoints return `200`, with any error in a header.** Read `X-Extole-Error` on each response.
+- **Retry `429` and `500` with exponential backoff. Other statuses are not retryable as sent. On a consumer API call, a `403` with the code `expired_access_token` or `invalid_access_token` means you need a new token.** A state-changing call that returns a `5xx` may have taken effect. Use idempotency where the API supports it.
 
 ## Verification checklist
 
