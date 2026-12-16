@@ -98,7 +98,7 @@ When implementing retry logic:
 - Use **exponential backoff** with jitter. A reasonable starting pattern: 1s, 2s, 4s, 8s, capped at 30s.
 - Avoid retrying immediately. Even a 100 ms retry can keep the limit tripped.
 - For `/v6/events`, retry after the next UTC minute starts, or send the event to `/v6/async-events` instead.
-- Distinguish retryable from non-retryable errors. `429` and `500` are retryable. A `403` with the code `expired_access_token` or `invalid_access_token` is retryable once, with a new token. `400`, `401`, `415` and any other `403` are not (the request is the problem, not the platform).
+- Distinguish retryable from non-retryable errors. `429` and `500` are retryable. `400`, `401`, `403` and `415` are not retryable as sent (the request is the problem, not the platform). On a consumer API call, a `403` with the code `expired_access_token` or `invalid_access_token` means the token is the problem: get a new token, then send the request again.
 
 If your integration encounters rate limiting that does not match these patterns, contact [support@extole.com](mailto:support@extole.com).
 
@@ -109,7 +109,7 @@ If your integration encounters rate limiting that does not match these patterns,
 | 400    | No            | The request itself is invalid. Fix and resubmit.                           |
 | 401    | No            | The caller is not authorized to use the endpoint.                          |
 | 402    | No            | Feature is not enabled. Contact your Extole guide.                         |
-| 403    | With a new token, for two codes | For `expired_access_token` or `invalid_access_token`, get a new token and retry once. For any other code, retrying will not help. |
+| 403    | No            | Read the error code. On a consumer API call, `expired_access_token` or `invalid_access_token` means you need a new token. |
 | 415    | No            | Set `Content-Type: application/json` and retry once.                       |
 | 429    | Yes           | Exponential backoff. Prefer `/v6/async-events` for high-volume event flow. |
 | 500    | Yes           | Transient. Exponential backoff. Escalate if persistent.                    |
