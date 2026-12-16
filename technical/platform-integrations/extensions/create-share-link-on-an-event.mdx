@@ -108,13 +108,49 @@ curl -X POST "https://api.extole.io/v5/persons/{person_id}/shareables" \
 | :------------ | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `person_id`   | Yes      | Extole's unique identifier for the customer, in the request path                                                                                                     |
 | `label`       | No       | A label stored on the share link (e.g., `refer-a-friend`). It can hold letters, numbers, underscores, and dashes. Extole stores it in lower case. |
-| `code`        | No       | A custom code for the share link                                                                                                                                     |
+| `code`        | No       | A custom code for the share link. Omit it and Extole generates one. See [Share Link Codes](#share-link-codes) for the rules a requested code must satisfy            |
 | `key`         | No       | A name for this share link. If the person already has a share link with the same key, the request returns a `400` error with the code `shareable_key_taken` and creates no share link. |
 | `content`     | No       | Content to embed in the link (e.g., `partner_content_id`, `title`, `image_url`)                                                                                      |
 | `data`        | No       | A map of string names to string values stored on the share link and returned with it (e.g., `{"expires_at": "2027-01-31"}`)                                         |
 | `program_url` | No       | Your Extole program domain (branded or unbranded). Omit it to use your account's default program                                                                     |
 
 This call compares `key` with every share link the person has in any program, except deleted ones. Upper and lower case count as the same. The refusal happens whether or not the request includes a `code`. To see the person's existing share links and their keys, call `GET /v5/persons/{person_id}/shareables`.
+
+## Share Link Codes
+
+Every share link ends in a code — the part after your program domain, as in `share.yourbrand.com/alex01`. Extole generates one for you, and you can also request a specific one.
+
+### How Extole Chooses a Code
+
+When no code is requested, Extole builds one from the person's first name, falling back to the part of their email address before the `@`. If that value is already in use, Extole appends a random number and tries again, and finally falls back to a generated code. This path always produces a share link.
+
+The Create Share Link on an Event extension starts from a preferred code for each person, by default the part of their email address before the `@`. If that code is taken or does not follow the rules below, Extole adds a number or generates a code, so the extension always creates a share link.
+
+### Rules for a Requested Code
+
+A code you request through the API follows these rules.
+
+| Rule | Detail |
+| :--- | :--- |
+| Length | 4 to 50 characters |
+| Characters | Letters, digits, period (`.`), underscore (`_`), hyphen (`-`), forward slash (`/`), and backslash (`\`). The code cannot end with `/` |
+| Uniqueness | Unique across your entire account. Two people cannot hold the same code, even in different programs, and a code cannot match the code of a promotion link |
+| Blocked words | Not checked for a code you request through `POST /v5/persons/{person_id}/shareables` |
+| Reserved words | The code cannot *begin with* a word Extole reserves for platform routes and site pages — `admin`, `login`, `help`, `blog`, `zone`, `core` and similar — or with `/`. A customer named Corey is refused `corey`, because it begins with `core` |
+
+Codes Extole chooses itself, including the extension's preferred code, are checked against Extole's blocked-word list. When one matches, Extole moves on to another code.
+
+When a requested code does not follow these rules, the API returns `400` with one of these error codes and creates no share link:
+
+| Error code | Meaning |
+| :--- | :--- |
+| `code_taken` | Another share link in your account already uses the code, either another person's or one of this person's own. The error's `code_suggestions` parameter lists up to five available alternatives |
+| `code_taken_by_promotion` | A promotion link uses the code |
+| `code_out_of_range` | The code is shorter than 4 or longer than 50 characters |
+| `code_illegal_character` | The code contains a character the rules above do not allow, or ends with `/` |
+| `code_contains_reserved_word` | The code begins with a reserved word or with `/`. The error's `reserved_word` parameter names the reserved word it begins with |
+
+To create the share link, send the request again with a code from `code_suggestions`, or without `code` so Extole generates one.
 
 ## Backfilling existing customers
 

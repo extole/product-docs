@@ -109,7 +109,7 @@ Your users will get to experience all of the creative pieces you've configured i
 **Response Customization**
 
 
-Extole can create on/off switches, text fields, image fields, blocks, and sub-blocks to structure the JSON response in exactly the way that makes sense for your mobile app content and display. To learn more, reach out to your CSM and Launch Team.
+The copy in `offer`, `calls_to_action`, and `sharing` comes from settings in your campaign, so your marketing team changes what your app shows in My Extole, with no app release. To add fields or change the structure of the response, contact Extole Support with your campaign link and the fields you need.
 </Tip>
 
 The code example below is a reasonable default, but remember that Extole can add or remove any piece of JSON content.
@@ -213,15 +213,23 @@ Authorization: Bearer 00000000000000000000000000
   </tbody>
 </table>
 
+In a Flow Builder campaign that uses **Triggered By**, the request above carries no app type, so it matches no SDK trigger event. To serve it, declare `advocate_mobile_experience` on the **Event API** and select it in the Advocate Mobile Experience's **Triggered By**, as [Requests With No App Type, or a Custom One](/technical/troubleshooting/why-a-zone-shows-on-your-website-but-not-in-your-app#requests-with-no-app-type-or-a-custom-one) describes.
+
 This request will receive the following response:
 
 ```json Example: Get JSON Content API Response
 {
-    "program_label": "refer-new-friend",
+    "program_label": "refer-a-friend",
     "campaign_id": "7078714483452798531",
+    "offer": {
+        "advocate_reward": "$100",
+        "friend_reward": "$150",
+        "heading": "Give $150, Get $100",
+        "message": ""
+    },
     "links": {
         "company_url": "https://www.yourcompany.com",
-        "terms_url": "https://yourcompany.extole.io/zone/terms?journey.campaign_id=7078714483452798531",
+        "terms_url": "terms",
         "how_it_works_url": "https://www.yourcompany.com/howitworks"
     },
     "calls_to_action": {
@@ -241,49 +249,73 @@ This request will receive the following response:
     "sharing": {
         "email": {
             "subject": "I thought you'd be interested in this",
-            "message": "I wanted to share one of my favorite brands. Because I referred you, you can get rewarded with $20."
+            "message": "I wanted to share one of my favorite brands Your Company. Because I referred you, you can get rewarded with $150."
         },
-        "facebook": {
-            "title": "Get $20 Off",
-            "image": [],
-            "description": "This company is great! Use my link and we both get rewarded."
-        },
-        "twitter": {
-            "message": "This company is great! Use my link and we both get rewarded."
+        "native": {
+            "message": "Your Company is great! Use my link and we both get rewarded."
         },
         "sms": {
-            "message": "I love this company! Use my link and we both get rewarded"
+            "message": "Your Company is great! Use my link and we both get rewarded."
+        },
+        "social": {
+            "title": "Get $150",
+            "description": "Your Company is great! Use my link and we both get rewarded.",
+            "image_url": "https://refer.yourcompany.com/share-image.png"
         }
     },
     "me": {
-        "email": "apriladovcate@extole.com",
+        "email": "april@example.com",
         "first_name": "April",
         "last_name": "Advocate",
         "partner_user_id": "2345323",
-        "shareable_link": "https://yourcompany.com/April",
-        "advocate_code": "April",
+        "profile_picture_url": null,
+        "shareable_link": "https://refer.yourcompany.com/april",
+        "advocate_code": "april",
+        "shareable_error": null,
         "rewards": [],
         "friends": []
     }
 }
 ```
 
-| Output Field          | Description                                                                                         |
-| :-------------------- | :-------------------------------------------------------------------------------------------------- |
-| `bundle_name`         | The name of the creative configured in My Extole.                                                   |
-| `calls_to_action`     | The customized placements and messages of your CTA s configured in My Extole.  |
-| `sharing`             | The share channels and associated content (messages, images, descriptions) configured in My Extole. |
-| `label`               | The program targeting label.                                                                        |
-| `target_url`          | Your branded program domain.                                                                        |
-| `share.share_message` | The share message to supply into the share sheet.                                                   |
-| `me.email`            | The advocate’s email address.                                                                       |
-| `me.first_name`       | The advocate’s first name.                                                                          |
-| `me.last_name`        | The advocate’s last name.                                                                           |
-| `me.partner_user_id`  | Your unique identifier for the advocate.                                                            |
-| `me.shareable_link`   | The advocate’s share link.                                                                          |
-| `me.advocate_code`    | The advocate’s share code.                                                                          |
+| Output Field | Description |
+| :----------- | :---------- |
+| `program_label` | The label of the program the campaign belongs to. |
+| `campaign_id` | The ID of the campaign that answered the request. |
+| `offer.advocate_reward` | The campaign's **Advocate Reward Amount**. |
+| `offer.friend_reward` | The campaign's **Friend Reward Amount**. |
+| `offer.heading` | The **Offer Heading** setting. |
+| `offer.message` | The **Offer Message** setting. Empty unless you set it. |
+| `links.company_url` | The campaign's **Company URL**. |
+| `links.terms_url` | `terms` in a Flow Builder campaign. A legacy campaign returns the full URL of its terms page. |
+| `links.how_it_works_url` | The **Page How It Works** setting. |
+| `calls_to_action` | The CTA messages for the menu, account page, product page, and confirmation page, configured in My Extole. |
+| `sharing.email` | The subject and message for an email share. |
+| `sharing.native` | The message to supply to the device's share sheet. |
+| `sharing.sms` | The message for an SMS share. |
+| `sharing.social` | The title, description, and image URL for the preview a social share shows. |
+| `me.email` | The advocate's email address. |
+| `me.first_name` | The advocate's first name. |
+| `me.last_name` | The advocate's last name. |
+| `me.partner_user_id` | Your unique identifier for the advocate. |
+| `me.profile_picture_url` | The advocate's profile picture URL. |
+| `me.shareable_link` | The advocate's share link. |
+| `me.advocate_code` | The advocate's share code. |
+| `me.shareable_error` | A message that describes the failure when Extole can't create the advocate's share link. Otherwise `null`. |
+| `me.rewards` | The advocate's rewards, oldest first. Canceled, revoked, and failed rewards are left out. |
+| `me.friends` | Up to ten of the advocate's friends. |
 
 The result of the example call above is used to set the content in the menu and run campaign targeting at Extole. All of the content is configurable and the entire structure of the JSON can be adjusted to include additional fields editable in My Extole. This allows your marketing team to change content such as "Refer" to "Share" and have it automatically reflected across desktop and mobile. It also allows your marketing team to run A/B tests that span web and mobile capabilities.
+
+#### The Offer
+
+`offer` gives your app the copy for your referral offer. For example, with an **Advocate Reward Amount** of \$100 and a **Friend Reward Amount** of \$150, `offer.heading` is "Give \$150, Get \$100".
+
+- **Advocate Reward Amount** and **Friend Reward Amount** are your campaign's reward amounts.
+- **Offer Heading** is a setting on the Advocate Mobile Experience. It defaults to `Give {{friendReward}}, Get {{advocateReward}}`, with Spanish and French translations.
+- **Offer Message** is a setting on the Advocate Mobile Experience for text under the heading. It's empty by default.
+
+`offer` and `sharing.social` come from the current version of the Advocate Mobile Experience. If your campaign copied the Advocate Mobile Experience from the component library before that version, upgrade the component to get them. An upgrade is offered only while the component keeps its origin, the library component it was copied from. See [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components) and [Component Upgrades Over REST](/technical/platform-integrations/rest-apis/component-upgrades-over-rest#the-origin).
 
 [//]: ___
 
