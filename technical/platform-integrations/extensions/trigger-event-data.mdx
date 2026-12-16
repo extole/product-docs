@@ -17,6 +17,8 @@ Trigger Event Data is available on these trigger events:
 | **JavaScript SDK** | Each trigger event under **Tagged CTAs** and **Tagless CTAs** |
 | **Mobile SDK** | Each trigger event under a platform |
 
+If your account added one of these extensions before Trigger Event Data was available, its trigger events have no **Data** section. Contact your Extole team about upgrading the extension.
+
 For where these trigger events come from and how a campaign selects one, see [How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) and [JavaScript SDK and Mobile SDK Extensions](/technical/platform-integrations/extensions/javascript-sdk-and-mobile-sdk-extensions).
 
 ## How It Works
@@ -50,7 +52,7 @@ Every campaign then reads the value under its **Name**. When a declaration can't
 - A value that already has the declared type is stored as it is.
 - Text that reads as a **Number**, an **Integer**, or a **Boolean** is converted to it. `42` becomes the number 42, and `true` or `TRUE` becomes the boolean true.
 - A **Date Time** value is an ISO 8601 date and time with an offset, such as `2026-03-14T09:30:00Z`. Use **Reformat Date** to turn a date in another format into one.
-- Any other value is kept as the sender sent it, and Extole records the mismatch.
+- Any other value is stored as the transformations left it, and Extole records the mismatch.
 
 Type doesn't reject an event. It decides how a value is stored and reports a value that doesn't match.
 
@@ -68,11 +70,11 @@ Each transformation changes the value and passes the result to the next one. Ord
 | **Prepend** | Adds text in front of the value, for example a prefix that marks where the value came from. | **Prefix**: the text to put in front of the value. Spaces count. |
 | **Reformat Date** | Reads a date the sender wrote in its own format and rewrites it as an ISO 8601 date and time in UTC, which is what a **Date Time** value expects. | **Input Format** and **Time Zone**, below |
 | **JavaScript** | Computes the value with a JavaScript expression, for example to join two values the sender sends separately. | **Expression**, below |
-| **Drop** | Removes the value from the event, so nothing is kept under the **Name** or under the incoming name it was read from. | None |
+| **Drop** | Removes the value from the event, under the name it was read from. | None |
 
 **Drop** must be the last transformation. On the card, any transformation after **Drop** is marked as never running, and a campaign with a transformation after **Drop** fails to build. **Drop** also needs an incoming name at the top level of the event, not a nested path such as `customer.email`.
 
-When a transformation can't be applied, such as a date that doesn't match its **Input Format**, the value isn't stored under the **Name**, and Extole records the problem. The same happens when the transformations leave an empty value, or the text `null` or `undefined`.
+When a transformation can't be applied, such as a date that doesn't match its **Input Format**, Extole keeps nothing it transformed and records the problem. The event keeps the value the sender sent, under the name the sender used. The same happens when the transformations leave an empty value, or the text `null` or `undefined`.
 
 ### Reformat Date
 
@@ -114,7 +116,7 @@ The **Input Format** field suggests these common patterns:
 **Expression** is a JavaScript expression that returns the new value. Two names are available in it:
 
 - `value` is the value so far, after the transformations before this one.
-- `data` holds everything the sender sent, keyed by the name the sender used.
+- `data` holds what the sender sent, before any Trigger Event Data changed it. Names match regardless of case, and a nested value is read by its dotted path, as in `data['customer.email']`.
 
 For example, `[value, data.last_name].filter(Boolean).join(' ')` joins a first name and a last name the sender sends separately. An expression that returns no value fails, and Extole records the problem.
 
@@ -139,7 +141,7 @@ The expression returns the new value for this Trigger Event Data and changes not
 ## Add Trigger Event Data
 
 1. Open [Partners](https://my.extole.com/integrations) in My Extole and select the **Extensions** tab.
-2. Open **Event API**, **JavaScript SDK**, or **Mobile SDK**, then open the trigger event.
+2. Open **Event API**, **JavaScript SDK**, or **Mobile SDK**, then open the trigger event. For **Mobile SDK**, open the platform first.
 3. In the **Data** section, click **+ New Trigger Event Data**.
 4. Set **Name**, **Type**, and **Requirement**. If the sender uses another name, click the pen icon and set **Incoming name**.
 5. To change the value, open **Transformations**, click **Add transformation**, and select one. Repeat for each transformation, and drag them into the order you want.
@@ -149,7 +151,7 @@ The expression returns the new value for this Trigger Event Data and changes not
 
 A business event reads event data through its **Data** section. When you add a **Business Event Data** item there, its **Name** suggests the names the trigger events in its **Triggered By** declare, with each name's type and whether it is expected. See [How to Add a New Business Event](/guides/flow-campaigns/how-to-add-a-new-business-event).
 
-Once the name matches a declared one, the card shows **Declared as** with its type and **Expected** or **Optional**. A name typed in another case is saved in the declared spelling, and the card says what it was saved as. If no trigger event in **Triggered By** declares the name, the card says so.
+Once the name matches a declared one, the card shows **Declared as** with its type and **Expected** or **Optional**. A name typed in another case is saved in the declared spelling, and the card says what it was saved as. If several trigger events declare the name, the card shows **Expected** when any of them expects it. If the trigger events in **Triggered By** declare some data but not this name, the card says so.
 
 ## Related
 
