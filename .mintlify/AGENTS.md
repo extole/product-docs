@@ -197,8 +197,9 @@ task asks you to fix.
   unresolved error to `support@extole.com`, and says what to include.
 - **A commercial request** goes to the Customer Success Manager (CSM), or to Extole's Sales
   team for a reader with no CSM: a plan change, an upgrade, another product, pricing, the
-  contract, billing, a renewal, a cancellation. A page may also name the CSM for program
+  contract, a renewal, a cancellation. A page may also name the CSM for program
   strategy: planning a program, reviewing results, choosing an A/B test.
+- **An invoice, a payment or a billing question** goes to Extole's Accounting team.
 - **Something in a partner's product** goes to that partner's own team: a value from the
   partner's console, or a setting only the partner changes.
 - **A task only Extole can do** is stated in one sentence, with Extole Support as the route
