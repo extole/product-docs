@@ -27,11 +27,21 @@ All of the extension's settings are expert settings. Turn on **Show Expert** to 
 | **notificationTag** | The tag on each notification the extension sends. | `event-validation` |
 | **expectedSchema** | The schema each event's data must match, as a JSON object. | An example schema |
 
-To get the notifications, subscribe to the tag you set in **notificationTag**, as [Subscribing to My Extole Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) describes. You can send them to a Slack channel.
+To get the notifications, create a subscription for the tag you set in **notificationTag**. Send this request to the [Create a User Subscription](/api-reference/user-subscriptions/create-a-user-subscription) endpoint for the user who receives them:
+
+```json
+{
+  "having_all_tags": ["event-validation"],
+  "filtering_level": "NOTEWORTHY",
+  "channels": [{ "type": "EMAIL" }]
+}
+```
+
+To send them to a Slack channel instead, use `{ "type": "SLACK", "webhook_url": "<your Slack webhook URL>" }` in `channels`. [How a Subscription Matches a Notification](/technical/platform-integrations/rest-apis/campaign-publish-notifications-over-rest#how-a-subscription-matches-a-notification) explains how tags and levels work.
 
 ### Write the Schema
 
-Each key in **expectedSchema** is a field in the event's data, and each value is the check that field must pass. To check a field inside an object, give the key an object of its own checks.
+Each key in **expectedSchema** is a field in the event's data, and each value is the check that field must pass. To check a field inside an object, give the key an object of its own checks. Use one object in a schema, and make it the last key.
 
 ```json
 {
@@ -108,4 +118,4 @@ Test on a test account before you rely on the checks:
    ```
 
 2. Send an event that matches the schema. Confirm that no notification arrives.
-3. If you use File Integration, upload a file with one row that matches and one that doesn't. In **Job History**, confirm that the run succeeded and created both events, and that one notification arrived.
+3. If you use File Integration, upload a file with one row that matches the schema and one that doesn't. Use rows that the job's tasks don't filter out. In **Job History**, confirm that the run succeeded and created both events, and that one notification arrived.
