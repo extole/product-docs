@@ -8,12 +8,7 @@ description: "By following this guide, you can effectively configure and manage 
 ### Reward Bank Extension Configuration
 
 <Tip>
-**Improved Email Configuration Coming Soon**
-
-
-Currently, you may need assistance from Support to configure Earned Reward Emails to direct users to the Reward Bank, and to ensure redemption emails are properly triggered.
-
-This limitation will soon be addressed—our team is working on making this functionality fully self-service as part of the out-of-the-box Reward Bank experience.
+To set which email a participant gets after they redeem, see step 7. To link the earned reward email to the Redemption Center, see Step 7 of [How to Set Up a Loyalty Program](/guides/programs-and-campaigns/other-acquisition-and-engagement-programs/how-to-set-up-a-loyalty-program#step-7-set-up-member-access-and-emails).
 </Tip>
 
 <Info>
@@ -55,6 +50,8 @@ You can set when collectible rewards expire with **Expires After** or **Expirati
 
 You will use these rewards later on in your campaigns to link them to the rewardable events. See the "Update Program" section for more details on how to integrate these rewards into your promotional strategies.
 
+The Reward Bank extension fulfills each Collectible Reward, not the reward supplier. A Collectible Reward's supplier has automatic fulfillment turned off. When a participant earns the reward, the extension can fulfill it. With the supplier's default email auto-send setting, Extole then marks it Sent and fires a send-reward event. The reward stays in the participant's balance until they redeem it, it expires, or it is revoked. For settings that keep a reward Earned, see [When Points Are Earned but the Balance Shows Zero](#when-points-are-earned-but-the-balance-shows-zero).
+
 <img src="/images/extole/54a4e4585d68f9e7556920b84f618ecace66538a1a1cba7a3f8d44f3be350e27.png" alt="Screenshot showing You will use these rewards later on in your campaigns to link them to the rewardable events. See the 'Update Program' section for more details on how to..." />
 
 <img src="/images/extole/e96f20dbfc46c73ca3ad269b7b961e26c989aff5c8e089764b01e5a3663b4c59.png" alt="Screenshot showing You will use these rewards later on in your campaigns to link them to the rewardable events. See the 'Update Program' section for more details on how to..." />
@@ -91,11 +88,18 @@ Example: Set the ratio to 10 and 10 points are worth $1
    Scroll to the top and save all configuration modifications\ <br />
    ### Customize Reward Bank Creatives
 7. #### Update Redemption Emails:
-   The Bankable Rewards Redemption Email is sent to customers after they redeem a reward—except for cases where our partner handles the email communication. Click to customize the email templates to match your design preferences, then click ‘Apply’ to save your changes.
+   The Reward Bank sends a redemption email after a participant redeems a reward. The redemption emails are listed under **Emails** in the Reward Bank extension. Each email's **Reward Option** setting chooses when it sends:
+
+   * With a Redemption Option selected, the email sends only when that option is fulfilled.
+   * With **Reward Option** empty, the email is the default. It sends when the fulfilled option is not selected on any other redemption email.
+
+   Each Redemption Option can be selected on only one email, and only one email can be the default. If you have more Redemption Options than emails, keep a default email. Otherwise the Reward Bank extension does not publish.
+
+   Click an email to customize it, then click **Apply** to save your changes.
 
 <br />
 
-<img src="/images/extole/6cc14b8c14e78d69f9b45dade30d59186326f3426cf6c307f9fb03d2ec3c23e7.png" alt="Screenshot showing The Bankable Rewards Redemption Email is sent to customers after they redeem a reward—except for cases where our partner handles the email communication...." />
+<img src="/images/extole/6cc14b8c14e78d69f9b45dade30d59186326f3426cf6c307f9fb03d2ec3c23e7.png" alt="Screenshot of a Reward Bank redemption email" />
 
 <br />
 
@@ -123,6 +127,8 @@ To enable the use of Tango Rewards for redemptions, please follow these steps:
 
   <img src="/images/extole/de1adcca6e44614503b85e943b7ae283524235b50291735bb6a22c24534743d5.png" alt="Screenshot showing Hit 'Apply' to save your changes." />
 
+The Reward Bank sends this one Gift Card Template ID for every Tango redemption, whichever program earned the rewards being redeemed. To send a different Tango template for each program, keep one Reward Bank: add a Tango configuration for each template, and set the bank's redemption setup to choose the configuration by program. Contact the Extole Support Team to set this up.
+
 ### Update Program
 
 10. #### Add Collectible Rewards to the Campaign:
@@ -131,20 +137,30 @@ Link the Collectible Rewards to the 'Rules' section of your campaign. For more d
 
 11. #### Update Earned Reward Emails (Optional):
 
-When a customer earns a Collectible Reward, they will receive the Earned Reward email with a link to the Redemption Center. Reach out to Extole Support to configure this email to direct users to the Redemption Center.  
-If you have multiple banks, **please contact the Extole Support Team** to configure the email links to target the correct integration (for more details, refer to the **Multiple Reward Banks:** section).  
-Extole JWT (JSON Web Tokens) can be used to authenticate users to the Reward Bank via email. Set an appropriate expiration timeframe for the tokens—typically between 1 to 3 years, depending on your reward program’s objectives. For assistance with JWT configuration and email integration, **please contact Extole Support**.
+In a campaign whose rewards use Reward Emails, a participant who earns a Collectible Reward receives the Earned Reward email. By default it has a button that links to the Redemption Center, unless **Add Reward Redemption Button** is off. To set that link, see Step 7 of [How to Set Up a Loyalty Program](/guides/programs-and-campaigns/other-acquisition-and-engagement-programs/how-to-set-up-a-loyalty-program#step-7-set-up-member-access-and-emails).  
+If you run multiple Reward Banks, contact the Extole Support Team to set the email links for each bank. See [Multiple Reward Banks](#multiple-reward-banks).  
+When **Redemption Center URL** is a zone name, the link carries an Extole JWT (JSON Web Token). The token is valid for two months. An `https://` URL gets no token.
 
-12. #### Publish the campaign.
+12. #### Publish the campaign and the Reward Bank extension.
+
+When you add a Collectible Reward, publish the Reward Bank extension as well as the campaign that issues the reward. The extension fulfills a Collectible Reward only after its published version includes that reward, so a reward earned before then stays Earned.
+
+### When Points Are Earned but the Balance Shows Zero
+
+A Collectible Reward counts toward a participant's balance only after it reaches **Fulfilled** or **Sent**. The Redemption Center does not show rewards that are still **Earned**. When a Collectible Reward stays Earned, check these two settings:
+
+* **The published Reward Bank extension includes the Collectible Reward.** See step 12.
+* **The Reward Bank extension's Authentication setting names a key.** Fulfillment signs the participant's link to the Redemption Center with this key. When the setting is empty, the extension can't build that link, and the reward stays Earned.
+
+To check a program, send a test event for one way to earn, then open that participant in **User Support**. A reward that was fulfilled shows as **Fulfilled** or **Sent**. When a fulfillment attempt fails, the reward shows **Trying to fulfill** with the error. If the reward is not Fulfilled or Sent, check both settings. If both are set, ask Extole Chat. If a reply doesn't solve the problem, click **File a support ticket** on that reply.
 
 ## Multiple Reward Banks:
 
-For different programs and varying reward types, set up multiple Reward Bank extensions.  Give each Reward Bank a unique name to make identification easier.
+One Reward Bank can hold Collectible Rewards from more than one program. Each Collectible Reward belongs to one bank and adds to that bank's balance, and the participant redeems that balance in the bank's Redemption Center. Programs can share one bank even when each needs its own Tango template. See step 9.
 
-When using multiple integrations, include `target=campaign_id:<REWARD_BANK_CAMPAIGN_ID>` in the links leading to the Reward Bank to ensure correct functionality.
+Set up another Reward Bank extension when programs need separate balances or distinct Redemption Options. Each bank keeps its own balance. Give each Reward Bank a unique name to make identification easier.
 
-Example link:  
-`https://test.extole.io/zone/bankable_rewards_redemption_center?target=campaign_id:<CAMPAIGN_ID>&jwt=<JWT_TOKEN>`
+When more than one Reward Bank is live, every link and page that leads to a Reward Bank must name the bank it opens. This includes links on your site and in your app, a Redemption Center embedded on your page, the Redemption Center panel on a program's page, headless requests, and the links in reward emails. Contact the Extole Support Team to set this up for each bank.
 
 ## Reading a Balance
 
@@ -303,7 +319,7 @@ The Reward Bank does not support makegood events created from the [Create Event]
 
 **Alternative Methods for Issuing Additional Rewards:**
 
-* Use [API](https://docs.extole.com/reference/post-generic-event)  events
+* Use [API](/api-reference/events/submit-an-event)  events
 * Use [file-based](https://docs.extole.com/docs/file-based-events)  events
 
 **Forcing Makegood Events Compatibility:**
@@ -312,13 +328,13 @@ To ensure the makegood events compatible with the Reward Bank, use prehandlers t
 
 **Prehandler Condition:**
 
-```json Javascript Function
+```json JavaScript Function
 context.getProcessedRawEvent().getData().get('sandbox') != null && context.getProcessedRawEvent().getData().get('channel') != null && context.getProcessedRawEvent().getData().get('channel').toLowerCase() == "manual"
 ```
 
 **Prehandler JavaScript Action:**
 
-```json Javascript Function
+```json JavaScript Function
 var sandbox = context.getProcessedRawEvent().getData().get('sandbox');
 
 if (sandbox != null && sandbox.toLowerCase().indexOf('campaign') > -1 && sandbox.toLowerCase().indexOf('production') > -1) {
