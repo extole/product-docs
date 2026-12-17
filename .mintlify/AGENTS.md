@@ -191,18 +191,21 @@ task asks you to fix.
 - **A problem with the reader's own account or programs** goes to Extole Chat, then to a
   support ticket: "Ask Extole Chat. If a reply doesn't solve the problem, click **File a
   support ticket** on that reply." Extole Chat appears in My Extole as **Ask Extole**.
-- **My Extole first, Extole Chat second.** Extole Chat is never the only way to do a task,
-  and never the first one a page gives. Not every account has it. Give the My Extole steps
-  first, or the API request on a page for a developer, then offer Extole Chat as another
-  way. In a list or a table of the places to do a task, the My Extole entry comes before the
-  Extole Chat entry. Don't write that Extole Chat is where most work happens. This doesn't
-  apply to a page about Extole Chat itself, or to the account problem route above.
+- **Extole Chat first, My Extole second.** When Extole Chat can do a task, give the Extole
+  Chat request first. Then give the My Extole steps, or the API request on a page for a
+  developer, for an account that doesn't have Extole Chat yet. Extole Chat is never the only
+  way to do a task, because not every account has it. In a list or a table of the places to
+  do a task, the Extole Chat entry comes before the My Extole entry. Offer Extole Chat only
+  for a task you verified it can do.
 - **A page for a reader who may not use My Extole**, such as an API Reference page, sends an
   unresolved error to `support@extole.com`, and says what to include.
 - **A commercial request** goes to the Customer Success Manager (CSM), or to Extole's Sales
   team for a reader with no CSM: a plan change, an upgrade, another product, pricing, the
-  contract, billing, a renewal, a cancellation. A page may also name the CSM for program
+  contract, a renewal, a cancellation. A page may also name the CSM for program
   strategy: planning a program, reviewing results, choosing an A/B test.
+- **An invoice, a payment or a billing question** goes to Extole's Accounting team at
+  `accounting@extole.com`. Say what to include: the company name and the invoice or billing
+  period.
 - **Something in a partner's product** goes to that partner's own team: a value from the
   partner's console, or a setting only the partner changes.
 - **A task only Extole can do** is stated in one sentence, with Extole Support as the route
