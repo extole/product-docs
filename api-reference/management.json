@@ -1951,6 +1951,16 @@
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
       },
+      "component_external_element_refused" : {
+        "summary" : "component_external_element_refused",
+        "value" : {
+          "code" : "component_external_element_refused",
+          "http_status_code" : 400,
+          "message" : "An external element of the component cannot be copied into this client",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "component_facets_not_found" : {
         "summary" : "component_facets_not_found",
         "value" : {
@@ -3187,6 +3197,16 @@
           "code" : "expression_value_invalid_length",
           "http_status_code" : 400,
           "message" : "Expression value is not of valid length",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "external_element_duplicate_refused" : {
+        "summary" : "external_element_duplicate_refused",
+        "value" : {
+          "code" : "external_element_duplicate_refused",
+          "http_status_code" : 400,
+          "message" : "An external element of the component cannot be copied into this client",
           "parameters" : { },
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
@@ -12847,6 +12867,7 @@
             "OAUTH_LEAD_PERFECTION" : "#/components/schemas/BuiltOAuthLeadPerfectionClientKeyResponse",
             "OAUTH_LISTRAK" : "#/components/schemas/BuiltOAuthListrakClientKeyResponse",
             "OAUTH_OPTIMOVE" : "#/components/schemas/BuiltOAuthOptimoveClientKeyResponse",
+            "OAUTH_REFRESH_TOKEN" : "#/components/schemas/BuiltGenericClientKeyResponse",
             "OAUTH_SALESFORCE" : "#/components/schemas/BuiltOAuthSalesforceClientKeyResponse",
             "OAUTH_SFDC" : "#/components/schemas/BuiltOAuthSfdcClientKeyResponse",
             "OAUTH_SFDC_PASSWORD" : "#/components/schemas/BuiltOAuthSfdcPasswordClientKeyResponse",
@@ -13007,6 +13028,19 @@
         }, {
           "$ref" : "#/components/schemas/BuiltOAuthOptimoveClientKeyResponse"
         }, {
+          "allOf" : [ {
+            "$ref" : "#/components/schemas/BuiltGenericClientKeyResponse"
+          }, {
+            "properties" : {
+              "algorithm" : {
+                "enum" : [ "OAUTH_REFRESH_TOKEN" ],
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          } ],
+          "title" : "OAUTH_REFRESH_TOKEN"
+        }, {
           "$ref" : "#/components/schemas/BuiltOAuthSalesforceClientKeyResponse"
         }, {
           "$ref" : "#/components/schemas/BuiltOAuthSfdcClientKeyResponse"
@@ -13166,7 +13200,7 @@
         "properties" : {
           "algorithm" : {
             "description" : "Cryptographic or integration algorithm. Discriminator for polymorphic create, update, and response schemas.",
-            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
+            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_REFRESH_TOKEN", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
             "type" : "string"
           },
           "component_ids" : {
@@ -13185,9 +13219,11 @@
             "$ref" : "#/components/schemas/ZonedDateTime"
           },
           "description" : {
+            "description" : "Human-readable description of the key, evaluated at build time. Absent when the key has none.",
             "type" : "string"
           },
           "id" : {
+            "description" : "Stable Extole identifier for the client key.",
             "readOnly" : true,
             "type" : "string"
           },
@@ -13196,17 +13232,19 @@
             "type" : "string"
           },
           "name" : {
+            "description" : "Display name for the key, evaluated at build time.",
             "type" : "string"
           },
           "partner_key_id" : {
+            "description" : "External key identifier used to match tokens or credentials to this key (for example the JWT kid header).",
             "type" : "string"
           },
           "tags" : {
+            "description" : "Free-form tags applied to the client key.",
             "items" : {
               "type" : "string"
             },
-            "type" : "array",
-            "uniqueItems" : true
+            "type" : "array"
           },
           "type" : {
             "description" : "Usage category that determines how the key is consumed at runtime.",
@@ -14177,10 +14215,11 @@
         }, {
           "properties" : {
             "algorithm" : {
-              "enum" : [ "A128KW", "A192KW", "A256KW", "ES256", "ES384", "ES512", "HS256", "HS384", "HS512", "HTTP_BASIC", "PASSWORD", "PS256", "PS384", "PS512", "RS256", "RS384", "RS512", "RSA", "RSA_OAEP_256", "RSA_OAEP_384", "RSA_OAEP_512" ],
+              "enum" : [ "A128KW", "A192KW", "A256KW", "ES256", "ES384", "ES512", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH_REFRESH_TOKEN", "PASSWORD", "PS256", "PS384", "PS512", "RS256", "RS384", "RS512", "RSA", "RSA_OAEP_256", "RSA_OAEP_384", "RSA_OAEP_512" ],
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             }
@@ -14375,6 +14414,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14404,6 +14444,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14446,6 +14487,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14482,6 +14524,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14511,6 +14554,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14544,6 +14588,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14573,6 +14618,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14602,6 +14648,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14686,6 +14733,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14916,6 +14964,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -21571,6 +21620,7 @@
             "OAUTH_LEAD_PERFECTION" : "#/components/schemas/OAuthLeadPerfectionClientKeyResponse",
             "OAUTH_LISTRAK" : "#/components/schemas/OAuthListrakClientKeyResponse",
             "OAUTH_OPTIMOVE" : "#/components/schemas/OAuthOptimoveClientKeyResponse",
+            "OAUTH_REFRESH_TOKEN" : "#/components/schemas/OAuthRefreshTokenClientKeyResponse",
             "OAUTH_SALESFORCE" : "#/components/schemas/OAuthSalesforceClientKeyResponse",
             "OAUTH_SFDC" : "#/components/schemas/OAuthSfdcClientKeyResponse",
             "OAUTH_SFDC_PASSWORD" : "#/components/schemas/OAuthSfdcPasswordClientKeyResponse",
@@ -21778,6 +21828,8 @@
           "$ref" : "#/components/schemas/OAuthListrakClientKeyResponse"
         }, {
           "$ref" : "#/components/schemas/OAuthOptimoveClientKeyResponse"
+        }, {
+          "$ref" : "#/components/schemas/OAuthRefreshTokenClientKeyResponse"
         }, {
           "$ref" : "#/components/schemas/OAuthSalesforceClientKeyResponse"
         }, {
@@ -22055,7 +22107,7 @@
         "properties" : {
           "algorithm" : {
             "description" : "Cryptographic or integration algorithm. Discriminator for polymorphic create, update, and response schemas.",
-            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
+            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_REFRESH_TOKEN", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
             "type" : "string"
           },
           "component_ids" : {
@@ -22616,7 +22668,7 @@
         "properties" : {
           "algorithm" : {
             "description" : "Cryptographic or integration algorithm. Discriminator for polymorphic create, update, and response schemas.",
-            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
+            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_REFRESH_TOKEN", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
             "type" : "string"
           },
           "component_ids" : {
@@ -32473,7 +32525,7 @@
         "properties" : {
           "algorithm" : {
             "description" : "Cryptographic or integration algorithm. Discriminator for polymorphic create, update, and response schemas.",
-            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
+            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_REFRESH_TOKEN", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
             "type" : "string"
           },
           "component_ids" : {
@@ -38772,6 +38824,34 @@
         "title" : "OAUTH_OPTIMOVE",
         "type" : "object"
       },
+      "OAuthRefreshTokenClientKeyResponse" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ClientKeyResponseBase"
+        }, {
+          "properties" : {
+            "algorithm" : {
+              "enum" : [ "OAUTH_REFRESH_TOKEN" ],
+              "type" : "string"
+            },
+            "id" : {
+              "description" : "Stable Extole identifier for the client key.",
+              "readOnly" : true,
+              "type" : "string"
+            },
+            "keep_alive_interval" : {
+              "description" : "How often Extole refreshes the token when nothing else uses it, as an ISO-8601 duration in hours, minutes and seconds: PT1440H is 60 days. Set by the keep_alive_interval of the exchange that connected the key. Absent when the token is refreshed only when it is used.",
+              "example" : "PT1440H",
+              "nullable" : true,
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "description" : "Stored oauth refresh token client key definition. Fields `name` and `description` are unevaluated and appear in buildtime-evaluatable form.",
+        "required" : [ "algorithm", "component_ids", "component_references", "created_at", "description", "id", "keep_alive_interval", "key", "name", "partner_key_id", "tags", "type", "updated_at" ],
+        "title" : "OAUTH_REFRESH_TOKEN",
+        "type" : "object"
+      },
       "OAuthSalesforceClientKeyCreateRequest" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/StringBasedClientKeyCreateRequestBase"
@@ -39247,6 +39327,21 @@
           "title" : "Buildtime - Javascript",
           "type" : "string"
         } ]
+      },
+      "OptoutCreateRequest" : {
+        "description" : "Body of a `POST /v4/optouts` request.",
+        "properties" : {
+          "email" : {
+            "description" : "Email address to add to the client's opt-out list.",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "Value copied into the `source` data of the `list_optout` event, for example the name of the system that reported the opt-out.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
       },
       "OptoutListInCampaignControllerActionEmailV2Response" : {
         "description" : "Opt-out list this email sends on. Evaluated when the campaign is built. An email on the promotional or personal list is suppressed for a person who opted out of that list. An email on the transactional or notification list is always delivered. Only the promotional list carries the List-Unsubscribe and List-Unsubscribe-Post headers for one-click unsubscribe. Defaults to promotional. Buildtime expressions use [ControllerBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/ControllerBuildtimeContext.d.ts).",
@@ -49309,7 +49404,7 @@
         "properties" : {
           "algorithm" : {
             "description" : "Cryptographic or integration algorithm. Discriminator for polymorphic create, update, and response schemas.",
-            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
+            "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "GENERIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH", "OAUTH_GENERIC", "OAUTH_LEAD_PERFECTION", "OAUTH_LISTRAK", "OAUTH_OPTIMOVE", "OAUTH_REFRESH_TOKEN", "OAUTH_SALESFORCE", "OAUTH_SFDC", "OAUTH_SFDC_PASSWORD", "PASSWORD", "PROXY", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC", "SSL_PKCS_12" ],
             "type" : "string"
           },
           "component_ids" : {
@@ -83600,6 +83695,155 @@
         "tags" : [ "Optout" ],
         "x-extole-bundle" : "management",
         "x-extole-visibility" : "visible"
+      },
+      "post" : {
+        "description" : "Adds the email address to the client's opt-out list, so it stops receiving the client's emails. When a person with that email address exists, attempts to record a `list_optout` event for them with `email` and, when given, `source` as event data. A failure to record the event does not fail the request and is not retried. Opting out an address that is already opted out succeeds and attempts to record the event again.",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "email" : "email",
+                "source" : "source"
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/OptoutCreateRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OptoutResponse"
+                }
+              }
+            },
+            "description" : "Successful response"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "binding_error" : {
+                    "$ref" : "#/components/examples/binding_error"
+                  },
+                  "invalid_incoming_url" : {
+                    "$ref" : "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json" : {
+                    "$ref" : "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter" : {
+                    "$ref" : "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "missing_email_address" : {
+                    "$ref" : "#/components/examples/missing_email_address"
+                  },
+                  "missing_request_body" : {
+                    "$ref" : "#/components/examples/missing_request_body"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "402" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "payment_required" : {
+                    "$ref" : "#/components/examples/payment_required"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Payment Required"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "access_denied" : {
+                    "$ref" : "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token" : {
+                    "$ref" : "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "415" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "unsupported_media_type" : {
+                    "$ref" : "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unsupported Media Type"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "too_many_requests" : {
+                    "$ref" : "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
+          }
+        },
+        "summary" : "Opt out an email address",
+        "tags" : [ "Optout" ],
+        "x-extole-bundle" : "management",
+        "x-extole-visibility" : "visible"
       }
     },
     "/v4/reports" : {
@@ -105827,6 +106071,9 @@
                   "expression_invalid_syntax" : {
                     "$ref" : "#/components/examples/expression_invalid_syntax"
                   },
+                  "external_element_duplicate_refused" : {
+                    "$ref" : "#/components/examples/external_element_duplicate_refused"
+                  },
                   "external_element_is_referenced_by_active_configuration" : {
                     "$ref" : "#/components/examples/external_element_is_referenced_by_active_configuration"
                   },
@@ -108718,6 +108965,9 @@
                   "expression_invalid_syntax" : {
                     "$ref" : "#/components/examples/expression_invalid_syntax"
                   },
+                  "external_element_duplicate_refused" : {
+                    "$ref" : "#/components/examples/external_element_duplicate_refused"
+                  },
                   "external_element_is_referenced_by_active_configuration" : {
                     "$ref" : "#/components/examples/external_element_is_referenced_by_active_configuration"
                   },
@@ -111601,6 +111851,9 @@
                   },
                   "expression_invalid_syntax" : {
                     "$ref" : "#/components/examples/expression_invalid_syntax"
+                  },
+                  "external_element_duplicate_refused" : {
+                    "$ref" : "#/components/examples/external_element_duplicate_refused"
                   },
                   "external_element_is_referenced_by_active_configuration" : {
                     "$ref" : "#/components/examples/external_element_is_referenced_by_active_configuration"
@@ -117169,6 +117422,9 @@
                   "component_concurrent_update" : {
                     "$ref" : "#/components/examples/component_concurrent_update"
                   },
+                  "component_external_element_refused" : {
+                    "$ref" : "#/components/examples/component_external_element_refused"
+                  },
                   "component_install_failed" : {
                     "$ref" : "#/components/examples/component_install_failed"
                   },
@@ -117417,6 +117673,9 @@
                   },
                   "component_concurrent_update" : {
                     "$ref" : "#/components/examples/component_concurrent_update"
+                  },
+                  "component_external_element_refused" : {
+                    "$ref" : "#/components/examples/component_external_element_refused"
                   },
                   "component_install_failed" : {
                     "$ref" : "#/components/examples/component_install_failed"
@@ -122177,7 +122436,7 @@
     },
     "/v1/components/{component_id}/origin" : {
       "put" : {
-        "description" : "Sets the origin of a component, and of each matching descendant component, to the current version of another component, so the component can take that origin's later upgrades. The current version is the latest one for a component of the same client, and the published one for a component of another client. An origin the component already has is replaced. When the component already has the same origin at an older version, the request is refused; upgrade the component instead. Each child component of the origin must be present, by component name, at every level, and each matched component must have the same types, install and elements, such as controllers, triggers and flow steps, as its origin component; otherwise the request is refused and the error lists each difference. Each action and trigger is compared with its controller. So a difference in the controller itself, such as its name, also shows as a difference in each of its actions and triggers. A component that would become its own origin is refused too. A child component that the origin does not have is allowed, and its own origin does not change. The request is also refused when the component uses an external element that the client added, such as an audience or a reward supplier. Settings, assets, sockets and facets are not compared. The connect records them as matching the origin's current version, so bring them to that version before you connect; otherwise the next upgrade keeps their old values as client changes. The connect saves the campaign's draft, so publish the campaign for the published version to carry the new origin. Nothing else on the component changes.\n\nFields omitted from the body are left unchanged, except `component_id`, which the request schema marks required and which every request must send.",
+        "description" : "Sets the origin of a component, and of each matching descendant component, to the current version of another component, so the component can take that origin's later upgrades. The current version is the latest one for a component of the same client, and the published one for a component of another client. An origin the component already has is replaced. When the component already has the same origin at an older version, the request is refused; upgrade the component instead. Each child component of the origin must be present, by component name, at every level, and each matched component must have the same types, install and elements, such as controllers, triggers and flow steps, as its origin component; otherwise the request is refused and the error lists each difference. Each action and trigger is compared with its controller. So a difference in the controller itself, such as its name, also shows as a difference in each of its actions and triggers. A creative action is also compared by its creative archive's content, API version, classification and theme version, so a component whose creative the client changed is refused until those match the origin's. A creative action that records no archive content matches only another that records none. A component that would become its own origin is refused too. A child component that the origin does not have is allowed, and its own origin does not change. The request is also refused when the component uses an external element that the client added, such as an audience or a reward supplier. Settings, assets, sockets and facets are not compared. The connect records them as matching the origin's current version, so bring them to that version before you connect; otherwise the next upgrade keeps their old values as client changes. The connect saves the campaign's draft, so publish the campaign for the published version to carry the new origin. Nothing else on the component changes.\n\nFields omitted from the body are left unchanged, except `component_id`, which the request schema marks required and which every request must send.",
         "parameters" : [ {
           "in" : "path",
           "name" : "component_id",
