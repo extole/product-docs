@@ -69,13 +69,13 @@ Each task has an **Enabled** setting. Turn a task off to skip it for every run w
 
 **Update Audience** is a separate task you can add. It adds, removes, or replaces audience members from the delivered file. It is not on the default **Event File** job.
 
-Tasks run in the order they are listed under **Tasks**. Drag a task to change when it runs, and keep **Create Events** last.
+Tasks run in their order under **Tasks**. Drag a task to change when it runs, and keep **Create Events** last. The task that compares files for [Only Create Events for New Rows](#only-create-events-for-new-rows) isn't shown in that list, and it runs in its own place in the order.
 
 ## Only Create Events for New Rows
 
 Some feeds send every row again in each file, such as a nightly export of all orders. Turn on **Only Create Events for New Rows** on the **Event File** job so a row that was in the previous file creates no event again.
 
-With the setting on, each file is compared with the previous file this job processed successfully. A row that was in that file creates no event. Every other row continues to **Create Events**.
+With the setting on, each file is compared with the most recent file this job processed successfully while the setting was on, if Extole still has that file. A row that was in that file creates no event.
 
 | Setting | Default | What it does |
 | :--- | :--- | :--- |
@@ -90,8 +90,8 @@ Set **Key Columns** to the columns that identify a row and stay the same from on
 
 | Row | What happens |
 | :--- | :--- |
-| In the first file after you turn the setting on, or the first file a new job processes | Creates an event, unless one of the rows below applies. There is no earlier file to compare with. |
-| Not in the previous file | Creates an event. |
+| In the first file the job processes with the setting on, or a file whose previous file Extole no longer keeps | Creates an event, unless one of the rows below applies. There is no earlier file to compare with. |
+| Not in the previous file | Creates an event, unless it repeats a key from earlier in the same file or has an empty value in a column named in **Key Columns**. |
 | In the previous file | No event. |
 | A second row with the same key in one file | No event. Only the first row for each key creates an event. |
 | An empty value in a column named in **Key Columns** | No event. With **Key Columns** empty, an empty value is compared like any other value. |
@@ -100,12 +100,10 @@ Because every row in the first file is new, turn the setting on before the feed'
 
 Only the previous file is compared. If one file is cut short, rows missing from it create events again when the next full file arrives.
 
-Set the job's trigger to match one kind of file, such as the daily orders export. A file is compared with the previous file this job processed successfully, whatever kind of file that was. Before you turn the setting on, narrow the default trigger as [Triggers](#triggers) describes. When one trigger matches two kinds of file, each file is compared with a file of the other kind:
+Set the job's trigger to match one kind of file, such as the daily orders export. A file is compared with the previous file this job processed successfully, whatever kind of file that was. Before you turn the setting on, narrow the default trigger as [Triggers](#triggers) describes. When one trigger matches two kinds of file, a file can be compared with a file of the other kind:
 
 - The run fails when that file has no column named in **Key Columns**, or, with **Key Columns** empty, when the two files share no column.
 - Otherwise rows are compared on **Key Columns**, or, with **Key Columns** empty, on the columns both files share. Rows that should be new can then create no event, and rows that repeat can create events again.
-
-A File Integration installed before this setting was added keeps the **Event File** job it was installed with, so **Only Create Events for New Rows** and **Key Columns** do not appear on it. Upgrade the integration to get them. [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components) says what an upgrade keeps and what it replaces.
 
 ## Delay a File Event
 
