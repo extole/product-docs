@@ -60,7 +60,7 @@ In a Flow Builder campaign, a business event's data item reads the inbound event
 
 ## A Purchase Recorded Twice
 
-An integration that reports the same purchase from the shopper's browser and again from a server-side order webhook produces two events for one purchase. The two arrive with different credentials, which the event records in `event_context.api_type` as `CONSUMER` and `CLIENT`. If both routes send the same order ID for the same business event, profile, and container, Extole marks the second copy as a duplicate. If the copies reach distinct profiles, both can record the purchase. The action check can still produce a `duplicate_action_by_partner_id` alert. Keep one route as the record of the purchase and use the same order ID on retries.
+An integration that reports the same purchase from the shopper's browser and again from a server-side order webhook produces two events for one purchase. The two arrive with different credentials, which the event records in `event_context.api_type` as `CONSUMER` and `CLIENT`. If both carry the same key value, one is silenced at the step layer, or refused at the action layer with a `duplicate_action_by_partner_id` alert. Changing the key expression so the two values differ stops the alert and double-counts the order. The fix is to keep one route as the record of the purchase and stop the other from writing the same step.
 
 For duplicates on the same profile, Extole keeps the data from the first delivery. If only the second delivery includes a field, that field won't appear on the purchase. To match a cancellation to the purchase, send the order ID in the same format on both routes and on the cancellation.
 
