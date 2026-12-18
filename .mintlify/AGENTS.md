@@ -120,10 +120,27 @@ published page, or does not happen.
 ## Brand voice
 
 Professional and informative, optimistic and encouraging, confident. Client-centric,
-expert, clear and accessible. Educate the reader about getting value from their referral
-programs. Use industry language — event tracking, audience segmentation, real-time event
+expert, clear and accessible. Educate the reader about getting value from their programs.
+Use industry language — event tracking, audience segmentation, real-time event
 streams — without slipping into internal jargon. Don't oversell, and don't hunt for
 problems the reader didn't ask about.
+
+## Extole is offer management, and referral is one program type
+
+Extole is an offer management platform. It runs referral, loyalty, welcome offer, ambassador
+and other programs that reward people for an action. Referral is one program type, not what
+Extole is.
+
+- Describe Extole, My Extole, the APIs and the AI tools by what they do for every program:
+  "operate Extole", "your programs", "your offers and rewards". Don't write "your referral
+  programs", "referral platform" or "referral marketing" for the product as a whole.
+- In an example that could be about any program, say "program", "campaign", "offer",
+  "reward" and "participant". Don't make it a referral example by default.
+- Write "referral", "advocate" and "friend" when the subject is a referral program: a Refer A
+  Friend program, a referral journey, a share link. Keep every literal, such as `referred`.
+
+Apply this section to the text you write or rewrite. Leave older text on a page as it is
+unless rewriting it is the task.
 
 ## Write how it works, never how it fails
 
@@ -159,6 +176,48 @@ written from the behavior.
 Text promoted from an internal source (an agent's lessons, an investigation, a support thread)
 is rewritten under this rule before it is placed, sentence by sentence. The source's facts
 carry over; its register does not.
+
+## Who a page sends the reader to
+
+A page gives the reader a way to finish the task themselves. It names a person only when a
+person is the route. Apply this section to the text you write or rewrite, and to a line a
+task asks you to fix.
+
+- **Steps first.** If the reader can do the task in My Extole or over the API, give the steps
+  or link to the page that has them. Don't write "contact your CSM to set this up" for a task
+  with steps.
+- **No closing help line.** Delete "If you have any questions, contact …" and "reach out for
+  help" at the end of a section whose steps are complete. It tells the reader nothing.
+- **A problem with the reader's own account or programs** goes to Extole Chat, then to a
+  support ticket: "Ask Extole Chat. If a reply doesn't solve the problem, click **File a
+  support ticket** on that reply." Extole Chat appears in My Extole as **Ask Extole**.
+- **Extole Chat first, My Extole second.** When Extole Chat can do a task, give the Extole
+  Chat request first. Then give the My Extole steps, or the API request on a page for a
+  developer, for an account that doesn't have Extole Chat yet. Extole Chat is never the only
+  way to do a task, because not every account has it. In a list or a table of the places to
+  do a task, the Extole Chat entry comes before the My Extole entry. Offer Extole Chat only
+  for a task you verified it can do.
+- **A page for a reader who may not use My Extole**, such as an API Reference page, sends an
+  unresolved error to `support@extole.com`, and says what to include.
+- **A commercial request** goes to the Customer Success Manager (CSM), or to Extole's Sales
+  team for a reader with no CSM: a plan change, an upgrade, another product, pricing, the
+  contract, a renewal, a cancellation. A page may also name the CSM for program
+  strategy: planning a program, reviewing results, choosing an A/B test.
+- **An invoice, a payment or a billing question** goes to Extole's Accounting team at
+  `accounting@extole.com`. Say what to include: the company name and the invoice or billing
+  period.
+- **Something in a partner's product** goes to that partner's own team: a value from the
+  partner's console, or a setting only the partner changes.
+- **A task only Extole can do** is stated in one sentence, with Extole Support as the route
+  and the details to send. Examples are a change in a reward partner account that Extole
+  holds, and a correction to recorded data. Don't describe a way around it; the rule on a
+  missing feature in **Write how it works, never how it fails** applies.
+- **One name for each route.** Don't send the reader to an "Implementation Manager", a
+  "Solutions Architect", a "Solutions Engineer", a "Launch Team", a "Client Services Manager"
+  or "your Extole team". Use the routes above.
+
+A new contact route, or a change to one, is a commitment on Extole's behalf. Say in the pull
+request which route each changed line had and which it has now.
 
 ## Write in the reader's words, not the code's
 
@@ -207,6 +266,37 @@ unless rewriting it is the task.
 Before you finish the page, read each new paragraph once as the reader would. If a sentence
 uses a word the reader wouldn't know, rewrite it.
 
+## How deep a page goes
+
+A page explains as much of the product as its reader acts on, and no more. Apply this section
+to the text you write or rewrite. Leave older text on a page as it is unless rewriting it is
+the task.
+
+- **Explain a thing in the reader's terms.** "A program is a collection of campaigns." Leave
+  out how Extole implements it when the reader can't act on that: the label that groups the
+  campaigns, the campaign under a component, where data is stored. Keep a mechanism the
+  reader acts on, such as what a save builds or what an upgrade keeps.
+- **Don't publish what the reader can't use.** If a reader can't use a thing directly,
+  through My Extole or a request, it has no page and no section, even when an API response
+  names it.
+- **Say where the reader finds it before any request.** On a Technical Docs page that
+  explains how the product is organized, say where the reader finds each thing in My Extole
+  before any request. Most readers never call the API. Put a request on a page whose task is
+  the API, and link to it.
+- **Name the ones the reader meets, and say the list is open.** When a thing has many types,
+  name the few that the page's reader meets, and say that the account shows the rest. A full
+  list lives on one reference page, and other pages link to it. Don't state how many there
+  are.
+- **Link to the API Reference for a field. Don't copy it.** The API Reference states each
+  parameter and response field once, and it is generated from the API. A Technical Docs page
+  names the parameters its task needs, says what the task uses each one for, and links to the
+  operation. It doesn't restate the full parameter list, the response object or the error
+  list of an operation. A task gets a section when it takes more than one request, or a
+  choice the API Reference can't make for the reader. One parameter on its own doesn't.
+- **Use the general term in a general procedure.** On a Technical Docs page, if a procedure
+  applies to every kind of component, write it for a component. Give a campaign as an example
+  only after the general step.
+
 ## Voice and grammar
 
 - **Second person, direct.** Address the reader as "you" (391 of 461 corpus pages do).
@@ -230,14 +320,48 @@ uses a word the reader wouldn't know, rewrite it.
 
 ## Page structure
 
-- **Overview first.** Open most pages with `# Overview` — what it is and why it matters
-  (262 of 461 pages do). Often lead with a one-sentence definition mirroring the
-  frontmatter `description`.
+- **The title is the only level-1 heading.** Mintlify renders the frontmatter `title` as the
+  page's `h1`, so body sections start at `##` and go down one level at a time. A `#` in the
+  body shows at the same size as the title.
+- **Overview first.** Open most pages with `## Overview` — what it is and why it matters.
+  Often lead with a one-sentence definition mirroring the frontmatter `description`.
 - **Real headings.** Use `##` and `###`, never bold-line pseudo-headings, so Mintlify
   builds the on-page table of contents. Some existing pages use bold lines; don't copy that.
 - **Typical shape:** Overview → concept sections → a how-to or decision section → an
   optional quick-reference table.
 - Lead with the reader's goal. Match the structure of neighbouring pages in the same group.
+
+**A partner page has its own shape.** Use this order for a new page about one partner
+product under `technical/partners/`, and not the order of an older neighbouring page. The
+Snowflake, HubSpot and Stripe pages are the closest examples. On an older partner page,
+change the shape only when rewriting the page is the task.
+
+1. **Frontmatter.** `title` is the partner's name alone. `description` says what moves
+   between the two systems.
+2. **`## Overview`**. What moves in which direction, and what
+   stays in the partner's product. One or two paragraphs.
+3. **`## Prerequisites`.** A `Requirement | Description` table: the partner plan or role,
+   the Extole access token or key, and who must approve a permission.
+4. **Setup.** Numbered steps. When setup has parts in both products, give each product its
+   own heading, or use `### Step N: <verb phrase>`.
+5. **One `##` section for each thing the integration does**, with a verb heading such as
+   "Sync Audiences" or "Send Events".
+6. **A section that shows how to check the result.** Point at where the reader sees the
+   result arrive.
+7. **Reference, when the page needs it.** What data the integration reads and writes, an
+   event or field mapping, and limits.
+8. **`## Troubleshooting` or `## FAQs`, when there is something specific to say.** Name
+   each entry by what the reader sees.
+
+On a partner page, write the partner's screens and data this way:
+
+- **The partner's screens.** Start the step with the product: "In Snowflake, open
+  **Marketplace**." Bold the partner's labels as the partner spells them. Put a partner
+  property, column or field in backticks.
+- **A mapping.** One row for each field or event. For events in both directions, one table
+  with a direction column serves both.
+- **A claim about the partner's product** is one the partner's documentation states. Link
+  to it.
 
 ## Frontmatter
 
@@ -302,7 +426,8 @@ because a similar title is already there.
   Markdown — links, bold, and code spans all work in it, so there is no reason to write one as a
   child. The ReadMe converter emitted the child form and it shipped that way on 17 pages before
   anyone said so.
-- If you rename or move a page, add an old-URL → new-path entry to `url-map.json`.
+- If you rename, move or remove a page, add an old-URL → new-path redirect to `docs.json`
+  and the same entry to `url-map.json`. Mintlify serves the list in `docs.json`.
 
 ## MDX validity
 
@@ -329,9 +454,9 @@ code sample.
 | **event** | step *(as loose prose)* | A recorded occurrence in a person's journey (shared, clicked, converted, reward earned). Prose only — see "step". |
 | **business event, reward, call-to-action** | step *(for a part of a campaign)* | Name the part of the campaign you mean. "Open the reward", not "open the step"; "the friend's Converted business event", not "the Converted step". When a sentence covers all three, say "business event, reward, or call-to-action", or "part of the campaign". A numbered step in a procedure is still a step. |
 | **step** *(literal only)* | — in prose | Keep it only where it is a literal: the schema field (`step_name`, `stepName`, `person.steps`), and quoted UI or error text such as *The Triggered By setting on '`step`' is not configured.* When quoted text says `step`, say what it stands for. |
-| **outcome event** | success step, goal step | The event that defines a successful referral for a program (converted, account opened, loan funded). |
+| **outcome event** | success step, goal step | The event that defines success for a program (converted, account opened, loan funded). |
 | **conversion / converted** | — | A friend completing the program's goal action. |
-| **program** | campaign *(when you mean the use case)* | The overall referral use case: audience plus outcome (Refer A Friend, Welcome Offer, Ambassador). |
+| **program** | campaign *(when you mean the use case)* | The overall use case: audience plus outcome (Refer A Friend, Welcome Offer, Ambassador). |
 | **campaign** | program *(when you mean an implementation)* | A specific implementation within a program: creative, behavior, and rules. |
 | **Flow Builder campaign** | v10, V10, "v10 campaign", "v10 microsite", and any other version number for a current campaign | A campaign built in Flow Builder. Say this instead of a version. |
 | **legacy campaign** | v8, V8, v9, V9, and any version below v10 | A campaign from before Flow Builder. Say "legacy" instead of the version. |
@@ -394,6 +519,46 @@ responses, metric names.
 **Never invent event names, product behavior, metrics, or numbers to make prose flow.** If
 you are unsure, verify it or mark it as needing confirmation. Say you are unsure rather
 than writing something plausible.
+
+**Describe what the reader's account has today.** Two cases need care.
+
+- **A feature that is not released.** A page describes the product as it is on the day the
+  page publishes. A sentence about a feature is published when the feature is live for the
+  readers the page is for, and not before. Keep what the page says about a version that
+  accounts still have.
+- **A copy that an account already has.** A component, an integration or an extension is
+  copied into an account when it is installed, and the account keeps that copy. A change to
+  what Extole installs today doesn't change a copy an account already has. If a setting, an
+  action or a behavior exists only on an installation made after a change, say so in one
+  sentence, and say how an earlier installation gets it: an upgrade, or a new installation.
+  Verify that route first. Don't name an internal version. Don't write "the integration does
+  X" when only a new installation does X.
+
+**State what a step needs.** If a setting or a step works as described only under a
+condition, state the condition in the step where the reader acts. Write it as behavior, in a
+sentence that says what the product does and what the reader sets up for it: "Each file is
+compared with the previous file the job processed, so set the trigger to match one kind of
+file", not "Deduplication can silently compare the wrong files". This is not a warning about
+a mistake, and **Write how it works, never how it fails** still applies.
+
+**State what a step does that reaches people or can't be reversed.** Two kinds of step get
+one sentence, at the step where the reader acts or in the section directly before the
+procedure. Apply this to the steps you write or rewrite.
+
+- **A step that isn't reversible.** Say what the step removes or merges, and that it isn't
+  reversible: "Erasing a person is not reversible." Verify that first. Don't call a step
+  permanent when the product has a way back, such as an archived item that can be restored.
+  Give the way back instead.
+- **A step that reaches people or changes a live campaign.** Say who or what it reaches:
+  the people an email goes to, the people a reward is issued to, the campaign a publish
+  changes. When the product has a way to try the step first, such as a draft, a preview or
+  a sandbox, give it before the step or link to the page that has it.
+
+Write the sentence as behavior, as **State what a step needs** says: "**Publish Changes**
+publishes the whole draft, including changes a teammate applied", not "Be careful, this
+affects real customers". A plain sentence is enough. If the sentence for a step that isn't
+reversible goes in a callout, **Formatting** names the callout. Write it once, and don't
+repeat it in the overview and again at the end of the page.
 
 **For an extension setting, the label is in `extole/creative`, not in a screenshot here.**
 Each setting declares a `display_name` and a `description` in the extension's
