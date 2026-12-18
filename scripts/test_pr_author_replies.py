@@ -48,6 +48,15 @@ class FromCommentsTests(unittest.TestCase):
         )
         self.assertEqual(replies.replies, ["This replies to the send-back.", "On the line: done."])
 
+    def test_a_reply_from_either_of_adas_accounts_counts_on_her_pull_request(self):
+        replies = author_replies.from_comments(
+            [comment("From her user account.", login="extole-ada"),
+             comment("From her app.", login="extole-ada-lovelace[bot]"),
+             comment("From Garry.")],
+            [], "app/extole-ada-lovelace", REVIEW_HEAD, REVIEWED_AT,
+        )
+        self.assertEqual(replies.replies, ["From her user account.", "From her app."])
+
     def test_reads_the_machine_line_for_this_review(self):
         replies = read(comment("Done.\n" + machine_line({
             "E1": {"status": "done", "commit": "cd6467439bf3"},
