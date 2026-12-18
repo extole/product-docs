@@ -1,0 +1,91 @@
+name: elza-bot
+
+# Answer the docs judge on a pull request, the way the docs owner would (scripts/elza_bot.py,
+# .agents/pr-review/elza-bot.md). It reviews a person's pull request after every verdict, and
+# Ada's or Garry's only once the judge reports that the agent has stopped. It posts one comment
+# that each run replaces, a review thread per finding, and an approving review when the judge's
+# verdict is merge-floor and every gate in the script holds.
+#
+# It runs after pr-judge rather than inside it, as product-gaps does. This job holds the token that
+# posts and approves, and a `pull_request` run takes its workflow file from the pull request, so
+# any branch could print it. A `workflow_run` run takes the workflow, the script, the runner and
+# the rules from `main`. The judge's verdict arrives as its artifact, and the pull request's
+# commits are fetched to read, never checked out.
+#
+# A `pull_request` run of the judge takes the judge's own workflow from the pull request, so its
+# artifact is pull request output. It is read only for the pull request whose run made it, and the
+# script never approves a change to the judge, to this job or to their rules.
+
+on:
+  workflow_run:
+    workflows: [pr-judge]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      judge_run:
+        description: "Id of the pr-judge run whose verdict to answer"
+        type: string
+        required: true
+      dry_run:
+        description: "Print the comment and the review threads; post nothing"
+        type: boolean
+        required: false
+        default: false
+
+run-name: "elza-bot answers ${{ github.event.workflow_run.display_title || inputs.judge_run }}"
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  checks: read
+  statuses: read
+
+jobs:
+  review:
+    name: Answer the judge
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: elza-bot-${{ github.event.workflow_run.display_title || inputs.judge_run }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the judge's verdict
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pr-judge-*
+          merge-multiple: true
+          path: judge
+          run-id: ${{ github.event.workflow_run.id || inputs.judge_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install the Claude Code CLI
+        run: npm install --global --silent @anthropic-ai/claude-code@2.1.300
+
+      - name: Review
+        run: >-
+          python3 scripts/elza_bot.py --repo "$GITHUB_REPOSITORY" --results judge/pr-judge-results.json
+          --pull-request "$PULL_REQUEST" $AGAIN $DRY_RUN
+        env:
+          PULL_REQUEST: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.pull_requests[0].number || '' }}
+          AGAIN: ${{ github.event_name == 'workflow_dispatch' && '--again' || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          GH_TOKEN: ${{ secrets.EXTOLE_GITHUB_PAT }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PR_REVIEW_AGENT_GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
