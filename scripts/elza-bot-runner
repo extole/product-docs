@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/elza-bot-runner --prompt-file <prompt> --schema <schema.json> --output <result.json>
+
+Run the elza-bot review for scripts/elza_bot.py with the Claude Code CLI. Write the CLI's JSON result, whose
+structured_output follows the schema, to the output file.
+
+The agent may use Read, Grep and Glob inside the working directory, and run one command per call:
+git show, git diff, git log, gh pr view or gh pr diff. Wrappers for git and gh check the arguments
+after the shell has parsed them, and refuse any other subcommand, any git option that starts with
+--ou, such as --output, and git diff --no-index, which reads files outside the repository.
+The run loads no settings file, hook or MCP server, so files in the pull request cannot widen these
+limits. The workflow runs this file from `main`, never from the pull request under review.
+
+Environment: ANTHROPIC_API_KEY, or a logged-in CLI. PR_REVIEW_AGENT_GH_TOKEN, when set, is the
+token the agent's gh uses, so the agent can read less than the token that posts the review.
+EOF
+}
+
+prompt_file=""
+schema=""
+output=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --prompt-file) prompt_file="$2"; shift 2 ;;
+    --schema) schema="$2"; shift 2 ;;
+    --output) output="$2"; shift 2 ;;
+    -h | --help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+done
+: "${prompt_file:?--prompt-file is required}"
+: "${schema:?--schema is required}"
+: "${output:?--output is required}"
+
+agent_tools="$(mktemp -d)"
+trap 'rm -rf "$agent_tools"' EXIT
+
+cat > "$agent_tools/git" <<EOF
+#!/usr/bin/env bash
+case "\${1:-}" in
+  show | diff | log) ;;
+  *) echo "elza-bot: only git show, git diff and git log are allowed" >&2; exit 1 ;;
+esac
+for argument in "\$@"; do
+  if [[ "\$argument" == --ou* ]]; then
+    echo "elza-bot: \$argument writes a file, so it is not allowed" >&2
+    exit 1
+  fi
+  if [[ "\$argument" == --no-index ]]; then
+    echo "elza-bot: --no-index reads files outside the repository, so it is not allowed" >&2
+    exit 1
+  fi
+done
+exec $(command -v git) "\$@"
+EOF
+
+cat > "$agent_tools/gh" <<EOF
+#!/usr/bin/env bash
+if [[ "\${1:-}" != pr || ! "\${2:-}" =~ ^(view|diff)$ ]]; then
+  echo "elza-bot: only gh pr view and gh pr diff are allowed" >&2
+  exit 1
+fi
+export PATH=$(printf '%q' "$PATH")
+exec $(command -v gh) "\$@"
+EOF
+chmod +x "$agent_tools/git" "$agent_tools/gh"
+
+if [[ -n "${PR_REVIEW_AGENT_GH_TOKEN:-}" ]]; then
+  export GH_TOKEN="$PR_REVIEW_AGENT_GH_TOKEN"
+fi
+
+PATH="$agent_tools:$PATH" claude -p \
+  --model opus \
+  --max-turns 80 \
+  --output-format json \
+  --json-schema "$(cat "$schema")" \
+  --permission-mode dontAsk \
+  --setting-sources "" \
+  --strict-mcp-config \
+  --append-system-prompt "Read files with the Read tool. Run exactly one command per Bash call, with no pipes, no &&, no ; and no loops: git show, git diff, git log, gh pr view or gh pr diff. A refused call means its shape was wrong; retry it as a single command." \
+  --allowedTools "Read(./**)" "Grep(./**)" "Glob(./**)" \
+    "Bash(git show:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(gh pr view:*)" "Bash(gh pr diff:*)" \
+  < "$prompt_file" > "$output"

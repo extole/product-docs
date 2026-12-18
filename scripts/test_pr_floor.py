@@ -4,24 +4,31 @@
 from __future__ import annotations
 
 import sys
+import json
+import subprocess
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from closing_references import armed_references
+import pr_floor
 from pr_floor import (
     MAXIMUM_PAGES_PER_SUBJECT,
     FloorResult,
     added_subjects,
     deleted_sentences,
     grep_matches,
+    mintlify_preview_host,
+    other_open_on_paths,
     preview_host,
     preview_host_from_comments,
     scan_internal_terms,
     scan_remote_assets,
     send_back_reasons,
     subjects_on_other_pages,
+    validate_check,
 )
 from pr_judge import apply_verdict_steps, before_review
 
@@ -188,6 +195,44 @@ class ClosingReferenceTests(unittest.TestCase):
         refs = armed_references("fix #12", default_owner="extole", default_repo="product-docs")
         self.assertEqual(len(refs), 1)
         self.assertEqual(refs[0].number, 12)
+
+
+def gh_answers(responses: dict[str, str]):
+    def fake_run(argv, *, check=False):
+        endpoint = next(argument for argument in argv[2:] if not argument.startswith("-"))
+        return subprocess.CompletedProcess(argv, 0, stdout=responses[endpoint], stderr="")
+    return mock.patch.object(pr_floor, "run", side_effect=fake_run)
+
+
+class PaginatedGitHubReadTests(unittest.TestCase):
+    """gh merges the pages of an array; --slurp wraps the pages of an object into one array."""
+
+    def test_files_of_another_pull_request_past_the_first_page(self):
+        files = [{"filename": f"guides/page-{index}.mdx"} for index in range(186)]
+        with gh_answers({
+            "list": json.dumps([{"number": 802, "title": "Large change"}]),
+            "repos/extole/product-docs/pulls/802/files": json.dumps(files),
+        }):
+            found = other_open_on_paths("extole/product-docs", 1, {"guides/page-185.mdx"})
+        self.assertEqual(found["guides/page-185.mdx"], [{"number": 802, "title": "Large change"}])
+
+    def test_validate_run_on_the_second_page_of_check_runs(self):
+        pages = [
+            {"check_runs": [{"name": "other", "conclusion": "success", "started_at": "1"}] * 30},
+            {"check_runs": [{"name": "validate", "conclusion": "failure", "started_at": "2"}]},
+        ]
+        with gh_answers({"repos/extole/product-docs/commits/abc/check-runs": json.dumps(pages)}):
+            self.assertEqual(validate_check("extole/product-docs", "abc"), ("failure", True))
+
+    def test_mintlify_comment_among_other_comments(self):
+        comments = [{"user": {"login": "someone"}, "body": "note"}] * 40 + [
+            {"user": {"login": "mintlify[bot]"}, "body": "https://extole-docs-branch.mintlify.site"},
+        ]
+        with gh_answers({"repos/extole/product-docs/issues/5/comments": json.dumps(comments)}):
+            self.assertEqual(
+                mintlify_preview_host("extole/product-docs", 5, "branch"),
+                "extole-docs-branch.mintlify.site",
+            )
 
 
 if __name__ == "__main__":

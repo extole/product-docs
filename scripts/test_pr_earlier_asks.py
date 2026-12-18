@@ -203,14 +203,20 @@ MODEL_REPLY = {"verdict": "merge-floor", "one_line": "Both earlier asks are now 
 
 
 class ClassifyTests(unittest.TestCase):
-    def classify(self, reviews, pull, *replies):
-        client = mock.Mock()
-        client.messages.create.side_effect = [reply(payload) for payload in replies]
+    def classify(self, reviews, pull, verdict_reply, *re_ask_replies):
+        client = mock.MagicMock()
+        client.messages.stream.return_value.__enter__.return_value.get_final_message.side_effect = [reply(verdict_reply)]
+        client.messages.create.side_effect = [reply(payload) for payload in re_ask_replies]
         pull = {**pull, "earlier_asks": earlier_asks.from_reviews(reviews, pull["headRefOid"]), "isDraft": True}
         with mock.patch.dict(sys.modules, {"anthropic": SimpleNamespace(Anthropic=lambda: client)}), \
                 mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test"}):
             verdict = pr_judge.classify(pull, "rubric", "standards", FloorResult(), "extole/product-docs", ".")
-        return verdict, client.messages.create.call_count
+        self.verdict_request = client.messages.stream.call_args.kwargs
+        return verdict, client.messages.stream.call_count + client.messages.create.call_count
+
+    def test_the_verdict_reply_is_streamed_with_the_whole_output_limit(self):
+        self.classify([], pull_adding(KEPT), {**MODEL_REPLY, "earlier_asks": []})
+        self.assertEqual(self.verdict_request["max_tokens"], pr_judge.MAX_OUTPUT_TOKENS)
 
     def test_an_ask_whose_sentence_the_author_deleted_is_done_when_the_model_accounts_for_nothing(self):
         reviews = [review(EARLIER_HEAD, [DELETE_ASK], pull=pull_adding(CLOSING, KEPT))]
