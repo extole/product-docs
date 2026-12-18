@@ -41,6 +41,16 @@
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
       },
+      "claimed_reward_send_not_allowed" : {
+        "summary" : "claimed_reward_send_not_allowed",
+        "value" : {
+          "code" : "claimed_reward_send_not_allowed",
+          "http_status_code" : 400,
+          "message" : "Send for claimed reward is not allowed",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "code_contains_reserved_word" : {
         "summary" : "code_contains_reserved_word",
         "value" : {
@@ -301,6 +311,16 @@
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
       },
+      "file_asset_locked" : {
+        "summary" : "file_asset_locked",
+        "value" : {
+          "code" : "file_asset_locked",
+          "http_status_code" : 423,
+          "message" : "File Asset is locked by another process. Please try again later.",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "file_asset_not_found" : {
         "summary" : "file_asset_not_found",
         "value" : {
@@ -517,6 +537,16 @@
           "code" : "invalid_uri_in_json",
           "http_status_code" : 400,
           "message" : "Invalid URI in JSON",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "invalid_uri_in_query_parameter" : {
+        "summary" : "invalid_uri_in_query_parameter",
+        "value" : {
+          "code" : "invalid_uri_in_query_parameter",
+          "http_status_code" : 400,
+          "message" : "Invalid URI in query parameter",
           "parameters" : { },
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
@@ -801,12 +831,32 @@
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
       },
+      "reward_image_is_an_invalid_url" : {
+        "summary" : "reward_image_is_an_invalid_url",
+        "value" : {
+          "code" : "reward_image_is_an_invalid_url",
+          "http_status_code" : 400,
+          "message" : "Reward image is an invalid URL.",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "reward_in_not_retryable_state" : {
         "summary" : "reward_in_not_retryable_state",
         "value" : {
           "code" : "reward_in_not_retryable_state",
           "http_status_code" : 400,
           "message" : "Reward is in a not retryable state",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "reward_link_is_an_invalid_url" : {
+        "summary" : "reward_link_is_an_invalid_url",
+        "value" : {
+          "code" : "reward_link_is_an_invalid_url",
+          "http_status_code" : 400,
+          "message" : "Reward link is an invalid URL.",
           "parameters" : { },
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
@@ -827,6 +877,16 @@
           "code" : "reward_retry_not_supported",
           "http_status_code" : 400,
           "message" : "Reward retry not supported",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "reward_send_not_supported" : {
+        "summary" : "reward_send_not_supported",
+        "value" : {
+          "code" : "reward_send_not_supported",
+          "http_status_code" : 400,
+          "message" : "Reward send not supported",
           "parameters" : { },
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
@@ -1000,7 +1060,7 @@
             "description" : "Subset of the calling identity's scopes to grant on the new token. Must be a strict subset; requesting a privilege the caller does not hold returns `403 scopes_denied` with the offending scopes in `denied_scopes`. Omit to mirror the caller's scopes.",
             "items" : {
               "description" : "Subset of the calling identity's scopes to grant on the new token. Must be a strict subset; requesting a privilege the caller does not hold returns `403 scopes_denied` with the offending scopes in `denied_scopes`. Omit to mirror the caller's scopes.",
-              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "LOCAL_PROFILE", "ONE_TIME", "PASSWORD_RESET", "UPDATE_PROFILE", "USER_SUPPORT", "VERIFIED_CONSUMER" ],
+              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "ONE_TIME", "PASSWORD_RESET", "USER_SUPPORT", "VIEWER" ],
               "type" : "string"
             },
             "nullable" : true,
@@ -1040,7 +1100,7 @@
             "description" : "Authorization scopes granted to this token. Determines which API operations the token may invoke.",
             "items" : {
               "description" : "Authorization scopes granted to this token. Determines which API operations the token may invoke.",
-              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "LOCAL_PROFILE", "ONE_TIME", "PASSWORD_RESET", "UPDATE_PROFILE", "USER_SUPPORT", "VERIFIED_CONSUMER" ],
+              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "ONE_TIME", "PASSWORD_RESET", "USER_SUPPORT", "VIEWER" ],
               "type" : "string"
             },
             "type" : "array",
@@ -1333,7 +1393,8 @@
             "$ref" : "#/components/schemas/FileAttributes"
           },
           "inputStream" : {
-            "type" : "object"
+            "format" : "binary",
+            "type" : "string"
           }
         },
         "required" : [ "attributes", "inputStream" ],
@@ -1342,6 +1403,7 @@
       "FulfilledAndSentRewardRequest" : {
         "properties" : {
           "code" : {
+            "description" : "The reward code, that could be used in order to redeem the reward.",
             "type" : "string"
           },
           "cost_code" : {
@@ -1352,16 +1414,17 @@
           },
           "image" : {
             "description" : "An image associated with the reward. E.g.: a brand image.",
-            "example" : "https://www.extole.com/wp-content/uploads/2023/07/Extole-logo.svg",
+            "example" : "https://www.extole.com/logo.png",
             "format" : "uri",
             "type" : "string"
           },
           "instructions" : {
+            "description" : "Instructions on how to redeem the reward.",
             "type" : "string"
           },
           "link" : {
             "description" : "A link associated with the reward. E.g.: a reward redemption link.",
-            "example" : "https://www.extole.com",
+            "example" : "https://www.extole.com/redeem-your-reward-here",
             "format" : "uri",
             "type" : "string"
           },
@@ -1380,6 +1443,7 @@
       "FulfilledRewardRequest" : {
         "properties" : {
           "code" : {
+            "description" : "The reward code, that could be used in order to redeem the reward.",
             "type" : "string"
           },
           "cost_code" : {
@@ -1387,16 +1451,17 @@
           },
           "image" : {
             "description" : "An image associated with the reward. E.g.: a brand image.",
-            "example" : "https://www.extole.com/wp-content/uploads/2023/07/Extole-logo.svg",
+            "example" : "https://www.extole.com/logo.png",
             "format" : "uri",
             "type" : "string"
           },
           "instructions" : {
+            "description" : "Instructions on how to redeem the reward.",
             "type" : "string"
           },
           "link" : {
             "description" : "A link associated with the reward. E.g.: a reward redemption link.",
-            "example" : "https://www.extole.com",
+            "example" : "https://www.extole.com/redeem-your-reward-here",
             "format" : "uri",
             "type" : "string"
           },
@@ -1493,7 +1558,6 @@
         "type" : "object"
       },
       "IdentityKey" : {
-        "description" : "Name of the identity key this client uses to identify persons, for example `email` or `phone`.",
         "properties" : {
           "name" : {
             "type" : "string"
@@ -1580,7 +1644,6 @@
         "type" : "object"
       },
       "PartnerEventIdResponse" : {
-        "nullable" : true,
         "properties" : {
           "name" : {
             "description" : "Name of the partner event identifier (e.g. `order_id`).",
@@ -1748,6 +1811,7 @@
           "type" : "object"
         } ],
         "required" : [ "log_date", "losing_identity_key_value", "old_identity_key_name", "old_identity_key_value", "type", "winning_identity_id", "winning_identity_key_name", "winning_identity_key_value" ],
+        "title" : "SPLIT_LOSER",
         "type" : "object"
       },
       "PersonIdentityShapeShiftResponse" : {
@@ -1773,6 +1837,7 @@
           "type" : "object"
         } ],
         "required" : [ "identity_profile_update_version", "identity_shape_shift_type", "log_date", "old_identity_key_name", "old_identity_key_value", "type" ],
+        "title" : "IDENTITY_SHIFT",
         "type" : "object"
       },
       "PersonJourneyDataResponse" : {
@@ -2096,7 +2161,7 @@
           },
           "image" : {
             "description" : "An image associated with the reward. E.g.: a brand image.",
-            "example" : "https://www.extole.com/wp-content/uploads/2023/07/Extole-logo.svg",
+            "example" : "https://www.extole.com/logo.png",
             "format" : "uri",
             "type" : "string"
           },
@@ -2113,7 +2178,7 @@
           },
           "link" : {
             "description" : "A link associated with the reward. E.g.: a reward redemption link.",
-            "example" : "https://www.extole.com",
+            "example" : "https://www.extole.com/redeem-your-reward-here",
             "format" : "uri",
             "type" : "string"
           },
@@ -2402,8 +2467,8 @@
         "description" : "Named data parameters attached to this step.",
         "properties" : {
           "key_type" : {
-            "description" : "What the campaign uses this data parameter for. `VALUE` is the monetary value of the step, such as a cart value, `UNIQUE_PARTNER_EVENT_KEY` is the partner's identifier for the event that created the step, `PARTNER_EVENT_KEY` and `PARTNER_PROFILE_KEY` are other partner identifiers, and `NONE` is plain data.",
-            "enum" : [ "NONE", "PARTNER_EVENT_KEY", "PARTNER_PROFILE_KEY", "UNIQUE_PARTNER_EVENT_KEY", "VALUE" ],
+            "description" : "What the campaign uses this data parameter for. `NONE` is plain data. `VALUE` is the monetary value of the step, such as a cart value. `PARTNER_PROFILE_KEY` means the data entry can be used for looking up the person that did the related step. `PARTNER_EVENT_KEY` - similar to `PARTNER_PROFILE_KEY`, and the step data entry is also a targeting hint. In targeting, if the cause event has this data entry, then the related step is found, and its campaign and program attributes can be used in order to find a suitable candidate. `UNIQUE_PARTNER_EVENT_KEY` - similar to `PARTNER_EVENT_KEY`, and the step data entry will be used to de-duplicate the step. `UNIQUE_EVENT` means the step data entry is a targeting hint and de-duplicates the step, but is not used for person lookup.",
+            "enum" : [ "NONE", "PARTNER_EVENT_KEY", "PARTNER_PROFILE_KEY", "UNIQUE_EVENT", "UNIQUE_PARTNER_EVENT_KEY", "VALUE" ],
             "type" : "string"
           },
           "name" : {
@@ -2651,7 +2716,6 @@
           },
           "email" : {
             "description" : "Email address of the reward recipient. Null if not available.",
-            "nullable" : true,
             "type" : "string"
           },
           "expires_at" : {
@@ -2668,7 +2732,7 @@
           },
           "image" : {
             "description" : "An image associated with the reward. E.g.: a brand image.",
-            "example" : "https://www.extole.com/wp-content/uploads/2023/07/Extole-logo.svg",
+            "example" : "https://www.extole.com/logo.png",
             "format" : "uri",
             "type" : "string"
           },
@@ -2685,13 +2749,12 @@
           },
           "link" : {
             "description" : "A link associated with the reward. E.g.: a reward redemption link.",
-            "example" : "https://www.extole.com",
+            "example" : "https://www.extole.com/redeem-your-reward-here",
             "format" : "uri",
             "type" : "string"
           },
           "partner_reward_id" : {
             "description" : "Partner-assigned identifier for this reward. Null if not yet assigned.",
-            "nullable" : true,
             "type" : "string"
           },
           "partner_reward_key_type" : {
@@ -2701,12 +2764,10 @@
           },
           "partner_reward_supplier_id" : {
             "description" : "Partner-assigned identifier for the reward supplier. Null if not provided.",
-            "nullable" : true,
             "type" : "string"
           },
           "partner_user_id" : {
             "description" : "Partner's identifier for the person. Null if not provided.",
-            "nullable" : true,
             "type" : "string"
           },
           "person_id" : {
@@ -2928,67 +2989,80 @@
       "get" : {
         "description" : "Returns reward records for the client matching the specified query parameters.",
         "parameters" : [ {
-          "description" : "Filter by reward state(s). Repeat for multiple values (e.g. `EARNED`, `FULFILLED`).",
+          "description" : "Filter by reward state(s). Comma-separated for multiple values (e.g. `EARNED`, `FULFILLED`).",
           "in" : "query",
           "name" : "state",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
-          "description" : "Filter by Extole reward supplier id(s). Repeat for multiple values.",
+          "description" : "Filter by Extole reward supplier id(s). Comma-separated for multiple values.",
           "in" : "query",
           "name" : "reward_supplier_id",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
-          "description" : "Filter by partner-assigned reward supplier id(s). Repeat for multiple values.",
+          "description" : "Filter by partner-assigned reward supplier id(s). Comma-separated for multiple values.",
           "in" : "query",
           "name" : "partner_reward_supplier_id",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
-          "description" : "Filter by Extole person id(s). Repeat for multiple values.",
+          "description" : "Filter by Extole person id(s). Comma-separated for multiple values.",
           "in" : "query",
           "name" : "person_id",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
-          "description" : "Filter by Extole action id(s). Repeat for multiple values.",
+          "description" : "Filter by Extole action id(s). Comma-separated for multiple values.",
           "in" : "query",
           "name" : "action_id",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
-          "description" : "Filter by root event id(s). Repeat for multiple values.",
+          "description" : "Filter by root event id(s). Comma-separated for multiple values.",
           "in" : "query",
           "name" : "root_event_id",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
-          "description" : "Filter by partner-assigned reward id(s). Repeat for multiple values.",
+          "description" : "Filter by partner-assigned reward id(s). Comma-separated for multiple values.",
           "in" : "query",
           "name" : "partner_reward_id",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
-          "description" : "Filter by reward type(s). Repeat for multiple values.",
+          "description" : "Filter by reward code(s). Repeat for multiple values.",
+          "in" : "query",
+          "name" : "code",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "Filter by reward link(s). Repeat for multiple values.",
+          "in" : "query",
+          "name" : "link",
+          "schema" : {
+            "items" : {
+              "format" : "uri",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "Filter by reward type(s). Comma-separated for multiple values.",
           "in" : "query",
           "name" : "reward_type",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
@@ -3004,7 +3078,6 @@
           "in" : "query",
           "name" : "time_interval",
           "schema" : {
-            "nullable" : true,
             "type" : "string"
           }
         }, {
@@ -3064,6 +3137,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "max_fetch_size_1000" : {
                     "$ref" : "#/components/examples/max_fetch_size_1000"
@@ -3262,6 +3338,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -3427,14 +3506,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -3454,20 +3530,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -3628,6 +3695,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -3809,14 +3879,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -3836,20 +3903,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -4001,14 +4059,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -4028,20 +4083,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -4193,14 +4239,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -4220,20 +4263,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -4385,14 +4419,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -4412,20 +4443,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -4577,14 +4599,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -4604,20 +4623,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -4769,14 +4779,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -4796,20 +4803,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -4961,14 +4959,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -4988,20 +4983,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -5153,14 +5139,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -5180,20 +5163,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -5323,6 +5297,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -5555,6 +5532,132 @@
         "tags" : [ "Authentication" ],
         "x-extole-bundle" : "integration-server-to-extole",
         "x-extole-visibility" : "visible"
+      },
+      "delete" : {
+        "description" : "Invalidates the access token used to authenticate the request. Equivalent to `DELETE /v4/tokens/{token}` but without putting the token in the URL path. Subsequent requests using the same token return `403 access_denied`. Returns `204` with an empty body on success. A token issued by the Extole identity provider cannot be invalidated: the call succeeds and the token stays valid until it expires. When the request carries the `admin_token` cookie for the same token, the response expires that cookie.",
+        "responses" : {
+          "204" : {
+            "description" : "Logged out. A stored token is invalidated. A token issued by the Extole identity provider stays valid until it expires."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "binding_error" : {
+                    "$ref" : "#/components/examples/binding_error"
+                  },
+                  "invalid_incoming_url" : {
+                    "$ref" : "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json" : {
+                    "$ref" : "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter" : {
+                    "$ref" : "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "missing_request_body" : {
+                    "$ref" : "#/components/examples/missing_request_body"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "402" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "payment_required" : {
+                    "$ref" : "#/components/examples/payment_required"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Payment Required"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "access_denied" : {
+                    "$ref" : "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token" : {
+                    "$ref" : "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "415" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "unsupported_media_type" : {
+                    "$ref" : "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unsupported Media Type"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "too_many_requests" : {
+                    "$ref" : "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
+          }
+        },
+        "summary" : "Invalidate current access token",
+        "tags" : [ "Authentication" ],
+        "x-extole-bundle" : "integration-server-to-extole",
+        "x-extole-visibility" : "visible"
       }
     },
     "/v4/tokens/{token}" : {
@@ -5597,6 +5700,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -5697,7 +5803,8 @@
         "x-extole-visibility" : "visible"
       },
       "delete" : {
-        "description" : "Invalidates the supplied access token immediately. Subsequent requests using the same token return `401 invalid_access_token`. Returns `200` with an empty body on success.",
+        "deprecated" : true,
+        "description" : "Deprecated. Use `DELETE /v4/tokens`, which keeps the token out of the URL. Invalidates the supplied access token immediately. Subsequent requests using the same token return `403 access_denied`. Returns `204` with an empty body on success. A token issued by the Extole identity provider cannot be invalidated: the call succeeds and the token stays valid until it expires. When the request carries the `admin_token` cookie for the same token, the response expires that cookie.",
         "parameters" : [ {
           "in" : "path",
           "name" : "token",
@@ -5707,8 +5814,8 @@
           }
         } ],
         "responses" : {
-          "200" : {
-            "description" : "Token invalidated."
+          "204" : {
+            "description" : "Logged out. A stored token is invalidated. A token issued by the Extole identity provider stays valid until it expires."
           },
           "400" : {
             "content" : {
@@ -5728,6 +5835,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -5898,6 +6008,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   }
@@ -6057,6 +6170,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -6204,6 +6320,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   }
@@ -6344,6 +6463,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -6516,6 +6638,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -6659,6 +6784,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -6831,6 +6959,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -7017,6 +7148,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -7729,6 +7863,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -7876,6 +8013,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -7980,7 +8120,7 @@
     },
     "/v5/persons/{person_id}/journeys" : {
       "get" : {
-        "description" : "Returns campaign journeys for the specified person, sorted by start date in descending order. A journey represents a person's participation lifecycle in a specific campaign (e.g. share, refer-a-friend, purchase).",
+        "description" : "Returns campaign journeys for the specified person, most recently updated first. A journey represents a person's participation lifecycle in a specific campaign (e.g. share, refer-a-friend, purchase).",
         "parameters" : [ {
           "description" : "The Extole unique profile identifier of this user at Extole.",
           "in" : "path",
@@ -8130,6 +8270,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -8285,6 +8428,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "journey_not_found" : {
                     "$ref" : "#/components/examples/journey_not_found"
@@ -8463,6 +8609,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -8652,6 +8801,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -8808,6 +8960,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "membership_not_found" : {
                     "$ref" : "#/components/examples/membership_not_found"
@@ -9071,6 +9226,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -9175,7 +9333,7 @@
     },
     "/v5/persons/{person_id}/rewards" : {
       "get" : {
-        "description" : "Returns all rewards for the specified person, sorted by created date in descending order. Supports filtering by state, supplier type, and date range.",
+        "description" : "Returns all rewards for the specified person, sorted by updated date in descending order. Supports filtering by state, supplier type, and date range.",
         "parameters" : [ {
           "description" : "The Extole unique profile identifier of this user at Extole.",
           "in" : "path",
@@ -9338,6 +9496,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -9492,6 +9653,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -9693,6 +9857,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -9906,6 +10073,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "label_name_contains_illegal_character" : {
                     "$ref" : "#/components/examples/label_name_contains_illegal_character"
                   },
@@ -10079,6 +10249,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -10302,6 +10475,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "label_name_contains_illegal_character" : {
                     "$ref" : "#/components/examples/label_name_contains_illegal_character"
@@ -10545,6 +10721,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -10699,6 +10878,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -10985,6 +11167,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   },
@@ -11098,7 +11283,7 @@
     },
     "/v5/zones/{zone_name}" : {
       "get" : {
-        "description" : "Renders the named zone with no targeting data and returns its configured content. Useful for fetching static or anonymous zones from a server-rendered page or backend service. Identity (`email`, `partner_user_id`, `person_id`) and additional targeting fields are not accepted on this GET form - use `POST /v5/zones/{zone_name}` to pass them. Authenticated with a USER_SUPPORT scope access token.",
+        "description" : "Renders the named zone with no targeting data and returns its configured content. Useful for fetching static or anonymous zones from a server-rendered page or backend service. Identity (`email`, `partner_user_id`, `person_id`) and additional targeting fields are not accepted on this GET form - use `POST /v5/zones/{zone_name}` to pass them. Authenticated with a VIEWER scope access token.",
         "parameters" : [ {
           "in" : "path",
           "name" : "zone_name",
@@ -11457,6 +11642,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   }
@@ -11560,20 +11748,6 @@
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
-              "example" : {
-                "fileAssetMetadata" : {
-                  "format" : "format",
-                  "name" : "name",
-                  "tags" : [ "tag" ]
-                },
-                "fileInputStreamRequest" : {
-                  "attributes" : {
-                    "fileName" : "fileName",
-                    "size" : 1
-                  },
-                  "inputStream" : { }
-                }
-              },
               "schema" : {
                 "$ref" : "#/components/schemas/FileAssetRequest"
               }
@@ -11623,6 +11797,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_extole_public_key" : {
                     "$ref" : "#/components/examples/missing_extole_public_key"
@@ -11764,6 +11941,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   }
@@ -11843,6 +12023,21 @@
               }
             },
             "description" : "Unsupported Media Type"
+          },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
           },
           "429" : {
             "content" : {
@@ -11936,6 +12131,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   }
@@ -12016,6 +12214,21 @@
             },
             "description" : "Unsupported Media Type"
           },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
+          },
           "429" : {
             "content" : {
               "application/json" : {
@@ -12073,6 +12286,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -12153,6 +12369,21 @@
               }
             },
             "description" : "Unsupported Media Type"
+          },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
           },
           "429" : {
             "content" : {
@@ -12237,6 +12468,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "max_fetch_size_1000" : {
                     "$ref" : "#/components/examples/max_fetch_size_1000"
                   },
@@ -12319,6 +12553,21 @@
               }
             },
             "description" : "Unsupported Media Type"
+          },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
           },
           "429" : {
             "content" : {
@@ -12404,14 +12653,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -12431,20 +12677,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -12559,9 +12796,9 @@
               "example" : {
                 "code" : "code",
                 "cost_code" : "cost_code",
-                "image" : "https://www.extole.com/wp-content/uploads/2023/07/Extole-logo.svg",
+                "image" : "https://www.extole.com/logo.png",
                 "instructions" : "instructions",
-                "link" : "https://www.extole.com",
+                "link" : "https://www.extole.com/redeem-your-reward-here",
                 "message" : "message",
                 "partner_reward_id" : "partner_reward_id",
                 "success" : true
@@ -12611,14 +12848,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -12629,8 +12863,14 @@
                   "reward_illegal_state_transition" : {
                     "$ref" : "#/components/examples/reward_illegal_state_transition"
                   },
+                  "reward_image_is_an_invalid_url" : {
+                    "$ref" : "#/components/examples/reward_image_is_an_invalid_url"
+                  },
                   "reward_in_not_retryable_state" : {
                     "$ref" : "#/components/examples/reward_in_not_retryable_state"
+                  },
+                  "reward_link_is_an_invalid_url" : {
+                    "$ref" : "#/components/examples/reward_link_is_an_invalid_url"
                   },
                   "reward_not_found" : {
                     "$ref" : "#/components/examples/reward_not_found"
@@ -12638,20 +12878,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -12767,9 +12998,9 @@
                 "code" : "code",
                 "cost_code" : "cost_code",
                 "email" : "email",
-                "image" : "https://www.extole.com/wp-content/uploads/2023/07/Extole-logo.svg",
+                "image" : "https://www.extole.com/logo.png",
                 "instructions" : "instructions",
-                "link" : "https://www.extole.com",
+                "link" : "https://www.extole.com/redeem-your-reward-here",
                 "message" : "message",
                 "partner_reward_id" : "partner_reward_id",
                 "partner_reward_sent_id" : "partner_reward_sent_id"
@@ -12819,14 +13050,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -12837,8 +13065,14 @@
                   "reward_illegal_state_transition" : {
                     "$ref" : "#/components/examples/reward_illegal_state_transition"
                   },
+                  "reward_image_is_an_invalid_url" : {
+                    "$ref" : "#/components/examples/reward_image_is_an_invalid_url"
+                  },
                   "reward_in_not_retryable_state" : {
                     "$ref" : "#/components/examples/reward_in_not_retryable_state"
+                  },
+                  "reward_link_is_an_invalid_url" : {
+                    "$ref" : "#/components/examples/reward_link_is_an_invalid_url"
                   },
                   "reward_not_found" : {
                     "$ref" : "#/components/examples/reward_not_found"
@@ -12846,20 +13080,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -13020,14 +13245,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -13047,20 +13269,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -13222,14 +13435,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -13249,20 +13459,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -13423,14 +13624,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -13450,20 +13648,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -13624,14 +13813,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -13651,20 +13837,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -13813,14 +13990,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -13840,20 +14014,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -14014,14 +14179,11 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
-                  },
-                  "period_count_invalid" : {
-                    "$ref" : "#/components/examples/period_count_invalid"
-                  },
-                  "period_not_supported" : {
-                    "$ref" : "#/components/examples/period_not_supported"
                   },
                   "retry_claimed_reward_not_allowed" : {
                     "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
@@ -14041,20 +14203,11 @@
                   "reward_retry_not_supported" : {
                     "$ref" : "#/components/examples/reward_retry_not_supported"
                   },
-                  "reward_state_invalid" : {
-                    "$ref" : "#/components/examples/reward_state_invalid"
-                  },
                   "reward_supplier_not_found" : {
                     "$ref" : "#/components/examples/reward_supplier_not_found"
                   },
-                  "reward_type_not_supported" : {
-                    "$ref" : "#/components/examples/reward_type_not_supported"
-                  },
                   "sandbox_not_found" : {
                     "$ref" : "#/components/examples/sandbox_not_found"
-                  },
-                  "time_interval_invalid" : {
-                    "$ref" : "#/components/examples/time_interval_invalid"
                   }
                 },
                 "schema" : {
@@ -14152,6 +14305,189 @@
         "x-extole-visibility" : "visible"
       }
     },
+    "/v2/rewards/{reward_id}/send" : {
+      "post" : {
+        "description" : "Sends the reward.",
+        "parameters" : [ {
+          "description" : "Extole-assigned unique identifier for the reward.",
+          "in" : "path",
+          "name" : "reward_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RewardResponse"
+                }
+              }
+            },
+            "description" : "Successful response"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "binding_error" : {
+                    "$ref" : "#/components/examples/binding_error"
+                  },
+                  "claimed_reward_send_not_allowed" : {
+                    "$ref" : "#/components/examples/claimed_reward_send_not_allowed"
+                  },
+                  "expired_reward_expiration_date_clearing_not_allowed" : {
+                    "$ref" : "#/components/examples/expired_reward_expiration_date_clearing_not_allowed"
+                  },
+                  "expired_state_unreachable" : {
+                    "$ref" : "#/components/examples/expired_state_unreachable"
+                  },
+                  "future_expiration_date_not_allowed_for_expired_reward" : {
+                    "$ref" : "#/components/examples/future_expiration_date_not_allowed_for_expired_reward"
+                  },
+                  "invalid_incoming_url" : {
+                    "$ref" : "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json" : {
+                    "$ref" : "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter" : {
+                    "$ref" : "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "missing_request_body" : {
+                    "$ref" : "#/components/examples/missing_request_body"
+                  },
+                  "retry_claimed_reward_not_allowed" : {
+                    "$ref" : "#/components/examples/retry_claimed_reward_not_allowed"
+                  },
+                  "reward_expiration_before_reward_creation_not_allowed" : {
+                    "$ref" : "#/components/examples/reward_expiration_before_reward_creation_not_allowed"
+                  },
+                  "reward_illegal_state_transition" : {
+                    "$ref" : "#/components/examples/reward_illegal_state_transition"
+                  },
+                  "reward_in_not_retryable_state" : {
+                    "$ref" : "#/components/examples/reward_in_not_retryable_state"
+                  },
+                  "reward_not_found" : {
+                    "$ref" : "#/components/examples/reward_not_found"
+                  },
+                  "reward_retry_not_supported" : {
+                    "$ref" : "#/components/examples/reward_retry_not_supported"
+                  },
+                  "reward_send_not_supported" : {
+                    "$ref" : "#/components/examples/reward_send_not_supported"
+                  },
+                  "reward_supplier_not_found" : {
+                    "$ref" : "#/components/examples/reward_supplier_not_found"
+                  },
+                  "sandbox_not_found" : {
+                    "$ref" : "#/components/examples/sandbox_not_found"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "402" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "payment_required" : {
+                    "$ref" : "#/components/examples/payment_required"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Payment Required"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "access_denied" : {
+                    "$ref" : "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token" : {
+                    "$ref" : "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "415" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "unsupported_media_type" : {
+                    "$ref" : "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unsupported Media Type"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "too_many_requests" : {
+                    "$ref" : "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
+          }
+        },
+        "summary" : "Send a reward",
+        "tags" : [ "Rewards" ],
+        "x-extole-bundle" : "integration-server-to-extole",
+        "x-extole-visibility" : "visible"
+      }
+    },
     "/v5/persons/{person_id}/forward" : {
       "post" : {
         "description" : "Merges the specified identity profile into the target identity profile. All activity associated with the source identity profile, is forwarded to the target identity profile. After the operation the source profile is no longer independently addressable; lookups by any of its identifiers resolve to the target. Used to consolidate duplicate profiles.",
@@ -14222,6 +14558,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -15101,6 +15440,9 @@
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
                   },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
                   }
@@ -15181,6 +15523,21 @@
             },
             "description" : "Unsupported Media Type"
           },
+          "423" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "file_asset_locked" : {
+                    "$ref" : "#/components/examples/file_asset_locked"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Error"
+          },
           "429" : {
             "content" : {
               "application/json" : {
@@ -15243,6 +15600,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "missing_request_body" : {
                     "$ref" : "#/components/examples/missing_request_body"
@@ -15393,6 +15753,9 @@
                   },
                   "invalid_uri_in_json" : {
                     "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
                   "membership_not_found" : {
                     "$ref" : "#/components/examples/membership_not_found"
