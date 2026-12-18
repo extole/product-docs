@@ -15,7 +15,7 @@
     "/v6/events/{event_name}": {
       "post": {
         "summary": "Send Event",
-        "description": "Triggers this event for one person. It is a real event: campaigns that listen for it can issue rewards and send emails.",
+        "description": "Triggers this event for one person. It is a real event: campaigns that listen for it can issue rewards and send emails. For events your own server sends, use `POST /v6/events` with `event_name` in the body; its request body is at https://docs.extole.com/api-reference/events/submit-an-event. This form, with the event name in the path, is also accepted and suits a partner webhook that can only be given a URL. Both forms work on `https://api.extole.io` and `https://events.extole.io`.",
         "x-extole-type": "SERVER_TO_EXTOLE",
         "parameters": [
           {
@@ -126,7 +126,14 @@
             "CLIENT_AUTH_QUERY_PARAM": []
           }
         ],
-        "x-extole-component": "event_api_trigger_event"
+        "x-extole-component": "event_api_trigger_event",
+        "x-mint": {
+          "metadata": {
+            "title": "Send Event (BETA)",
+            "sidebarTitle": "Send Event"
+          },
+          "content": "<Info>**BETA.** This operation is in the [Feature Specific APIs](/api-reference/feature-specific-apis). Read that page before you use it.</Info>"
+        }
       }
     }
   },
@@ -185,11 +192,12 @@
         ]
       },
       "SendEventRequest": {
-        "description": "To name the person, send person_id or email.",
+        "description": "To name the person, send person_id or email. Any key not listed below is also kept with the event.",
+        "additionalProperties": true,
         "type": "object",
         "properties": {
-          "container": {
-            "description": "Container the event goes to, for example test to keep it out of analytics. Without it, a request from your backend goes to production.",
+          "sandbox": {
+            "description": "Sandbox the event runs in, which also decides the container it is recorded in. Without it, the event runs your published campaigns in production. Sandbox values: https://docs.extole.com/technical/integration-overview/sandboxes",
             "type": "string"
           },
           "email": {
