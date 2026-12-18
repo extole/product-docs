@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from closing_references import armed_references
+import reason_ab
 
 REQUIRED_CHECK = "validate"
 MECHANISM_PREFIXES = (
@@ -102,6 +103,11 @@ class FloorResult:
     preview_unreachable: bool = False
     preview_host: str | None = None
     tool_failures: list[str] = field(default_factory=list)
+    reason_ab_decision: str = reason_ab.NOT_REQUIRED
+    reason_ab_reason: str = "no hypothesis, not required"
+    send_back_rounds: int = 0
+    author_paused: bool = False
+    author_stops_by_round_count: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -127,12 +133,17 @@ def section_headings_from_patch(patch: str) -> set[str]:
 
 def validate_check(repo: str, sha: str) -> tuple[str | None, bool]:
     try:
-        runs = gh_json([
-            "api", f"repos/{repo}/commits/{sha}/check-runs", "--paginate",
-            "--jq", f'[.check_runs[] | select(.name == "{REQUIRED_CHECK}")]',
+        pages = gh_json([
+            "api", f"repos/{repo}/commits/{sha}/check-runs", "--paginate", "--slurp",
         ])
     except Exception as error:  # noqa: BLE001
         return None, False
+    runs = [
+        row
+        for page in pages or []
+        for row in page.get("check_runs") or []
+        if row.get("name") == REQUIRED_CHECK
+    ]
     if not runs:
         return None, False
     latest = max(runs, key=lambda row: row.get("started_at") or "")
@@ -249,12 +260,12 @@ def other_open_on_paths(repo: str, number: int, paths: set[str]) -> dict[str, li
     for row in open_prs or []:
         if row["number"] == number:
             continue
-        detail = gh_json([
-            "api", f"repos/{repo}/pulls/{row['number']}/files", "--paginate",
-            "--jq", "[.[].filename]",
-        ])
+        changed = {
+            entry["filename"]
+            for entry in gh_json(["api", f"repos/{repo}/pulls/{row['number']}/files", "--paginate"]) or []
+        }
         for path in paths:
-            if path in detail:
+            if path in changed:
                 by_path[path].append({"number": row["number"], "title": row.get("title", "")})
     return by_path
 
@@ -275,10 +286,12 @@ def preview_host_from_comments(comment_bodies: list[str]) -> str | None:
 
 
 def mintlify_preview_host(repo: str, number: int, branch: str) -> str | None:
-    bodies = gh_json([
-        "api", f"repos/{repo}/issues/{number}/comments", "--paginate",
-        "--jq", '[.[] | select(.user.login == "mintlify[bot]") | .body]',
-    ]) or []
+    comments = gh_json(["api", f"repos/{repo}/issues/{number}/comments", "--paginate"]) or []
+    bodies = [
+        comment.get("body") or ""
+        for comment in comments
+        if (comment.get("user") or {}).get("login") == "mintlify[bot]"
+    ]
     return preview_host_from_comments(bodies) or preview_host(branch)
 
 
@@ -523,6 +536,11 @@ def compute_floor(
     for key, pattern in BODY_LINE_PATTERNS.items():
         if not pattern.search(body):
             floor.body_lines_missing.append(key)
+    decision = reason_ab.decide(body, pull["reason_ab"], head_sha)
+    floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
+    floor.send_back_rounds = pull["send_back_rounds"]
+    floor.author_paused = pull.get("author_paused", False)
+    floor.author_stops_by_round_count = pull.get("author_stops_by_round_count", True)
 
     if skip_preview or is_fork:
         return floor
