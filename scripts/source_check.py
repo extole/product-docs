@@ -27,6 +27,7 @@ WITHHELD = "(withheld: no added line holds this claim)"
 class SourceCheck:
     claims: list[dict]
     failed: bool
+    suggestions: list[dict] | None = None
 
 
 def checked_by_verifier(pull: dict, fork: bool) -> bool:
@@ -47,6 +48,24 @@ def _claim(value: object) -> dict | None:
     }
 
 
+def _suggestion_result(value: object) -> dict | None:
+    if not isinstance(value, dict) or value.get("status") not in STATUSES or not isinstance(value.get("wording"), str):
+        return None
+    repository = value.get("repository")
+    return {
+        "wording": " ".join(value["wording"].split())[:MAX_SENTENCE_CHARACTERS],
+        "status": value["status"],
+        "repository": repository if repository in REPOSITORIES else "",
+    }
+
+
+def _suggestion_results(data: dict) -> list[dict] | None:
+    if "suggestions" not in data:
+        return None
+    results = data["suggestions"] if isinstance(data["suggestions"], list) else []
+    return [result for result in map(_suggestion_result, results) if result]
+
+
 def from_comments(comments: list[dict], head: str) -> SourceCheck | None:
     for comment in reversed(comments):
         if (comment.get("user") or {}).get("login") != VERIFIER_AUTHOR:
@@ -65,7 +84,7 @@ def from_comments(comments: list[dict], head: str) -> SourceCheck | None:
         if data.get("pending"):
             return None
         claims = [claim for claim in map(_claim, data.get("claims") or []) if claim]
-        return SourceCheck(claims=claims, failed=bool(data.get("failed")))
+        return SourceCheck(claims=claims, failed=bool(data.get("failed")), suggestions=_suggestion_results(data))
     return None
 
 
