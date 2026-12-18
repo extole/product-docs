@@ -1,0 +1,47 @@
+---
+title: "Why a Share Is Recorded on Another Program"
+description: "When a share request doesn't name a program, Extole picks one from the advocate's journeys, most recently updated first. How that order is set, why the person's activity doesn't show it, and how to name the program on the request."
+---
+
+# Overview
+
+An advocate shares from one program's page, app or checkout, and the share is recorded on a different program. That program's emails follow, such as its welcome email. Often it isn't the program the advocate used last.
+
+This happens when the share request doesn't name a program: it carries no program label and no campaign. Extole then picks the program from the journeys the advocate already has. The pick follows a fixed order, and it gives the same result every time for the same journeys.
+
+<Note>
+A friend credited to the wrong program, and a CTA that opens another program's share experience, are separate problems. See
+[Why a Referral Is Credited to the Wrong Program](/technical/troubleshooting/why-a-referral-is-credited-to-the-wrong-program) and
+[Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience).
+</Note>
+
+## How Extole Picks the Program When the Request Names None
+
+A person has a journey in each campaign they take part in, so an advocate in several programs has several journeys. Each journey records when it was last updated.
+
+When a request names no program, Extole checks the person's journeys in this order and picks the first campaign that can take the request:
+
+1. **Journeys of the same kind as the request.** For a share, these are the person's advocate journeys.
+2. **All of the person's other journeys.**
+
+Within each group, the most recently updated journey comes first. A campaign with a higher journey priority still comes before all of these. See [Targeting](/guides/platform-overview/targeting) for the full ranking.
+
+So the program that gets the share is the one whose journey was updated most recently and whose campaign accepts the share. It isn't picked at random, and it isn't the program of the person's most recent event.
+
+## What Updates a Journey
+
+Extole updates a journey each time it picks that journey's campaign for one of the person's requests. Some of those requests record no event on the person's profile. A request for the advocate's share link is one: it updates the journey of the program it was answered for, and the person's activity shows nothing at that time.
+
+That's why the person's activity can point to one program while another wins. If the advocate requested a share link on a second program's site after their last recorded event on the first program, the second program's journey is the more recent one.
+
+To see the order, read the person's journeys with [List person journeys](/api-reference/persons/list-person-journeys). It returns them most recently updated first, with each journey's updated date. Each later request moves those dates again, so a list read today can differ from the order at the time of the share.
+
+## Name the Program on the Share Request
+
+To record the share on the program the advocate is using, send that program's label on the request that creates the share or the share link. Extole reads the label before it checks the person's journeys, so the label decides the program.
+
+If an integration creates the share, such as an app or an e-commerce checkout extension, the integration has to send the label. A label shown on an earlier page or extension view doesn't carry over to a later request.
+
+To limit the request to one campaign, also send `target=campaign_id:<campaign id>`. See
+[Option 2: Name the Campaign on the Request](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience#option-2-name-the-campaign-on-the-request)
+for the request form and why the label goes with it.
