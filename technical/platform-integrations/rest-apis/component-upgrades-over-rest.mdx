@@ -3,7 +3,7 @@ title: "Component Upgrades Over REST"
 description: "Bring a copied campaign component to the latest version of its origin (the latest saved version when the origin is in your own account, the published version when it belongs to another account) with the REST API: what the upgrade keeps, drops, installs, and refuses, and how to tell it finished."
 ---
 
-# Overview
+## Overview
 
 A component you copy from another component keeps an `origin`: the component it was copied from.
 `POST /v1/components/{component_id}/upgrade`
@@ -17,7 +17,7 @@ changes. Call it when the origin has a newer version.
 [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components)
 explains upgrades as a concept. This page covers the rules the upgrade endpoint follows.
 
-## The Origin
+### The Origin
 
 A component's `origin` holds `client_id`, the account that owns the origin component,
 `component_id`, and `component_version`: the version the origin had when this component was copied
@@ -31,7 +31,7 @@ from it, or when an upgrade last brought this component to it.
 
 To give a component an origin, connect it. See [Upgrade or Connect](#upgrade-or-connect).
 
-## How the Upgrade Decides What Is Yours
+### How the Upgrade Decides What Is Yours
 
 A value is yours when it differs from the origin's state at the moment the component took that
 origin: the state you copied, or the state its last upgrade or connect read. If the upgrade cannot
@@ -44,7 +44,7 @@ your reference, and a new target the origin set for that reference does not reac
 A setting's source counts on its own. When you changed whether a setting is its own value or
 inherited, the upgrade keeps your source. Otherwise the setting takes the origin's source.
 
-## What the Upgrade Keeps
+### What the Upgrade Keeps
 
 - The name, display name, description, and tags you changed.
 - The values you set on settings and socket parameters the origin still has.
@@ -57,7 +57,7 @@ inherited, the upgrade keeps your source. Otherwise the setting takes the origin
 - References from outside the component into it, and references you set inside it. They point at
   the same components after the upgrade, as long as the upgrade kept those components.
 
-## What the Upgrade Replaces or Removes
+### What the Upgrade Replaces or Removes
 
 - A setting the origin no longer has is dropped.
 - A setting you added under a name the origin has since added takes the origin's values.
@@ -69,11 +69,11 @@ inherited, the upgrade keeps your source. Otherwise the setting takes the origin
   and your account gets a `component_reference_unmatched` client event for it. A `COMPONENT_ID`
   setting is the exception: see [Component ID Settings](#component-id-settings).
 
-## What the Upgrade Installs
+### What the Upgrade Installs
 
 The upgrade installs each other child component of the origin, at every depth.
 
-## How Child Components Are Paired
+### How Child Components Are Paired
 
 The upgrade pairs each of your child components with the origin's child component that your child
 names as its own origin. It never pairs child components by name or type. A socket that holds one
@@ -89,13 +89,13 @@ A child component whose own origin is not in the origin's tree follows one of tw
 - **It has no upgrade available**, and it is not under a component upgraded on its own: it stays
   as it is, also when its origin no longer exists, unless the upgrade removes its parent.
 
-### A Component with No Origin
+#### A Component with No Origin
 
 When the component you upgrade has no origin, the upgrade applies these rules on its own to each
 topmost component under it that has an origin and has an available upgrade, on that component or
 under it.
 
-### Sockets That Hold One Component
+#### Sockets That Hold One Component
 
 A socket that holds one component is resolved on its own:
 
@@ -114,7 +114,7 @@ After a move, the upgrade treats the moved component as one you removed and does
 To keep it, copy it in again with `POST /v1/components/{component_id}/duplicate`
 ([Duplicate a Component](/api-reference/components/duplicate-a-component)).
 
-## Component ID Settings
+### Component ID Settings
 
 A `COMPONENT_ID` setting that points at a component the upgrade removes fails the upgrade with
 `component_upgrade_upgrade_failed`.
@@ -129,7 +129,7 @@ component id. That id names a component of the origin's campaign, so the upgrade
   `component_upgrade_upgrade_failed`.
 - A value computed by an expression is copied as it is.
 
-## When the Upgrade Is Refused
+### When the Upgrade Is Refused
 
 | Condition | Error |
 |---|---|
@@ -143,7 +143,7 @@ component id. That id names a component of the origin's campaign, so the upgrade
 `component_upgrade_restricted_external_elements` lists the elements it found, grouped by type, in
 `restricted_external_elements`.
 
-## Timing and How to Tell It Finished
+### Timing and How to Tell It Finished
 
 The upgrade has no preview. Read
 [Get Available Component Upgrades](/api-reference/components/get-available-component-upgrades)
@@ -161,7 +161,7 @@ To tell whether an upgrade finished, read the campaign's versions with `GET /v2/
 For up to 15 minutes while the upgrade runs, any other save of the campaign is refused with
 `campaign_concurrent_update`, another upgrade included.
 
-## Upgrade or Connect
+### Upgrade or Connect
 
 `PUT /v1/components/{component_id}/origin`
 ([Connect a Component to an Origin](/api-reference/components/connect-a-component-to-an-origin))
@@ -186,7 +186,7 @@ upgrade keeps their old values as your changes.
 A connect saves the campaign's draft. Publish the campaign for the published version to carry the
 new origin.
 
-## Related Documentation
+### Related Documentation
 
 - [Configuration Concepts](/technical/configuring-extole/configuration-concepts)
 - [Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest)

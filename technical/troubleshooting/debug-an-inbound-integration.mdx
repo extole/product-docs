@@ -3,13 +3,13 @@ title: "Debug an Inbound Integration"
 description: "Follow an event from your site, app, partner, or file into Extole with Event Streams, Event Live View, a person's steps, and the Debugging reports, and find the stage where it stopped."
 ---
 
-# Overview
+## Overview
 
 An inbound integration is anything that sends events into Extole: the JavaScript tag on your site, a mobile SDK, a server calling the Events API, a partner platform, or a file dropped on SFTP. When one of those events doesn't produce the outcome you expected — no conversion on the dashboard, no reward, no email — the event stopped at one of a few stages on its way through the platform.
 
 This page is for the product manager or developer who owns that integration. It explains the stages, which tool in My Extole shows each one, and a sequence that finds the stage where your event stopped.
 
-## How an Inbound Event Moves Through Extole
+### How an Inbound Event Moves Through Extole
 
 Every inbound event takes the same path, whatever sent it:
 
@@ -28,7 +28,7 @@ Each tool below shows a different part of that path. Most debugging time is lost
 | A person's steps | **Support** > **Person Search** > the person > **Show Steps** | Every step on one person, with campaign, program, container, quality, and journey | Identity through evaluation, for one person |
 | Debugging reports | **Reports** > **+ New Report**, searched by name | Input events and steps across the whole account, over any time range | Arrival, matching, and reporting, in bulk |
 
-## Event Streams: Watch Events Arrive
+### Event Streams: Watch Events Arrive
 
 An [Event Stream](/technical/platform-integrations/extensions/event-streams-overview) is a live feed of the events your account receives. It is the fastest way to answer "is my event reaching Extole, and what does it look like when it does?"
 
@@ -41,7 +41,7 @@ Use it while you reproduce the problem:
 
 Because the stream carries every event type, one test shows the whole chain. An `INPUT` event followed by a `STEP` event is an event that arrived and matched a campaign. An `INPUT` event with nothing after it arrived and matched nothing. For expressions that narrow a busy stream further, see [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). To run the same test over the REST API, see [Event Streams Over REST](/technical/platform-integrations/rest-apis/event-streams-over-rest), or ask Extole AI to run it for you as [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview#have-extole-ai-run-an-event-stream) describes.
 
-## Event Live View: Check What Your Campaigns Did
+### Event Live View: Check What Your Campaigns Did
 
 **Event Live View** answers a later question: once an event reached a campaign, how did the campaign treat it? It lists recent events that campaigns acted on — shares, conversions, and your other business events — with the person, time, user agent, campaign, quality score, and review status of each.
 
@@ -51,7 +51,7 @@ Because the stream carries every event type, one test shows the whole chain. An 
 
 Unlike a stream, Event Live View looks back in time, so it's the right tool when the event happened yesterday. It shows only events a campaign acted on. An input event that matched no campaign never appears here — look for it in a stream or in the Debugging reports instead.
 
-## A Person's Steps: Follow One Person
+### A Person's Steps: Follow One Person
 
 When the problem is about one person — "this customer bought and the advocate got nothing" — start from the person. Find them under **Support** > **Person Search** by email, partner user ID, order number, or Extole person ID, open their profile, and choose **Show Steps** from the actions menu.
 
@@ -65,7 +65,7 @@ To see why a step has no campaign or journey, read the step's own event. Take th
 
 If you can't find the steps you expected, search for the person by every identifier your integration sends. Two profiles for the same customer usually means the event carried a different identifier from the one the share or earlier events used.
 
-## When the Friend's Click and Purchase Are on Two Profiles
+### When the Friend's Click and Purchase Are on Two Profiles
 
 A friend who clicks a share link on a browser Extole hasn't identified is recorded as an anonymous person. The referral is saved between the advocate and that anonymous profile, which has no email address.
 
@@ -87,7 +87,7 @@ To connect future referrals, give Extole an identifier on both sides:
 
 Attribution isn't retroactive, so the purchases already recorded stay unattributed. When you've verified the friend was referred, create the qualifying event manually in **User Support** > **Create Event**, using the campaign's makegood event when it has one. Check first that no reward was already issued. See [How to Manually Create a Referral or other Event](/guides/rewards-management/reward-fulfillment/how-to-manually-create-a-referral-or-other-event).
 
-## Debugging Reports: Check the Whole Feed
+### Debugging Reports: Check the Whole Feed
 
 Streams and person lookups test one event at a time. To know whether a feed is working across the account — every event, over a day, a week, or a month — run a report. These are the most useful for inbound integrations. None of them is on a category tile on the **Reports** page, so open **Reports**, click **+ New Report**, and search for the report by name. A Client Admin can find and run every report in this table:
 
@@ -104,7 +104,7 @@ Streams and person lookups test one event at a time. To know whether a feed is w
 
 Once the feed is sound, the [Events](/guides/dashboards-and-reporting/report-types/recommended-reports/events-report) report is the one to confirm the business result: one row per event, with the person and the related person, matching what the dashboard counts.
 
-## Trace a File Through Its Batch Job
+### Trace a File Through Its Batch Job
 
 A file runs as one batch job when you upload it on the **Tech Center** > **Batch Jobs** page. A batch job for an [SFTP file](/technical/platform-integrations/files/extoles-sftp-server) is named after the file's path, such as `conversions/purchases-20261118.csv`. If your account runs the feed through [File Integration](/technical/platform-integrations/extensions/file-integration), check the run on that extension's **Job History** tab instead.
 
@@ -123,7 +123,7 @@ The reports on the job's page depend on the job's **Event Name**. When it's `opt
 - **Failed Records Report**: the job's `batch_event_error` client events, filtered on the same `batch_job_id`. It lists the rows that failed parsing or validation, and the rows that passed validation but whose input event then failed to send. An empty report means no row failed.
 - **Input Event Count Report**: how many input events the job dispatched, counted by event name. Use it to see which event names the rows went out under.
 
-## A Debugging Sequence
+### A Debugging Sequence
 
 Work through these in order and stop at the first check that fails. That check names the stage to fix.
 
@@ -135,7 +135,7 @@ Work through these in order and stop at the first check that fails. That check n
 6. **Was the step attributed and scored as you expected?** Check the step's quality and journey, and the event's review status in Event Live View. Depending on your program's approval workflow, a suspicious event is declined or waits for someone to approve it — see [Approving and Declining Events Workflow](/guides/rewards-management/reward-fulfillment/approving-and-declining-events-workflow).
 7. **Does the report you're reading count it?** Match the report's time range, container, and program to the step. A step dated in one day in your time zone can fall on the next day in your account's time zone.
 
-## Common Findings
+### Common Findings
 
 | What you see | What it usually means | Where to confirm |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ Work through these in order and stop at the first check that fails. That check n
 | The step is scored **Suspicious** | A quality rule failed | The person's **Approvals** tab |
 | A batch job finished, but nothing happened | The job counts rows it sent in as input events, not steps created | The job's **Event Name** and **Event Report**; the target person's steps |
 
-## Before You Contact Extole Support
+### Before You Contact Extole Support
 
 If you still can't find where the event stopped, send Extole Support what you've gathered so they can start from the same place:
 
@@ -157,7 +157,7 @@ If you still can't find where the event stopped, send Extole Support what you've
 - When you sent it, with the time zone.
 - Which of the checks above passed, and the first one that failed.
 
-## Related
+### Related
 
 - [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview)
 - [Sending Partner Events to Extole](/technical/building-partner-integrations/integration-types/partner-events-to-extole)

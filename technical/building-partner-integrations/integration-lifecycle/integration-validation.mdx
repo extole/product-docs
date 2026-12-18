@@ -5,11 +5,11 @@ description: "Gate Extole to Partner resources, validate the finished shape, pub
 
 Part of the [partner integration guide](/technical/building-partner-integrations/integration-lifecycle/management-api-integration).
 
-# Overview
+## Overview
 
 Validation is the last gate before an integration goes live: decide whether it should own Extole to Partner resources, check the built shape against the model, then publish the version you checked. Connecting its business events to a marketing program is a separate, approved step.
 
-## Gate Extole to Partner Resources
+### Gate Extole to Partner Resources
 
 This applies to a Partner to Extole build someone proposes to extend in the other direction; the webhooks and credential a maintained Extole to Partner install ships with are part of its finished shape, not gated here.
 
@@ -33,11 +33,11 @@ When Extole to Partner scope is later removed, archive resources in dependency o
 5. Remove unused component settings and sockets.
 6. Publish and verify the resulting campaign.
 
-## Validate Before Publishing
+### Validate Before Publishing
 
 Read the latest campaign and its built components, then confirm:
 
-### Campaign and Component Identity
+#### Campaign and Component Identity
 
 - Campaign type is `INTEGRATION` and program type is `integration`.
 - The root and integration model components exist, the model component carrying an `integration-v10.x` type.
@@ -46,7 +46,7 @@ Read the latest campaign and its built components, then confirm:
 - No legacy custom controller duplicates a reusable business event.
 - Read from `/v1/components/built`, every webhook's `enabled` resolves to the integration's own toggle rather than to a literal `false`. A webhook holding a literal `false` never starts, regardless of what the installer does. Confirm every use case the integration promises has a webhook that can fire.
 
-### Events and Data
+#### Events and Data
 
 - `businessEvents` accepts `business-event-v10.0`, and each canonical event is a duplicated reusable template.
 - Every partner wire event in scope reaches a business event, and no two outcomes a report needs apart share one.
@@ -55,25 +55,25 @@ Read the latest campaign and its built components, then confirm:
 - Every business event has data components in its `data` socket, each with the intended source expression and key type.
 - Every event carries an email address, or an identity the account can reach. Where a prehandler flattens the payload, confirm the email is among its emitted keys.
 
-### Reachability
+#### Reachability
 
 - Whoever sends the partner event can send the shape the rules expect. Where the sender is the partner's own webhook, a prehandler exists, is `enabled`, carries at least one condition, and is referenced to the integration component — a disabled prehandler, or one with no conditions, passes every structural check here and leaves the integration inert. Read the evaluated `order` where more than one participates ([Normalize Partner Events with a Prehandler](/technical/building-partner-integrations/integration-types/partner-events-prehandlers)).
 - Whoever configures the partner is given the endpoint: the configuration view's setup instructions render the URL the partner posts to, computed from the campaign, rather than naming the event endpoint without producing it.
 
-### Views
+#### Views
 
 - `views` accepts `view-v10.0`, and the configuration view is attached to the model component with `settingsToDisplay` referencing existing parent settings.
 - The socket holds the three baseline views, a **Test Event** `config-view-v10.0` child that lists the parent integration's `testEventPayload` JSON setting on a Partner to Extole build, and the `reward-suppliers` configuration view on a reward fulfillment build.
 - Read from `/v1/components/built`, `reportRunnerId` on the report-runner view and `eventStreamId` on the event-stream view each resolve to an identifier rather than null — a null means the element was never created, or was attached to the integration component instead of the view that reads it, and neither fails loudly.
 - Every column named in `reportColumnsMapping` is one the report runner's `mappings` expression produces, and the event stream is running with one `EVENT_TYPE` filter for `INPUT` and `STEP`.
 
-### Display Settings
+#### Display Settings
 
 Read all eight display settings from `/v1/components/built` and check each against the value convention in [Create the Integration Campaign and Component Model](/technical/building-partner-integrations/integration-lifecycle/integration-component-model). Present is not usable: `short.description` and `about` describe this partner rather than integrations generally, `documentation.url` points at the partner-facing page rather than this build guide, and `categories` spells a string other integrations already use.
 
 `logo` on the integration component and `rewardSupplierLogo` on every supplier template each hold an absolute URL. An empty value, or one still showing a `spel@buildtime:` expression, renders the grey placeholder tile.
 
-### Publish the Validated Version
+#### Publish the Validated Version
 
 Publish the version you validated:
 
@@ -93,7 +93,7 @@ For each partner wire name, send a test event and use its `event_id` to find the
 
 When the payload produces no step, [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration) finds the stage where it stopped: an Event Stream shows whether it arrived and under which name, **Input event names with triggered steps** shows whether any rule matched it, and the person's steps show which container the step landed in.
 
-## Connect the Integration to a Program
+### Connect the Integration to a Program
 
 A finished integration turns partner events into business events inside its own campaign, while the account's marketing programs still run on the events their theme shipped with. Until the two are joined, the integration produces activity no program acts on.
 
@@ -113,7 +113,7 @@ On approval, work through the target campaign's journey socket:
 
 Record which events were replaced, which were added, and what the journey contains afterwards.
 
-## Reference Structure for an Order Lifecycle Integration
+### Reference Structure for an Order Lifecycle Integration
 
 Most commerce platforms map onto the same three canonical events; adjust this shape to what the partner emits:
 
@@ -127,7 +127,7 @@ Most commerce platforms map onto the same three canonical events; adjust this sh
 
 Platforms with a different lifecycle keep the same construction and change the event set: a lending or account platform maps to `account_opened`, `application_approved`, and `funded`; a subscription platform to `converted`, `renewed`, and `canceled`. The canonical name describes the business outcome, never the partner's transport name.
 
-## Related Documentation
+### Related Documentation
 
 - [Build a Partner Integration with the Management API](/technical/building-partner-integrations/integration-lifecycle/management-api-integration)
 - [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)

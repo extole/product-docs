@@ -3,7 +3,7 @@ title: "Event Streams Over REST"
 description: "Open, filter, read, follow event chains, and close an event stream using the Extole REST API."
 ---
 
-# Overview
+## Overview
 
 An event stream records the events Extole processes for your account that pass its filters, such as `INPUT`, `STEP`, `SHARE`, `MESSAGE`, and `REWARD` events. Recording starts when the stream is created, and each entry holds the event's full payload.
 
@@ -16,11 +16,11 @@ Use the REST API to run a debugging session in four parts:
 
 For the My Extole interface, filter behavior, and running a stream with Extole AI, see [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview).
 
-## Access Token Scope
+### Access Token Scope
 
 Send each call to `https://api.extole.io` with an access token in the `Authorization: Bearer` header. Opening, filtering, and closing a stream need an access token with the `CLIENT_ADMIN` scope. A token with only the `USER_SUPPORT` scope is refused. Reading events from an existing stream needs at least the `VIEWER` scope.
 
-## Open and Filter a Stream
+### Open and Filter a Stream
 
 A stream records only the events that happen after it starts, so create it before you reproduce the problem. `stop_at` is the time the stream stops recording, in UTC. If you leave it out, the stream stops one hour after you create it.
 
@@ -56,7 +56,7 @@ Events the stream recorded before you added a filter stay in the stream. Note th
 
 While the stream runs, reproduce the problem with a test person you can recognize. To keep test events out of production reports, send them to a test sandbox — see [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest) and [Sandboxes](/technical/integration-overview/sandboxes).
 
-## Read Events and Follow the Chain
+### Read Events and Follow the Chain
 
 ```bash
 curl -G "https://api.extole.io/v6/event-streams/EVENT_STREAM_ID/events" \
@@ -76,7 +76,7 @@ To read older events, set `end_date` to the top-level `event_time` of the oldest
 
 `json_path_filters` evaluates against the nested `event` object using the [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language).
 
-### Follow the Chain
+#### Follow the Chain
 
 One action you reproduce produces a chain of events. Inside each nested `event` payload, `cause_event_id` names the `event_id` of the event that caused it, and `root_event_id` carries the `event_id` of the event that started the chain. Group the events by `root_event_id` to see everything one action led to, and follow `cause_event_id` to each event's `event.event_id` (not the outer wrapper's `event_id`).
 
@@ -89,7 +89,7 @@ Before you decide a stage is missing, check that the stream was still recording 
 
 For what each stage means, and what it usually means when one is missing, see [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration).
 
-## Close a Stream
+### Close a Stream
 
 Read everything you need before you close the stream. Closing archives the stream, stops it recording, and removes it from your list of streams, and its events can't be read while it's archived.
 
@@ -102,7 +102,7 @@ Reading events from an archived stream returns `event_stream_not_found`. To rest
 
 A stream you don't close stops recording at its `stop_at` time, and stays in your list until you archive it.
 
-## Related
+### Related
 
 - [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview)
 - [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language)

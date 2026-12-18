@@ -5,13 +5,13 @@ description: "Create the supplier type, support campaign, supplier templates, re
 
 Part of the [partner integration guide](/technical/building-partner-integrations/integration-lifecycle/management-api-integration).
 
-# Overview
+## Overview
 
 A reward fulfillment integration orders something of value from a partner when a participant earns a reward. It adds a supply side to an Extole to Partner integration: a component type for the partner's reward suppliers, a support campaign of one template per product, and `REWARD` webhooks scoped to those suppliers.
 
 Examples use a generic partner named `example`. [Integration Categories](/technical/building-partner-integrations/integration-types/integration-categories) describes the model; this page is the build order.
 
-## When You Would Build One
+### When You Would Build One
 
 | You want | Partner platform |
 | :------- | :--------------- |
@@ -22,7 +22,7 @@ Examples use a generic partner named `example`. [Integration Categories](/techni
 
 Each product a client offers becomes a reward supplier, and templates live in their own `CONFIGURATION` support campaign — [Integration Categories](/technical/building-partner-integrations/integration-types/integration-categories) explains why the model takes two campaigns.
 
-## The Finished Shape
+### The Finished Shape
 
 ```text
 root
@@ -49,7 +49,7 @@ Resources attached by component_ids
 
 **The names above are literal**; only `example` stands in for the partner. Name both campaigns after the partner and generation, as in `Example V10` and `Example V10 Support`. Tab labels come from each view's `title`, so renaming a view stops the build from diffing against the maintained one.
 
-## Before You Start
+### Before You Start
 
 Install the maintained source when the duplicatable listing has one; the sequence below then becomes the checklist for confirming it against the partner page.
 
@@ -63,9 +63,9 @@ Three orderings are forced:
 2. The support campaign and its templates must exist before the integration subscribes.
 3. The integration campaign must have been published once before it subscribes or attaches resources.
 
-## How to Build
+### How to Build
 
-### Create the Supplier Component Type
+#### Create the Supplier Component Type
 
 Create a component type parented to the platform reward-supplier type:
 
@@ -83,7 +83,7 @@ curl --request POST "$EXTOLE_API_HOST/v1/component-types" \
 
 `schema` is required even when the type adds no rules of its own, and it is a JSON string rather than an object. Create the type before any template: an untyped template satisfies no socket filter, and typing it in place afterwards is unreliable.
 
-### Create the Integration and Its Sockets
+#### Create the Integration and Its Sockets
 
 Create the `INTEGRATION` campaign, root, and model component as described in [Create the Integration Campaign and Component Model](/technical/building-partner-integrations/integration-lifecycle/integration-component-model).
 
@@ -112,7 +112,7 @@ curl --request POST \
 
 Add a `views` socket whose filters accept every view type in use — the configuration type plus the report-runner and event-stream types.
 
-### Create the Support Campaign and Its Supplier Templates
+#### Create the Support Campaign and Its Supplier Templates
 
 Create a `CONFIGURATION` campaign with program type `campaign-component`, named for the integration it supports:
 
@@ -166,7 +166,7 @@ Name each template with the same token as its tag, so `example-virtual` carries 
 
 Default `enabled` to `false`. The rewards list shows enabled suppliers only, so enabling a template is the marketer's act.
 
-#### Attach a Reward Supplier to Each Template
+##### Attach a Reward Supplier to Each Template
 
 A reward supplier is created with `component_ids` naming its template, the same way a webhook is.
 
@@ -224,7 +224,7 @@ Finally, give each template a `REWARD_SUPPLIER_ID` setting resolving its own ele
 javascript@buildtime: (function() { let filteredElements = Java.from(context.getComponent().createElementsQuery().withType('REWARD_SUPPLIER').withTag('internal:example-variant').list()); return filteredElements && filteredElements.length > 0 ? filteredElements[0].getId() : null; })();
 ```
 
-### Subscribe the Integration to the Support Campaign
+#### Subscribe the Integration to the Support Campaign
 
 Subscribe the integration so its templates are installable; without it the socket accepts the right type and has nothing to offer:
 
@@ -241,7 +241,7 @@ curl --request POST "$EXTOLE_API_HOST/v1/component-subscriptions" \
 
 `CLIENT_ID` is this account's own identifier, from `GET /v2/me`. The integration campaign must also have been published once.
 
-### Give the Reward Activity Tab Its Report and Feed
+#### Give the Reward Activity Tab Its Report and Feed
 
 Build both views from [Add the Activity and Event Views](/technical/building-partner-integrations/integration-lifecycle/integration-activity-views), which carries the view bodies, their elements, and the republish each attachment needs. Three values are reward-specific.
 
@@ -288,7 +288,7 @@ javascript@buildtime:(function () {
 
 Wrap every Java collection in `Java.from` before iterating it.
 
-### Create the Reward Webhooks
+#### Create the Reward Webhooks
 
 Create one webhook per partner order endpoint plus one status check, all typed `REWARD` and attached to the integration component through `component_ids` after a publish.
 
@@ -331,7 +331,7 @@ The state filter takes the reward states the webhook acts on. `POST /v4/webhooks
 
 The four filter kinds each have their own path segment — `supplier`, `state`, `tags`, `expression` — and `GET /v4/webhooks/reward/{webhook_id}/filters` lists a webhook's set. Reward states are a closed vocabulary: `EARNED` for order webhooks, `FULFILL_FAILED` for the status check.
 
-#### Write the Request and Response Handlers
+##### Write the Request and Response Handlers
 
 The request handler builds the partner order from the reward, the supplier's data map, and the person's profile. Where the partner page publishes that body — BHN does — write it as `request` with a matching `response_handler`, both properties of `POST /v6/webhooks` and `PUT /v6/webhooks/{id}`.
 
@@ -356,15 +356,15 @@ Order webhooks commonly fulfill with `withSuccess(false)` so the status check ca
 
 Leave the webhook **disabled** while a required credential or the payload contract is missing, then `PUT` the handlers and set `enabled` to true.
 
-#### The Status-Check Webhook
+##### The Status-Check Webhook
 
 The status-check webhook filters on every variant's suppliers and on `FULFILL_FAILED`, on a schedule escalating from hours to days out to about a month. The order webhooks' short schedule would exhaust a status check's retries first.
 
-### Attach the Credential
+#### Attach the Credential
 
 Create the client key only once the partner's secret exists — for certificate authentication, the certificate material rather than a placeholder — then set the credential setting. A missing credential does not block the build: leave it null and track it as outstanding.
 
-## Error Handling
+### Error Handling
 
 | Response | Cause | What to do |
 | :------- | :---- | :--------- |
@@ -379,7 +379,7 @@ Create the client key only once the partner's secret exists — for certificate 
 | Malformed JSON on a reward state | The state is not in the platform's closed vocabulary. | Use `EARNED` and `FULFILL_FAILED`. `FAILED` also exists, so a near miss is accepted and changes which rewards fire. |
 | A buildtime expression resolves to null | The expression reads a setting the component does not declare. | Declare the setting, or drop the expression. |
 
-## How to Test
+### How to Test
 
 Read the built campaign and its resources back:
 
@@ -400,6 +400,6 @@ Then confirm the marketer-facing surfaces:
 
 [Validate and Publish an Integration](/technical/building-partner-integrations/integration-lifecycle/integration-validation) covers the views, logos, and display settings.
 
-## Related Documentation
+### Related Documentation
 
 - [Integration Categories](/technical/building-partner-integrations/integration-types/integration-categories)
