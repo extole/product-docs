@@ -7,13 +7,13 @@ description: "💡 Important Note: This guide only applies to flow campaigns tha
 
 ![](/images/extole/90ca442dc5ec72c042de6d335e02575d76e425714c5c9df24b859868af233e8d.png)
 
-## Overview
+# Overview
 
 This article outlines common reward configuration patterns used by credit unions and banks in Flow Builder. These scenarios reflect typical event structures and qualification ownership models when the **client is managing the qualifications.**
 
 Use this guide to determine which reward rule setup best aligns with your data flow and reward requirements.
 
-## **Before You Begin: Who Handles Qualification?**
+# **Before You Begin: Who Handles Qualification?**
 
 In most bank and credit union implementations, the FI performs qualification on their side and sends an **"account qualified"** event to Extole. 
 
@@ -21,15 +21,15 @@ If Extole is evaluating qualification logic (10 direct deposits, $1,000 reward b
 
 * * *
 
-## **Scenario 1: Rewards Sent Immediately upon Account Qualification - No Time Limit**
+# **Scenario 1: Rewards Sent Immediately upon Account Qualification - No Time Limit**
 
-### **Overview**
+## **Overview**
 
 The bank or CU performs all qualification checks internally and sends an **"account qualified"** event once the account meets their criteria. The reward is triggered immediately upon receipt of this event.
 
 This is the most common implementation.
 
-### **Flow Builder Configuration**
+## **Flow Builder Configuration**
 
   1. **[Add a reward](https://docs.extole.com/docs/how-to-add-a-new-reward)** on the **"Account Qualified"** event.
 
@@ -40,7 +40,7 @@ This is the most common implementation.
 
 
 
-### **When to Use This Setup**
+## **When to Use This Setup**
 
   * The bank or CU owns qualification logic.
 
@@ -51,15 +51,15 @@ This is the most common implementation.
 
 * * *
 
-## **Scenario 2: Rewards Sent X Days after Account Opening**
+# **Scenario 2: Rewards Sent X Days after Account Opening**
 
-### **Overview**
+## **Overview**
 
 The bank or CU sends an **"Account Opened"** event, but does not send a qualification event. Extole determines qualification based on a required pending period, such as keeping the account open for 90 days. The reward is delayed until the pending period has elapsed. 
 
 **This is often paired with an event like Account Closed (see Preventing Rewards with Negative Outcomes below).**
 
-### **Flow Builder Configuration**
+## **Flow Builder Configuration**
 
   1. **[Add a reward](https://docs.extole.com/docs/how-to-add-a-new-reward)** on the **"Account Opened"** event.
 
@@ -80,7 +80,7 @@ The bank or CU sends an **"Account Opened"** event, but does not send a qualific
 
 ![](/images/extole/8f6b2533b5ee7057c4f59a1697c0f32984d9a14c81ef6599a1cbc4a428e34b3f.png)
 
-### **Preventing Rewards for Negative Outcomes**
+## **Preventing Rewards for Negative Outcomes**
 
 A common use case with this scenario is to also include an event that disqualifies a person from reward. For example, you will earn a reward if you opened an account and did not close the account within 90 days. 
 
@@ -95,7 +95,7 @@ If the client sends negative lifecycle events such as **"Account Closed"** , you
 
 Use **Has Not Taken Action** to ensure that if the negative event occurs within the defined pending period, the reward rule fails and the reward is not issued.
 
-### **Flow Builder Configuration**
+## **Flow Builder Configuration**
 
   1. **[Add a new business event](https://docs.extole.com/docs/how-to-add-a-new-business-event)** and rename it to match the input event (example “account_closed”
 
@@ -118,7 +118,7 @@ Use **Has Not Taken Action** to ensure that if the negative event occurs within 
 
 ![](/images/extole/6df7ced9050fdfdc059b9dc82a6ec20f0cc3d82d8e97e3a51b0d2f0192ee7ffa.png)
 
-### **When to Use This Setup**
+## **When to Use This Setup**
 
   * The bank or CU does not send a qualification event.
 
@@ -131,15 +131,15 @@ Use **Has Not Taken Action** to ensure that if the negative event occurs within 
 
 * * *
 
-## **Scenario 3: Rewards Sent Immediately upon Account Qualification - Specific Time Limit**
+# **Scenario 3: Rewards Sent Immediately upon Account Qualification - Specific Time Limit**
 
-### **Overview**
+## **Overview**
 
 This is a similar set up as Scenario 1, however, qualification must occur within a **defined time frame**. For example, the account must be qualified within 90 days of account opening.
 
 Once the qualification event is received and validated within the time window, the reward is sent immediately. If the Account Qualified event is sent more than 90 days after account opening, the reward will not be sent. 
 
-### **Flow Builder Configuration**
+## **Flow Builder Configuration**
 
   1. **[Add a reward](https://docs.extole.com/docs/how-to-add-a-new-reward)** on the **"Account Qualified"** event.
 
@@ -158,7 +158,7 @@ Once the qualification event is received and validated within the time window, t
 
 
 
-### **When to Use This Setup**
+## **When to Use This Setup**
 
   * The bank or CU sends a qualification event.
 
@@ -171,13 +171,13 @@ Once the qualification event is received and validated within the time window, t
 
 * * *
 
-## **Scenario 4: Rewards Sent When a Total Amount Is Reached Within a Time Limit**
+# **Scenario 4: Rewards Sent When a Total Amount Is Reached Within a Time Limit**
 
-### **Overview**
+## **Overview**
 
 Extole evaluates the qualification. The bank or CU sends one event per transaction, such as each direct deposit, with the amount in the event data. The reward issues when the amounts add up to a threshold within a time window. For example, the member earns a reward once direct deposits total \$3,000 within 90 days of opening a checking account.
 
-### **Flow Builder Configuration**
+## **Flow Builder Configuration**
 
   1. **[Add a new business event](/guides/flow-campaigns/how-to-add-a-new-business-event)** for the transaction, such as **Direct Deposit Posted**, and **[add a reward](/guides/flow-campaigns/how-to-add-a-new-reward)** on it.
 
@@ -203,7 +203,7 @@ Extole evaluates the qualification. The bank or CU sends one event per transacti
   **Total value is greater than** adds up only amounts that a data item with **Key Type** set to **VALUE** records. It passes when the total is equal to or greater than the number you enter, so 3000 means \$3,000 or more.
 </Note>
 
-### **When to Use This Setup**
+## **When to Use This Setup**
 
   * The bank or CU sends individual transactions rather than a qualification event.
 
@@ -214,13 +214,13 @@ Extole evaluates the qualification. The bank or CU sends one event per transacti
 
 * * *
 
-## **Sending Different Rewards Based on Account Type**
+# **Sending Different Rewards Based on Account Type**
 
 In some programs, the reward varies based on account type, such as checking versus mortgage. The preferred method is to create multiple business events each with their own associated reward. 
 
 The three primary configurations needed are creating events for each product type opened, adjusting the Input Event trigger rule to use Account Opened, and adding a trigger rule to only trigger if it’s a specific product type that is opened. 
 
-### **Flow Builder Configuration**
+## **Flow Builder Configuration**
 
   1. **[Add a new business event](https://docs.extole.com/docs/how-to-add-a-new-business-event)** and rename it to match the event that is happening
 
@@ -257,7 +257,7 @@ The three primary configurations needed are creating events for each product typ
 
 
 
-### **Summary: Choosing the Right Configuration**
+## **Summary: Choosing the Right Configuration**
 
 **Scenario**| **Events Sent by Client**| **Reward Rule**| **Reward Timing**  
 ---|---|---|---  
