@@ -1,6 +1,6 @@
 ---
 title: "Advocate Codes and Personal Data"
-description: "Where an advocate share code comes from, how to move a program to random opaque codes, and what changes when you issue a replacement share link."
+description: "Where an advocate share code comes from, how to move a program to random opaque codes, what changes when you issue a replacement share link, and why a share link's data must not hold personal data."
 ---
 
 # Overview
@@ -9,7 +9,7 @@ description: "Where an advocate share code comes from, how to move a program to 
 
 Every advocate has a share link, and the end of that link is their advocate code. Extole also passes the code into the friend landing experience as a request parameter, so the code travels into your page URLs, your web analytics, and your logs. When the code is derived from personal data — the part of an email address before the `@`, for example — that personal data travels with it.
 
-This page covers where an advocate code comes from, how to move a program to random opaque codes, and what happens to the codes that already exist.
+This page covers where an advocate code comes from, how to move a program to random opaque codes, what happens to the codes that already exist, and why a share link's data must not hold personal data.
 
 [//]: ___
 
@@ -114,6 +114,22 @@ Blocking the advocate is a distinct action with a much wider effect — it decli
 <Tip>
 Run replacement and retirement as two phases. Issue opaque codes and publish the new links first, keep the old links live long enough for referrals in flight to land, then retire the old codes on an agreed date.
 </Tip>
+
+[//]: ___
+
+## Share Link Data Is Readable by Anyone With the Code
+
+[//]: # "Can someone else read the data I store on an advocate's share link?"
+
+A share link's `data` is not private to the advocate who owns the link. Looking a share link up by its code searches all of your share links, not only the caller's, so anyone who has the code and a consumer access token can read the whole share link, including its `data`. Any visitor can get a consumer access token, so in practice the code is all they need, and the code is in every link the advocate shares.
+
+- [`GET /api/v6/me/shareables/{code}`](/api-reference/profiles/get-a-shareable-by-code) returns the share link, including `data`, whoever owns it.
+- `GET /api/v5/shareables/{code}` returns the same, plus the owning advocate's `person_id`.
+- The deprecated `GET /api/v4/me/shareables/{shareable_id}` returns any share link, including `data`, to a caller who has its id.
+
+<Warning>
+Do not put personal data, such as email addresses, names, or phone numbers, in a share link's `data`. If you need to connect a share link to private information, keep that information in your own system and look it up by the share code.
+</Warning>
 
 [//]: ___
 
