@@ -1,6 +1,6 @@
 ---
 name: product-docs-authoring
-description: Author or edit Extole customer-facing documentation in this repo (product-docs on Mintlify). Use when creating a new page, editing an existing one, converting a draft/.docx into a page, replacing a live page with a supplied draft, or addressing reviewer comments on a PR. Covers the authoring workflow, the pre-PR self-review, and the PR flow. Decide the tab with the product-docs-placement skill before writing a new page — do not default to guides/. Writing standards themselves live in .mintlify/AGENTS.md.
+description: Must be read before creating or editing a page in this repo, turning a draft or .docx into a page, replacing a live page with supplied copy, opening a docs pull request, or answering reviewer comments on one.
 ---
 
 # Product-docs authoring
@@ -21,14 +21,6 @@ Guides". Load [`product-docs-placement`](../product-docs-placement/SKILL.md) **b
 writing a new page or a new section**, and before adding a path to `docs.json`.
 
 Preview and validation mechanics: [`mintlify-branch-preview`](../mintlify-branch-preview/SKILL.md).
-
-## When to use
-
-- Creating a new page, or converting a supplied draft or `.docx` into a page.
-- Editing an existing page — wording, restructure, correction.
-- Replacing a live page's copy with a supplied draft — see **Replacing a live page with a
-  supplied draft** below, because that is a merge and not a paste.
-- Addressing reviewer comments on a PR (see **Reviewer comments** below).
 
 ## Read this before your first edit: this repo is docs.extole.com
 
@@ -55,8 +47,9 @@ publishes docs.extole.com.
   extension (`guides/audiences-and-segmentation/advocate-tiers`). Groups nest, and a group
   whose landing page is a page of its own carries `"root": "<path>/index"`. **A new page is
   invisible until its path is added to `docs.json`** — add it to the group the placement
-  skill chose. Nothing enforces this: a page missing from `docs.json` passes
-  `mint validate`, passes CI, and ships unreachable. It is a review responsibility.
+  skill chose. A page missing from `docs.json` passes `mint validate`.
+  `python3 scripts/check_navigation.py` reports it, and so does the CI `new findings` check,
+  which is not required to merge.
 - **API reference is generated.** Mintlify renders the entire reference from
   `api-reference/*.json`, and `docs.json` lists endpoints as `METHOD /path` strings. Those
   bundles are written by CI from [`extole/openapi`](https://github.com/extole/openapi)
@@ -68,8 +61,9 @@ publishes docs.extole.com.
   reads as one section while living at the URL of another — five operations tagged `Rewards`
   grouped as `"Reward Suppliers"` serve at `/api-reference/rewards/…` under a **Reward
   Suppliers** heading. Worse, any redirect written against the group name — in `docs.json` or
-  `url-map.json` — points at a path that exists nowhere and 404s, and nothing catches it:
-  `mint validate` does not resolve redirect destinations. Name an API group after the tag the
+  `url-map.json` — points at a path that exists nowhere and 404s.
+  `mint validate` does not resolve redirect destinations. `scripts/check_redirects.py` does,
+  and the `validate` job runs it. Name an API group after the tag the
   bundle already carries, and `curl -L` any redirect destination you typed by hand.
 - **The API navigation is generated too.** Every bundle sync from
   [`extole/openapi`](https://github.com/extole/openapi) rewrites the API Reference groups in
@@ -77,12 +71,10 @@ publishes docs.extole.com.
   overwritten by the next sync. To rename a group, move a bundle, or tag a group, change
   [`specs/navigation.json`](https://github.com/extole/openapi/blob/main/specs/navigation.json)
   in that repository. Getting Started is the one API Reference group the sync leaves alone.
-- **Published vs. not:** the content directories are customer-visible. `.agents/` and
-  `.claude/` are excluded by Mintlify's built-in ignores, `.mintlify/` is never served, and
-  `.cursor/` plus the repo-root agent files are excluded by
-  [`.mintignore`](../../../.mintignore). Note that Mintlify's built-in ignores do **not**
-  cover repo-root Markdown: an un-ignored `AGENTS.md` at the root is served publicly at
-  `/agents.md`.
+- **Published vs. not:** the content directories are customer-visible. Which agent files
+  Mintlify leaves out, and why a new Markdown file at the repo root needs a
+  [`.mintignore`](../../../.mintignore) entry, is in the root
+  [`AGENTS.md`](../../../AGENTS.md) » Repo layout.
 - **Deployment:** merging to `main` deploys **docs.extole.com** — the live customer site,
   so treat a merge as a publish. The Mintlify GitHub App also builds a preview deployment
   per PR and comments the link; see `mintlify-branch-preview` for what to do when it
@@ -170,40 +162,17 @@ judge sends back a PR that skips it.
 
 ## Replacing a live page with a supplied draft
 
-"Here is the new copy for this page" is a **merge**, not a paste. A draft that has been
-through an editor, a Google Doc, or a chat attachment arrives stripped of things the live
-page has, and the loss is silent — the new file is valid MDX and `validate` passes at 0/0
-either way. Diff the two before you write anything:
+"Here is the new copy for this page" is a merge, not a paste. Diff the draft against the live
+page and restore what it lost, as
+[`references/replacing-a-live-page.md`](references/replacing-a-live-page.md) says, before you
+write anything.
 
-```bash
-# which images the draft dropped
-git show origin/main:<page>.mdx | grep -o 'images/[^")]*' | sort > /tmp/old
-grep -o 'images/[^")]*' <draft> | sort > /tmp/new
-diff /tmp/old /tmp/new
-```
+## Writing a partner page
 
-Three things a draft routinely loses, all seen on one page:
-
-- **Images, while keeping their captions.** A `<Frame>` that arrives holding only its caption
-  text had an `<img>` in it on the live page. Bare `<img>` tags and `![]()` images vanish
-  with no trace at all — the image diff above is the only thing that finds those.
-- **A heading level.** Dropping a `##` re-parents every `###` under it into the previous
-  section, which silently moves the whole sequence under an unrelated heading in the
-  on-page TOC.
-- **Link form.** Drafts written outside the repo use absolute `https://docs.extole.com/…`
-  links where the standard is a site path, and guess at My Extole routes. Check any
-  `my.extole.com/…` path against how the rest of the corpus writes it
-  (`grep -rno "my\.extole\.com/[a-z-]*" --include=*.mdx .`) — `/security` is not a route and
-  all 39 other links to that page use `/security-center`.
-
-**Some dropped images are not losses — they are orphans**, because the rewrite deleted the
-step they illustrated. That is the author's call, not yours: leave those out rather than
-placing a screenshot next to an instruction it does not show, and name each one in the PR
-body with what it depicts, so the author can say in one line where it should go. Never
-invent a caption or re-home a screenshot to keep a count whole.
-
-Everything else comes from the draft verbatim. Apply the unambiguous fixes above and flag
-them; do not rewrite the author's prose to the terminology table on a page they just wrote.
+Before you write or rewrite a page under `technical/partners/`, read
+[`references/partner-pages.md`](references/partner-pages.md): what to read in the integration
+first, and what stays off the page. The section order is under **Page structure** in
+`.mintlify/AGENTS.md`.
 
 ## Self-review checklist
 
@@ -225,7 +194,7 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
 - [ ] **Numbers, units, spelling** follow the standard.
 - [ ] **Accuracy** — wording matches actual product behavior and current UI labels and
       status text; no invented values. Setting names come from the component's
-      `display_name`, not from memory — see **Naming a My Extole setting** above.
+      `display_name`, not from memory — see **Accuracy** in `.mintlify/AGENTS.md`.
 - [ ] **Placement** — a new page sits in the tab the actor test chose, not in
       Guides by default. Mechanism, diagnosis, tags, domains, and request
       parameters belong in Technical Docs even when the symptom is a campaign. Each
@@ -236,6 +205,9 @@ item checks conformance to `.mintlify/AGENTS.md` rather than restating it.
 - [ ] **Links and images resolve** — internal links are site paths, images are
       root-relative repo assets, no `doc:slug` and no remote `expires=` URL.
 - [ ] **Literals** — event names, schema fields, and API identifiers left verbatim.
+- [ ] **Endpoints are published**, or flagged: run
+      `scripts/check_unpublished_endpoints.py --base origin/main` on the pages you changed, and
+      handle each one it reports per [`references/api-endpoints.md`](references/api-endpoints.md).
 - [ ] **Expert settings** — an expert setting is named only where the page's task needs it,
       and there the page tells the reader to turn on **Show Expert**. See **Expert
       settings** in `.mintlify/AGENTS.md`.
@@ -279,11 +251,10 @@ To read and resolve inline PR comments — the common "apply the reviewer's sugg
 - List them: `gh api repos/extole/product-docs/pulls/<n>/comments --jq '.[] | {path,line:(.line//.original_line),body,id}'`.
 - Apply straightforward suggestions directly, correcting obvious typos in the suggestion
   text; **surface genuinely ambiguous ones to the user** instead of guessing.
-- Reply on each thread with the commit and what changed, then **leave it open for the
-  reviewer to resolve**. Whether a reply addresses a comment is the commenter's judgement, and
-  resolving hides the thread before they have read the answer. `tech`'s
+- Reply on each thread. Resolve a thread only when you made the change it asked for.
+  Otherwise reply with your reasoning and leave it open. `tech`'s
   [`pr-comment-merge-policy`](../../../../../.agents/skills/pr-comment-merge-policy/SKILL.md)
-  is canonical here and applies to every repository.
+  owns the reply wording and the full procedure, and applies to every repository.
 
 ## PR workflow
 
@@ -295,9 +266,10 @@ To read and resolve inline PR comments — the common "apply the reviewer's sugg
   reviewable Mintlify preview. A docs-standards or terminology PR is a good candidate for
   **draft**, so the docs team can ratify wording before merge.
 - The PR body opens with the body lines above, and carries a **Preview** section with a
-  working Mintlify link to every page the PR adds or changes. Build and check the links as
+  working Mintlify link to every page the PR adds or changes. `python3 scripts/preview_links.py`
+  prints it, and `--check` tests each link once the preview is ready:
   [`mintlify-branch-preview`](../mintlify-branch-preview/SKILL.md) » **Put a preview link
-  to every changed page in the PR body** says.
+  to every changed page in the PR body**.
 - Keep the PR scoped to docs. Don't touch `api-reference/` specs, `scripts/`, or
   `url-map.json` unless that is the task.
 
