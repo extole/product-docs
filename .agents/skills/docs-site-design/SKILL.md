@@ -16,19 +16,17 @@ by eye: [`references/rubric.md`](references/rubric.md).
 | --- | --- | --- |
 | Mintlify's own chrome: nav, sidebar, links, buttons | `theme` and `colors` in [`docs.json`](../../../docs.json) | `colors.primary` |
 | The homepage, the Developer Hub in [`index.mdx`](../../../index.mdx) | [`public/style.css`](../../../public/style.css) | `--extole-*` in `:root`, overridden for dark on `.extole-home` |
-| API reference, the sandbox request dialog, the evaluatable widgets, and article headings under the page title | [`style.css`](../../../style.css) | `--api-*` in `:root`, overridden on `html.dark` |
+| API reference, the sandbox request dialog, the evaluatable widgets | [`style.css`](../../../style.css) | `--api-*` in `:root`, overridden on `html.dark` |
 
 Change the file that owns the area, through its variables. Give every new color a dark-theme value
 beside it in the same file. Never put a color, a font or an inline `style` in a page.
 
-**Fonts.** `fonts` in `docs.json` sets body text to Poppins and every `h1` to `h6` to Space Mono,
-which Mintlify exposes as `--font-family-body-custom` and `--font-family-headings-custom`. In
-article content, `style.css` sets `h2` to `h6` back to the body family in bold, so only the page
-title keeps Space Mono; that rule uses `:where()` and skips `.extole-home`, so the homepage's own
-heading rules still win. The homepage's `--extole-heading-font` and its code panel are Space Mono.
-The `@import` at the top of `public/style.css` loads Poppins and Space Mono at every weight the
-stylesheets use. A font a stylesheet names must also be loaded there, or the browser falls back to
-another font without any error.
+**Fonts.** `fonts` in `docs.json` sets body text to Poppins and every heading, `h1` to `h6`, to
+Space Mono, which is the intended look. The homepage's `--extole-heading-font` and its code panel are
+Space Mono too. The `@import` at the top of `public/style.css` loads Poppins and Space Mono at every
+weight the stylesheets use, and Mintlify serves them from `/_mintlify/assets/fonts/google/`. A font
+a stylesheet names must also be loaded there, or the browser falls back to another font without any
+error.
 
 ## Steps
 
