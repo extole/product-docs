@@ -1064,10 +1064,11 @@ def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
     if head_repo and head_repo != repo.lower():
         return
 
-    existing = run([
+    judge_comment_ids = run([
         "gh", "api", f"repos/{repo}/issues/{number}/comments", "--paginate", "--jq",
-        '[.[] | select(.body | contains("<!-- pr-judge -->")) | .id] | last // empty',
-    ], check=False).stdout.strip()
+        '.[] | select(.body | contains("<!-- pr-judge -->")) | .id',
+    ], check=False).stdout.split()
+    existing = judge_comment_ids[-1] if judge_comment_ids else ""
     with open("/tmp/pr-judge-comment.md", "w", encoding="utf-8") as handle:
         handle.write(body)
     if existing:
