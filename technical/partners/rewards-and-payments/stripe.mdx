@@ -1,7 +1,7 @@
 ---
 title: "Stripe"
 sidebarTitle: "Stripe"
-description: "Reward program participants with a Stripe customer-balance credit or a Stripe promotion code, triggered by Stripe events."
+description: "Connect Stripe to Extole with Extole Offers, and issue customer-balance credits or single-use promotion codes as rewards."
 keywords:
   - "Payments"
   - "Integration"
@@ -9,135 +9,148 @@ keywords:
 
 ## Overview
 
-Extole Offers connects your Stripe account to your Extole programs. Stripe sends events such as a successful payment, a subscription change, or a paid invoice to Extole. Extole identifies the person, evaluates your campaign, and — when a reward is earned — calls the Stripe API to issue it as a native Stripe object on that customer's account. No separate payout system is required.
+Extole Offers for Stripe rewards people through the Stripe account you already use. A reward is either a credit on the Stripe customer's balance or a single-use promotion code for a coupon you already created in Stripe. Extole decides whether a reward is earned, and Extole calls Stripe to issue it. There is no separate payout system.
 
-You can issue a credit on the customer's Stripe balance, a promotion code redeemable against a Stripe coupon, or both.
+Stripe is where Extole issues rewards, not where it learns about purchases. Conversions keep coming from your program's existing Extole integration: the JavaScript tag, server-to-server events, or another integration. Extole doesn't read payments, refunds, or cancellations from Stripe.
+
+The integration has two sides:
+
+- **The Extole Offers app** in Stripe. **Sign in with Extole** on its settings page links the app to your Extole account.
+- **The Extole Stripe integration** in My Extole. Its Connect setting signs you in to Stripe and approves Extole Offers, so Extole can call Stripe for your account. Extole keeps that connection current; you don't paste a Stripe key.
+
+## Finish Setup
+
+If you installed Extole Offers from the Stripe App Marketplace, Stripe sent you here. The app is installed, but Extole can't issue rewards until you finish [setting up the integration](#set-up-the-integration): sign in with Extole in the app, connect Stripe in My Extole, and add a reward supplier to your program.
+
+Don't have an Extole account? On the app's settings page, click **New to Extole? Create an account**. Extole creates a test account that you administer and signs you in to it. To talk to Extole's Sales team first, [request a demo](https://www.extole.com/demo).
 
 ## Prerequisites
 
 | Requirement | Description |
 | --- | --- |
-| Stripe account | An active Stripe account. Complete setup in test mode before you switch to live keys. |
-| Stripe API key | A secret key (`sk_test_...` / `sk_live_...`) or a restricted key, stored as an Extole Client Key. Grant it permission to read and write customers, read coupons, and write promotion codes, matching the rewards you will issue. |
-| Stripe coupon | For Promotion Code rewards, create the coupon in Stripe first. Extole reads the coupon list live from the connected Stripe account. |
-| Extole access token | A server-side token from the [Security Center](https://my.extole.com/security-center) with permission to post events. Do not use a token that can also manage campaigns. Stripe stores this token on the webhook endpoint. |
+| Extole account | A My Extole user who can install and publish integrations. |
+| Extole program | A program that already receives conversions from an Extole integration, such as the JavaScript tag or server-to-server events. |
+| Stripe account | An active Stripe account. Use test mode or a Stripe sandbox to test. |
+| Stripe coupon | Required only for promotion-code rewards. Create the coupon in Stripe before you configure the supplier. |
 
-## Available Products
+## Set Up the Integration
+
+1. Install Extole Offers from the [Stripe App Marketplace](https://marketplace.stripe.com), and approve its permissions. Install it where you want rewards issued: your live account, its test mode, or a sandbox.
+2. Open the app's settings page in the Stripe Dashboard, click **Sign in with Extole**, and sign in with your My Extole user. Extole signs you in to your default Extole client. If this Stripe account belongs to a different client, click **Sign in and choose a client** instead, or **Use a different Extole client** after you sign in. The app keeps only your email and Extole client id; it never holds an Extole API token.
+3. In My Extole, open **Partners** > **Stripe**, and click **Install** if the integration isn't installed yet. If Stripe isn't listed, contact Extole Support at [support@extole.com](mailto:support@extole.com) to have it added to your account.
+4. On the integration's **Configuration** tab, click **Connect** on the setting that matches where you installed the app:
+   - **Connect a live Stripe account**
+   - **Connect a Stripe test mode account**
+   - **Connect a Stripe sandbox**
+
+   Stripe asks you to sign in and approve Extole Offers, then returns you to My Extole, where the setting shows **Connected**.
+5. Open the integration's **Rewards** tab and add a [Stripe reward supplier](#reward-types). For promotion codes, pick the **Stripe Coupon**.
+6. In the [Flow Builder](/guides/flow-campaigns), open the reward on the business event that should issue it, and select the Stripe reward supplier in its **Reward** section.
+
+Connect only the one that matches where you installed Extole Offers. If more than one is connected, Extole uses the live account first, then test mode, then the sandbox. Only a live account issues rewards your customers can use. Test mode and sandboxes issue test credits and codes.
+
+**Sign out** on the app's settings page removes the Extole sign-in from the app. It doesn't disconnect Stripe from Extole.
+
+### Disconnect or Uninstall
+
+To stop rewards, click **Disconnect** on the connected setting on the integration's **Configuration** tab in My Extole. Uninstalling Extole Offers in Stripe also ends Extole's access and stops rewards. Either way, rewards fail until you connect again.
+
+## Test in a Stripe Sandbox
+
+1. Install Extole Offers in a Stripe sandbox or in test mode, and connect the matching setting: **Connect a Stripe sandbox** or **Connect a Stripe test mode account**.
+2. In Stripe, create a test customer, and a coupon if you are testing promotion codes.
+3. Earn a reward for a test person in your program. For a Customer Balance reward, send the test customer's `cus_` id as `partner_user_id` on the event that earns it.
+4. In Stripe, confirm the reward: a balance transaction on the customer, or a new promotion code on the coupon. Both carry the Extole reward id in their `extole_reward_id` metadata.
+5. Connect your live account only after that check passes, then disconnect the test mode or sandbox setting.
+
+## Identity
+
+A Customer Balance credit goes to a Stripe customer, identified by `partner_user_id`, the Stripe customer id (`cus_…`). Send it on the Extole event that earns the reward, usually the conversion your existing integration already sends. A promotion code doesn't need one. See [Advocates and Friends](#advocates-and-friends).
+
+To find an advocate's Stripe customer without sending it, duplicate the `stripe_advocate_lookup_controller` component into your marketing campaign. Set its **Journey name** to the campaign's advocate journey, and pick the `stripe_advocate_lookup` webhook in **Stripe Advocate Lookup Webhook**. When the advocate creates a share link, it looks up Stripe customers whose email matches the advocate's email, ignoring case. If the advocate has no `partner_user_id`, one match writes it, and several matches use the customer created most recently. No match leaves the person without a Stripe customer id.
+
+If the advocate already has a `partner_user_id`, the lookup keeps it and writes nothing. A balance credit needs a `cus_` id in `partner_user_id`, so if your program uses `partner_user_id` for another id, reward those advocates with a promotion code.
+
+Stripe's customer search can lag about a minute behind a new customer. A lookup for someone who became a Stripe customer moments earlier can find no match.
+
+## Reward Types
+
+Add a supplier from the integration's **Rewards** tab, then attach it to the reward in your program.
+
+### Advocates and Friends
+
+Either Stripe reward can go to advocates or friends:
+
+| Reward | Who can receive it | Needs a Stripe customer id |
+| --- | --- | --- |
+| **Stripe Promotion Code** | Anyone | No |
+| **Stripe Customer Balance** | Anyone with a Stripe customer | Yes: `partner_user_id` (`cus_…`) on the person |
+
+A balance credit gets the person's Stripe customer id from `partner_user_id` on the Extole event that earns the reward, usually the conversion your existing integration already sends. For an advocate with no `partner_user_id`, the [advocate lookup](#identity) also finds it by email when they create a share link. Without a Stripe customer id, the credit fails with a reward message saying the person has no Stripe customer id.
+
+A typical setup is a balance credit for the advocate and a promotion code for the friend. A friend credit also works if the conversion event carries the friend's `cus_` id.
 
 ### Customer Balance
 
-Issues a reward as a credit on the customer's Stripe balance. You configure a face value and currency. The credit amount is negative on the Stripe balance transaction, which reduces what the customer owes on their next invoice.
+**Stripe Customer Balance** credits the Stripe customer's balance, so the credit reduces their next invoice. Set **Face Value Type** to the currency and **Face Value** to the amount. Turn on **Use Dynamic Value** if the credit should be a percentage of the rewardable event. Set that percentage to 100 to use this supplier as a [Reward Bank](/technical/platform-integrations/extensions/reward-bank/reward-bank-configuration-guide) redemption reward.
+
+Extole posts a negative balance transaction on the customer, in the currency's minor units:
+
+- Most currencies are scaled by 100.
+- Zero-decimal currencies, such as Japanese yen, Korean won, and Chilean peso, are not scaled.
+- Three-decimal currencies, such as Kuwaiti dinar, are scaled by 1,000, as Stripe requires.
+
+The Stripe balance transaction id becomes the reward's partner reward id. The person must have a Stripe customer id. Without one, the reward fails with a message saying the person has no Stripe customer id.
 
 ### Promotion Code
 
-Issues a reward as a Stripe promotion code, redeemable against a coupon you created in Stripe. You configure a face value (for display), select the coupon from the connected Stripe account, and can optionally restrict redemption to the customer's first transaction.
+**Stripe Promotion Code** issues a single-use promotion code for a coupon you already created. The code becomes the reward's partner reward id, so emails, the reward center, and reports show it the way they show any other coupon.
 
-## How Identity Works
+Select the **Stripe Coupon**, and set **Face Value Type** and **Face Value** to match it. They control what Extole shows the person; the coupon in Stripe sets the actual discount. Optionally turn on **First Purchase Only**, or set **Expires After Days**. Zero days means the code doesn't expire.
 
-When a Stripe event arrives, Extole takes the Stripe customer ID from the event and stores it as `partner_user_id`. Email, when present, is a secondary identifier.
+Extole creates the code with a redemption limit of one and records the Extole reward id in its metadata. If the person has a Stripe customer id, the code is restricted to that customer. Without one, the code works for any customer who has it.
 
-Rewards are issued to that Stripe customer. If the person being rewarded did not arrive on a Stripe event — for example, an advocate whose friend converted in another system — the integration looks up a Stripe customer by the person's email and stores the matching customer ID.
+Dynamic value isn't available. A Stripe coupon's amount is fixed when you create it. Use Customer Balance if the amount has to follow the event or a Reward Bank redemption.
 
-The lookup succeeds when Stripe has one customer for that email. If Stripe has none, or more than one, Extole cannot issue the reward until the person has a Stripe customer ID.
+## Reward History in Stripe
 
-## Integration
+The **Extole rewards** card on each customer page in the Stripe Dashboard lists the balance credits and promotion codes Extole issued to that customer. To hide it, turn off **Show reward history** on the app's settings page.
 
-### Step 1: Add Extole Offers
+## Limits
 
-1. In My Extole, go to **Partners**.
-2. Add **Extole Offers (Stripe)**.
-3. If it is not listed, contact [support@extole.com](mailto:support@extole.com) to have it added to your account.
-
-### Step 2: Store Your Stripe Key
-
-1. In Stripe, create a secret key or a restricted key. For your first setup, create the key in test mode.
-2. In My Extole, go to **Security Center** > **Keys** and click **+ New Key**.
-3. Set Type to **Webhook** and Algorithm to **Password**, and paste the Stripe key as the value.
-4. Open **Extole Offers (Stripe)**, go to the **Configuration** tab, and set **Stripe Secret Key** to that Client Key.
-
-<img src="/images/extole/1677caf608494119b4ad5b1ec8ed3016598dbbefd1f218fc032a60efb214fb00.png" alt="Create a Client Key in the My Extole Security Center" />
-
-### Step 3: Send Stripe Events to Extole
-
-1. In the [Security Center](https://my.extole.com/security-center), create an access token. Copy it and save in a safe place; as you will not be able to view it again.
-
-<img src="/images/extole/1099e785cae5de9d5347cbfb57fa8d90a706156b7a877a4c38d882419be8b3f8.png" alt="Click + New Access Token in the Extole Security Center" />
-
-2. In the Stripe Dashboard, go to **Developers** > **Webhooks** and add an endpoint:
-
-   ```text
-   https://api.extole.io/v6/events/stripe_event?access_token=<access token>
-   ```
-
-3. Select these events:
-   - `payment_intent.succeeded`
-   - `customer.subscription.created`
-   - `customer.subscription.updated`
-   - `invoice.paid`
-
-If your program uses other subscription lifecycle events, work with your Extole team to add them. See [Stripe's webhook docs](https://docs.stripe.com/webhooks) for endpoint setup in the Stripe Dashboard.
-
-### Step 4: Configure Rewards
-
-1. Create any Promotion Code coupons in Stripe before you continue. They will not appear in Extole until they exist in the connected Stripe account.
-2. In the integration's **Rewards** tab, add **Customer Balance**, **Promotion Code**, or both.
-3. For Customer Balance, set the face value and currency.
-4. For Promotion Code, select a Stripe coupon, set the face value, and optionally restrict redemption to the customer's first transaction.
-5. In the [Flow Builder](/guides/flow-campaigns), open the reward on the event that should issue it and select the Stripe reward supplier.
-
-## Test in Stripe Test Mode
-
-1. Point the webhook and the Client Key at Stripe test mode.
-2. Send a test event from the Stripe Dashboard, or complete a test payment.
-3. In My Extole, confirm the event appears on the person's profile.
-4. Confirm the reward in Stripe: a customer balance transaction, or a promotion code on the customer.
-5. Switch the Client Key and the webhook to live keys only after that check passes.
-
-## Partner to Extole Event Mapping
-
-The following fields are extracted from each arriving Stripe event onto the corresponding Extole event:
-
-| Field | Source |
-| --- | --- |
-| `partner_user_id` | `stripeObject.customer` |
-| `amount` | `stripeObject.amount` |
-| `currency` | `stripeObject.currency` |
-| `status` | `stripeObject.status` |
-| `email` | `stripeObject.customer_email` |
-| `subscription` | `stripeObject.id` if the object is a subscription, else `stripeObject.subscription` |
-| `previous_status` | `stripeEvent.data.previous_attributes.status`, present only on `.updated` events |
-
-Field presence depends on the Stripe object type.
-
-## Reward Fulfillment
-
-When a reward is earned, Extole calls Stripe:
-
-| Mechanism | Stripe API call |
-| --- | --- |
-| Customer Balance | `POST /v1/customers/{customer_id}/balance_transactions` |
-| Promotion Code | `POST /v1/promotion_codes` |
-
-Both calls include `metadata[extole_reward_id]` (the Extole reward ID) on the created Stripe object. Extole lists coupons with `GET /v1/coupons` when you configure a Promotion Code reward.
+- **Rewards only.** Extole doesn't read purchases, refunds, or cancellations from Stripe. Conversions come from your program's existing Extole integration.
+- **One Stripe account per integration.** Extole issues rewards in the account you connect: live, test mode, or a sandbox.
+- **Refunds don't reverse rewards.** Extole doesn't take back a credit or a code on its own.
+- **Redemptions aren't tracked.** Extole doesn't mark a promotion code redeemed when a customer uses it. Stripe shows the code's redemptions.
+- **Customer Balance needs a Stripe customer.** The person must have a `cus_` id when the reward is fulfilled.
+- **Promotion codes use fixed coupons.** The discount is the coupon's amount in Stripe.
+- **The coupon list shows 100 coupons.** **Stripe Coupon** lists the first 100 coupons in your Stripe account.
+- **The advocate lookup can lag.** Stripe's customer search can take about a minute to find a new customer.
 
 ## FAQs
 
-### Does the person need a Stripe customer before they can receive a reward?
+### Does the person need to exist in Stripe before they can receive a reward?
 
-Yes. Rewards are issued to a Stripe customer. If the triggering event includes a Stripe customer ID, Extole uses that. Otherwise the integration looks up a customer by email. There must be a Stripe customer to credit or to attach the promotion code to.
+For Customer Balance, yes. Send their `partner_user_id` on the event that earns the reward, or, for an advocate, resolve them with the advocate lookup before the reward is earned. A promotion code can be issued to anyone, with no Stripe customer.
 
-### What happens if the Stripe key is invalid or missing when a reward is earned?
+### Can friends get a balance credit?
 
-The Stripe API call fails, and Extole marks the reward as failed.
+Yes, if the conversion event carries the friend's `cus_` id as `partner_user_id`. Otherwise give friends a promotion code.
 
-### What if Stripe has no customer, or more than one, for the person's email?
+### Do I need a webhook in Stripe?
 
-The email lookup cannot choose a customer. Fulfillment fails until the person has a Stripe customer ID on their Extole profile.
+No. Extole doesn't receive Stripe events. It only calls Stripe to issue rewards.
 
-### Can I use a restricted Stripe key instead of a secret key?
+### What happens if Stripe is unavailable when a reward is earned?
 
-Yes. A restricted key is the better default. Grant it permission to read and write customers for Customer Balance rewards, and to read coupons and write promotion codes for Promotion Code rewards.
+Extole tries again a few times, minutes apart. A retry doesn't issue a second credit. A retry of a promotion code doesn't issue a second code either, unless the code expires and the retry runs after midnight UTC: then Stripe creates a new code, the reward shows the new one, and a code Extole didn't record stays unused in Stripe.
 
-### Which token should I put on the Stripe webhook?
+If Stripe is still unavailable after the last retry, Extole marks the reward failed. If Stripe rejects the request, Extole marks the reward failed with Stripe's error message. A reward that Extole can't send at all, such as a balance credit for a person with no Stripe customer id, fails at once without retries.
 
-A normal access token with permission to post events, created in the Security Center. Do not use a superuser token or a token that can manage campaigns.
+### What happens if the Stripe connection stops working?
+
+Rewards fail, and the failed reward's message says what to do: on the integration's **Configuration** tab, click **Disconnect** on the setting, then click **Connect** again.
+
+### Can a promotion code be a percentage of the cart?
+
+Only if the coupon is a percentage coupon in Stripe. For a percentage of the cart as credit, use Customer Balance with dynamic value.
