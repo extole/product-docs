@@ -21,11 +21,12 @@ by eye: [`references/rubric.md`](references/rubric.md).
 Change the file that owns the area, through its variables. Give every new color a dark-theme value
 beside it in the same file. Never put a color, a font or an inline `style` in a page.
 
-**Fonts.** Body text is Inter, which Mintlify loads. The homepage's `--extole-heading-font` and its
-code panel are Space Mono, loaded by the `@import` at the top of `public/style.css`; Mintlify serves
-it from `/_mintlify/assets/fonts/google/` ([product-docs#479](https://github.com/extole/product-docs/pull/479)).
-A font a stylesheet names must also be loaded there, or the browser falls back to another font
-without any error.
+**Fonts.** `fonts` in `docs.json` sets body text to Poppins and every heading, `h1` to `h6`, to
+Space Mono, which is the intended look. The homepage's `--extole-heading-font` and its code panel are
+Space Mono too. The `@import` at the top of `public/style.css` loads Poppins and Space Mono at every
+weight the stylesheets use, and Mintlify serves them from `/_mintlify/assets/fonts/google/`. A font
+a stylesheet names must also be loaded there, or the browser falls back to another font without any
+error.
 
 ## Steps
 
@@ -46,5 +47,5 @@ Open for the owner. Do not spread these into new work, and do not settle them in
 - **Two palettes.** The homepage is navy and coral; the API pages are warm stone with `#b3003a`.
 - **The brand red `#ee0049` is below 4.5:1 as text**: 4.44:1 on white, 4.22:1 on the page
   background `#faf9f7`. Do not set body-size text in it. `--extole-slate` text is 3.12:1.
-- **Poppins and Montserrat are named but never loaded.** The site loads only Inter and Space Mono,
-  so those names fall through to Inter.
+- **Montserrat is named but never loaded**, so that name falls through to the next font in its
+  stack.
