@@ -1116,7 +1116,7 @@ class Converter:
 # ---------------------------------------------------------------------------
 
 # The bundles this site publishes. extole-specification also builds
-# management-expert.json, which ReadMe has never published -- its reference/
+# feature-building-blocks.json, which ReadMe has never published -- its reference/
 # tree ships only the three below -- so it is deliberately absent here. Adding
 # a bundle to this list is what puts it on the site; nothing else does.
 SPEC_TABS = [

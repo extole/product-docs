@@ -6,8 +6,9 @@ Two probes, both with no credentials:
 - search: `search_extole_documentation` for each query. The response carries one content part for
   each returned section. For each query this prints the ranked section titles, and the ranks of the
   sections whose text contains each expected or unwanted string.
-- filesystem: `query_docs_filesystem_extole_documentation` with `rg -il <string> /`, which lists
-  the pages that contain a string. This is exact, so it is what a gate can rely on.
+- filesystem: `query_docs_filesystem_extole_documentation` with `rg -ilF <string> /`, which lists
+  the pages that contain a string as fixed text, the way the docs judge's F12 does. This is exact,
+  so it is what a gate can rely on.
 
     python3 replay_probe.py --branch eng-31874 \
         --query "when does the extole platform invite expire" --query "invitation link expired" \
@@ -38,6 +39,10 @@ def call(host: str, name: str, arguments: dict) -> list[str]:
     return [part.get("text", "") for part in message["result"]["content"]]
 
 
+def filesystem_command(string: str) -> str:
+    return f"rg -ilF {shlex.quote(string)} /"
+
+
 def title_of(section: str) -> str:
     return next((line[len("Title:"):].strip() for line in section.splitlines() if line.startswith("Title:")), "?")
 
@@ -62,7 +67,7 @@ def main() -> None:
                 ranks = [rank for rank, s in enumerate(sections, 1) if string.lower() in s.lower()]
                 print(f"    {string!r} in sections ranked: {ranks or 'none'}")
         for string in args.present + args.absent:
-            listing = call(host, FILESYSTEM_TOOL, {"command": f"rg -il {shlex.quote(string)} /"})
+            listing = call(host, FILESYSTEM_TOOL, {"command": filesystem_command(string)})
             pages = [line.strip() for text in listing for line in text.splitlines() if line.strip().startswith("/")]
             print(f"  filesystem rg {string!r}: {len(pages)} page(s) {pages[:6]}")
 
