@@ -29,7 +29,7 @@ Extole supports three methods of verifying identity:
 
 JSON Web Tokens are an open, industry standard RFC 7519 method for representing claims securely between two parties. Follow the steps below to implement JWTs in your My Extole account.
 
-1. Create your JWT Key.  Extole supports all major algorithms for JWT keys. The most common is an HS256 shared key.
+1. Create your JWT Key.  Extole supports all major algorithms for JWT keys. The most common is an HS256 shared key. To use a key pair instead, see [JWT Generation](#jwt-generation).
 2. Upload your JWT. Go to the [Security Center](https://my.extole.com/security-center) and, under the Keys section, hit the + New Key button.
 3. Fill out the necessary fields to upload your JWT.
 
@@ -43,12 +43,39 @@ JSON Web Tokens are an open, industry standard RFC 7519 method for representing 
 
 There are many popular libraries that can be used to generate your JWT. A JWT contains a header section, a payload section, and then signature section.
 
-If you are generating a x509 Key Pair, you will need to upload the public key as DER base64 encoded.  You can use OpenSSL to do this:
+With a shared key such as `HS256`, you and Extole sign and verify with the same secret, and you upload that secret as the key.
+
+With a key pair, you sign the JWT with a private key that stays on your servers, and you upload only the public key to Extole. You can use OpenSSL to generate both keys.
+
+For an RSA key pair:
 
 ```shell
-$ openssl rsa -in rsa.private -out rsa.public -pubout -outform DER
-$ base64 rsa.public
+$ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
+$ openssl rsa -in private.pem -pubout -out public.pem
 ```
+
+For an EC key pair on the P-256 curve:
+
+```shell
+$ openssl ecparam -name prime256v1 -genkey -noout -out private.pem
+$ openssl ec -in private.pem -pubout -out public.pem
+```
+
+Paste the whole of `public.pem` into the **Key** field in the Security Center, including the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines.
+
+<Warning>
+Upload the public key in PEM format, as shown above. Don't convert it to DER and then Base64-encode it. Extole rejects a Base64-encoded DER key as an invalid key.
+</Warning>
+
+Choose the **Algorithm** that matches the `alg` you sign with, and set the same value in the JWT header:
+
+| You sign with | Key you upload | **Algorithm** to choose | `alg` in the JWT header |
+| :------------ | :------------- | :---------------------- | :---------------------- |
+| A shared secret | The secret | `HS256` | `HS256` |
+| An RSA private key | The RSA public key | `RS256_PUBLIC` | `RS256` |
+| An EC P-256 private key | The EC public key | `ES256_PUBLIC` | `ES256` |
+
+The same pattern applies to the other key sizes Extole supports, such as `RS384_PUBLIC` for `RS384` and `ES384_PUBLIC` for `ES384`.
 
 ### JWT Header
 
@@ -103,6 +130,16 @@ Extole can also accept JWTs in zone requests (i.e., when creative aspects of you
   });
 </script>
 ```
+
+### JWTs in Extole Emails
+
+In Extole's standard pending reward, reward, welcome, stats, invite and promotion emails, the promotion link, `{[defaultPromoteUrl]}`, carries a `jwt` query parameter when the recipient has an email address. Its value is a token that Extole builds when it renders the email, using a shared-secret JWT key from your account's Security Center. Extole signs the token with an `HS256`, `HS384` or `HS512` key, or encrypts it with an `A128KW`, `A192KW` or `A256KW` key. The token carries the recipient's identity, such as their email address, when the recipient has a value for your account's identity key. The **Share Again URL** setting of a pending reward email or a reward email uses this link by default, as `handlebars@runtime:{[defaultPromoteUrl]}`.
+
+The authentication email's link, `{[defaultAuthenticationUrl]}`, carries the same token. The two links differ in where they open. The promotion link follows the campaign's Promote Destination. The authentication email's link opens a zone directly, the `microsite` zone by default.
+
+When the recipient clicks the link, the zone request reads the token. The recipient arrives verified only when the token carries their identity, such as their email address, and has not expired. The token expires one day after Extole sends the email. A recipient who clicks later is identified by the token but not verified, as described in [JWT Payload](#jwt-payload).
+
+A link setting with a fixed URL, such as a page on your site, carries no token. A customized `defaultPromoteUrl` variable can issue a token with a longer lifetime, which keeps the link verified for longer than one day.
 
 ### Testing Your JWT
 

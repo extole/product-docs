@@ -22,33 +22,148 @@
     }
   ],
   "paths": {
-    "/v5/zones/template_single_column_page": {
+    "/zones/template_single_column_page": {
       "get": {
-        "operationId": "preview",
-        "summary": "Preview Draft",
-        "description": "Previews the latest content. Use to test changes prior to publishing them for live traffic. Rendered through the client zone API with the campaign preview sandbox, so it needs a client access token rather than a consumer one, and it renders against an anonymous profile rather than a named person.",
-        "x-extole-type": "SERVER_TO_EXTOLE",
+        "summary": "Render",
+        "description": "Renders this page for the person making the request, in the zone it is installed into. Returns what is live, with no targeting data sent: a GET carries no request body, so use Render With Data when you have some to send.",
+        "x-extole-type": "CONSUMER_TO_EXTOLE",
         "tags": [
           "VIEW"
-        ],
-        "parameters": [
-          {
-            "name": "sandbox",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "const": "CAMPAIGN_PREVIEW-{campaign_id}"
-            }
-          }
         ],
         "responses": {
           "200": {
             "description": "Success",
             "content": {
+              "text/html": {
+                "schema": {
+                  "description": "The rendered creative, as HTML."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
               "application/json": {
                 "schema": {
-                  "description": "The preview page, which renders the draft of the zone in the campaign preview sandbox."
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "expired_access_token": {
+                    "$ref": "#/components/examples/expired_access_token"
+                  },
+                  "invalid_access_token": {
+                    "$ref": "#/components/examples/invalid_access_token"
+                  },
+                  "jwt_authentication_error": {
+                    "$ref": "#/components/examples/jwt_authentication_error"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "description": "Production - your program domain",
+            "url": "https://{brand}.extole.io",
+            "variables": {
+              "brand": {
+                "default": "yourcompany",
+                "description": "Your Extole client subdomain (e.g. 'mycompany' for mycompany.extole.io)"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "CONSUMER_AUTH_HEADER": []
+          },
+          {
+            "CONSUMER_AUTH_QUERY_PARAM": []
+          },
+          {
+            "CONSUMER_AUTH_COOKIE": []
+          }
+        ],
+        "x-extole-component": "template_single_column_page",
+        "x-mint": {
+          "metadata": {
+            "title": "Render (BETA)",
+            "sidebarTitle": "Render"
+          },
+          "content": "<Info>**BETA.** This operation is in the [Feature Specific APIs](/api-reference/feature-specific-apis). Read that page before you use it.</Info>"
+        }
+      },
+      "post": {
+        "summary": "Render With Data",
+        "description": "Renders this page for the person making the request, merging the targeting data in the body into what the zone is given.",
+        "x-extole-type": "CONSUMER_TO_EXTOLE",
+        "tags": [
+          "VIEW"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenderWithDataRequest"
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "$ref": "#/components/schemas/RenderWithDataRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RenderWithDataRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RenderWithDataRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "description": "The rendered creative, as HTML."
                 }
               }
             }
@@ -72,6 +187,121 @@
                   },
                   "missing_request_body": {
                     "$ref": "#/components/examples/missing_request_body"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "access_denied": {
+                    "$ref": "#/components/examples/access_denied"
+                  },
+                  "expired_access_token": {
+                    "$ref": "#/components/examples/expired_access_token"
+                  },
+                  "invalid_access_token": {
+                    "$ref": "#/components/examples/invalid_access_token"
+                  },
+                  "jwt_authentication_error": {
+                    "$ref": "#/components/examples/jwt_authentication_error"
+                  },
+                  "method_unauthorized": {
+                    "$ref": "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token": {
+                    "$ref": "#/components/examples/missing_access_token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "description": "Production - your program domain",
+            "url": "https://{brand}.extole.io",
+            "variables": {
+              "brand": {
+                "default": "yourcompany",
+                "description": "Your Extole client subdomain (e.g. 'mycompany' for mycompany.extole.io)"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "CONSUMER_AUTH_HEADER": []
+          },
+          {
+            "CONSUMER_AUTH_QUERY_PARAM": []
+          },
+          {
+            "CONSUMER_AUTH_COOKIE": []
+          }
+        ],
+        "x-extole-component": "template_single_column_page",
+        "x-mint": {
+          "metadata": {
+            "title": "Render With Data (BETA)",
+            "sidebarTitle": "Render With Data"
+          },
+          "content": "<Info>**BETA.** This operation is in the [Feature Specific APIs](/api-reference/feature-specific-apis). Read that page before you use it.</Info>"
+        }
+      }
+    },
+    "/v5/zones/template_single_column_page": {
+      "get": {
+        "summary": "Preview Draft",
+        "description": "Previews the latest content. Use to test changes prior to publishing them for live traffic. Rendered through the client zone API with the campaign preview sandbox, so it needs a client access token rather than a consumer one, and it renders against an anonymous profile rather than a named person.",
+        "x-extole-type": "SERVER_TO_EXTOLE",
+        "tags": [
+          "VIEW"
+        ],
+        "parameters": [
+          {
+            "name": "sandbox",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "CAMPAIGN_PREVIEW-{campaign_id}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "description": "The preview page, which renders the draft of the zone in the campaign preview sandbox."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestExceptionResponse"
+                },
+                "examples": {
+                  "binding_error": {
+                    "$ref": "#/components/examples/binding_error"
+                  },
+                  "invalid_json": {
+                    "$ref": "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter": {
+                    "$ref": "#/components/examples/invalid_parameter"
                   }
                 }
               }
@@ -107,263 +337,56 @@
         ],
         "security": [
           {
-            "HEADER": []
+            "CLIENT_AUTH_HEADER": []
           },
           {
-            "QUERY_PARAM": []
+            "CLIENT_AUTH_QUERY_PARAM": []
           }
         ],
-        "x-extole-component": "template_single_column_page"
-      }
-    },
-    "/zones/template_single_column_page": {
-      "get": {
-        "operationId": "render",
-        "summary": "Render",
-        "description": "Renders this page for the person making the request, in the zone it is installed into. Returns what is live, with no targeting data sent: a GET carries no request body, so use Render With Data when you have some to send.",
-        "x-extole-type": "CONSUMER_TO_EXTOLE",
-        "tags": [
-          "VIEW"
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "description": "Rendered zone content. The shape follows the zone's creative configuration: HTML, JavaScript, JSON, or plain text."
-                }
-              }
-            }
+        "x-extole-component": "template_single_column_page",
+        "x-mint": {
+          "metadata": {
+            "title": "Preview Draft (BETA)",
+            "sidebarTitle": "Preview Draft"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestExceptionResponse"
-                },
-                "examples": {
-                  "binding_error": {
-                    "$ref": "#/components/examples/binding_error"
-                  },
-                  "invalid_json": {
-                    "$ref": "#/components/examples/invalid_json"
-                  },
-                  "invalid_parameter": {
-                    "$ref": "#/components/examples/invalid_parameter"
-                  },
-                  "missing_request_body": {
-                    "$ref": "#/components/examples/missing_request_body"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestExceptionResponse"
-                },
-                "examples": {
-                  "access_denied": {
-                    "$ref": "#/components/examples/access_denied"
-                  },
-                  "expired_access_token": {
-                    "$ref": "#/components/examples/expired_access_token"
-                  },
-                  "invalid_access_token": {
-                    "$ref": "#/components/examples/invalid_access_token"
-                  },
-                  "jwt_authentication_error": {
-                    "$ref": "#/components/examples/jwt_authentication_error"
-                  },
-                  "method_unauthorized": {
-                    "$ref": "#/components/examples/method_unauthorized"
-                  },
-                  "missing_access_token": {
-                    "$ref": "#/components/examples/missing_access_token"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "servers": [
-          {
-            "description": "Production - your program domain",
-            "url": "https://{brand}.extole.io",
-            "variables": {
-              "brand": {
-                "default": "yourcompany",
-                "description": "Your Extole client subdomain (e.g. 'mycompany' for mycompany.extole.io)"
-              }
-            }
-          }
-        ],
-        "security": [
-          {
-            "HEADER": []
-          },
-          {
-            "QUERY_PARAM": []
-          },
-          {
-            "COOKIE": []
-          }
-        ],
-        "x-extole-component": "template_single_column_page"
-      },
-      "post": {
-        "operationId": "render_with_data",
-        "summary": "Render With Data",
-        "description": "Renders this page for the person making the request, merging the targeting data in the body into what the zone is given.",
-        "x-extole-type": "CONSUMER_TO_EXTOLE",
-        "tags": [
-          "VIEW"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "email": {
-                    "type": "string",
-                    "format": "email",
-                    "description": "Email address of the person to render for."
-                  },
-                  "last_name": {
-                    "type": "string",
-                    "description": "Last name of the person to render for."
-                  },
-                  "first_name": {
-                    "type": "string",
-                    "description": "First name of the person to render for."
-                  }
-                },
-                "description": "Targeting data merged into the zone's rendering context. Keys are open - recognised fields such as email, first_name and last_name target the render, and anything else is passed through to the creative.",
-                "additionalProperties": true
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "description": "Rendered zone content. The shape follows the zone's creative configuration: HTML, JavaScript, JSON, or plain text."
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestExceptionResponse"
-                },
-                "examples": {
-                  "binding_error": {
-                    "$ref": "#/components/examples/binding_error"
-                  },
-                  "invalid_json": {
-                    "$ref": "#/components/examples/invalid_json"
-                  },
-                  "invalid_parameter": {
-                    "$ref": "#/components/examples/invalid_parameter"
-                  },
-                  "missing_request_body": {
-                    "$ref": "#/components/examples/missing_request_body"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestExceptionResponse"
-                },
-                "examples": {
-                  "access_denied": {
-                    "$ref": "#/components/examples/access_denied"
-                  },
-                  "expired_access_token": {
-                    "$ref": "#/components/examples/expired_access_token"
-                  },
-                  "invalid_access_token": {
-                    "$ref": "#/components/examples/invalid_access_token"
-                  },
-                  "jwt_authentication_error": {
-                    "$ref": "#/components/examples/jwt_authentication_error"
-                  },
-                  "method_unauthorized": {
-                    "$ref": "#/components/examples/method_unauthorized"
-                  },
-                  "missing_access_token": {
-                    "$ref": "#/components/examples/missing_access_token"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "servers": [
-          {
-            "description": "Production - your program domain",
-            "url": "https://{brand}.extole.io",
-            "variables": {
-              "brand": {
-                "default": "yourcompany",
-                "description": "Your Extole client subdomain (e.g. 'mycompany' for mycompany.extole.io)"
-              }
-            }
-          }
-        ],
-        "security": [
-          {
-            "HEADER": []
-          },
-          {
-            "QUERY_PARAM": []
-          },
-          {
-            "COOKIE": []
-          }
-        ],
-        "x-extole-component": "template_single_column_page"
+          "content": "<Info>**BETA.** This operation is in the [Feature Specific APIs](/api-reference/feature-specific-apis). Read that page before you use it.</Info>"
+        }
       }
     }
   },
   "components": {
     "securitySchemes": {
-      "HEADER": {
+      "CONSUMER_AUTH_HEADER": {
         "type": "apiKey",
         "in": "header",
         "name": "Authorization",
         "description": "A consumer access token, issued to a single person in the browser or app. Not a client access token - never send a client token from a consumer device.",
         "x-bearer-format": "bearer"
       },
-      "QUERY_PARAM": {
+      "CONSUMER_AUTH_QUERY_PARAM": {
         "type": "apiKey",
         "in": "query",
         "name": "access_token",
         "description": "A consumer access token, issued to a single person in the browser or app. Not a client access token - never send a client token from a consumer device."
       },
-      "COOKIE": {
+      "CONSUMER_AUTH_COOKIE": {
         "type": "apiKey",
         "in": "cookie",
         "name": "extole_token",
         "description": "A consumer access token, issued to a single person in the browser or app. Not a client access token - never send a client token from a consumer device."
+      },
+      "CLIENT_AUTH_HEADER": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "A client access token, issued to your Extole account and used from your own backend. Never send a client token from a consumer device.",
+        "x-bearer-format": "bearer"
+      },
+      "CLIENT_AUTH_QUERY_PARAM": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "access_token",
+        "description": "A client access token, issued to your Extole account and used from your own backend. Never send a client token from a consumer device."
       }
     },
     "schemas": {
@@ -403,6 +426,26 @@
           "parameters",
           "unique_id"
         ]
+      },
+      "RenderWithDataRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Email address of the person to render for."
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Last name of the person to render for."
+          },
+          "first_name": {
+            "type": "string",
+            "description": "First name of the person to render for."
+          }
+        },
+        "description": "Targeting data merged into the zone's rendering context. Keys are open - recognised fields such as email, first_name and last_name target the render, and anything else is passed through to the creative.",
+        "additionalProperties": true
       }
     },
     "examples": {
@@ -436,16 +479,6 @@
           "parameters": {}
         }
       },
-      "missing_request_body": {
-        "summary": "missing_request_body",
-        "value": {
-          "unique_id": "00000000-0000-0000-0000-000000000000",
-          "http_status_code": 400,
-          "code": "missing_request_body",
-          "message": "Missing request body",
-          "parameters": {}
-        }
-      },
       "access_denied": {
         "summary": "access_denied",
         "value": {
@@ -453,26 +486,6 @@
           "http_status_code": 403,
           "code": "access_denied",
           "message": "The access_token provided is not permitted to access the specified resource.",
-          "parameters": {}
-        }
-      },
-      "method_unauthorized": {
-        "summary": "method_unauthorized",
-        "value": {
-          "unique_id": "00000000-0000-0000-0000-000000000000",
-          "http_status_code": 403,
-          "code": "method_unauthorized",
-          "message": "Access forbidden to this endpoint",
-          "parameters": {}
-        }
-      },
-      "missing_access_token": {
-        "summary": "missing_access_token",
-        "value": {
-          "unique_id": "00000000-0000-0000-0000-000000000000",
-          "http_status_code": 403,
-          "code": "missing_access_token",
-          "message": "No access_token was provided with this request.",
           "parameters": {}
         }
       },
@@ -503,6 +516,36 @@
           "http_status_code": 403,
           "code": "jwt_authentication_error",
           "message": "The jwt authentication failed.",
+          "parameters": {}
+        }
+      },
+      "method_unauthorized": {
+        "summary": "method_unauthorized",
+        "value": {
+          "unique_id": "00000000-0000-0000-0000-000000000000",
+          "http_status_code": 403,
+          "code": "method_unauthorized",
+          "message": "Access forbidden to this endpoint",
+          "parameters": {}
+        }
+      },
+      "missing_access_token": {
+        "summary": "missing_access_token",
+        "value": {
+          "unique_id": "00000000-0000-0000-0000-000000000000",
+          "http_status_code": 403,
+          "code": "missing_access_token",
+          "message": "No access_token was provided with this request.",
+          "parameters": {}
+        }
+      },
+      "missing_request_body": {
+        "summary": "missing_request_body",
+        "value": {
+          "unique_id": "00000000-0000-0000-0000-000000000000",
+          "http_status_code": 400,
+          "code": "missing_request_body",
+          "message": "Missing request body",
           "parameters": {}
         }
       }
