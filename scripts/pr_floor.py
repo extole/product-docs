@@ -428,9 +428,12 @@ def mcp_rg_pages(host: str, string: str) -> list[str]:
         body = urllib.request.urlopen(request, timeout=60).read().decode()
     except urllib.error.URLError as error:
         raise OSError(str(error)) from error
-    message = next(
-        (json.loads(line[5:]) for line in body.splitlines() if line.startswith("data:")), None,
-    ) or json.loads(body)
+    try:
+        message = next(
+            (json.loads(line[5:]) for line in body.splitlines() if line.startswith("data:")), None,
+        ) or json.loads(body)
+    except json.JSONDecodeError as error:
+        raise OSError(f"MCP reply is not JSON: {body[:120]!r}") from error
     pages: list[str] = []
     for part in message.get("result", {}).get("content", []):
         for line in (part.get("text") or "").splitlines():
