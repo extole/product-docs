@@ -3,7 +3,7 @@ title: "Build a Partner Integration with the Management API"
 description: "Build a partner platform into a reusable Extole integration through the Management API, with the Extole AI tools as the recommended build path."
 ---
 
-# Overview
+## Overview
 
 A partner integration is a campaign whose component tree connects Extole to an outside platform, assembled from reusable component types so the same build can be installed and configured in any account. The [Management API](/technical/platform-integrations/rest-apis/index) builds that campaign and its components directly in a client account.
 
@@ -17,7 +17,7 @@ The model is the same whether or not the finished build is published for other a
 
 Examples use a generic partner named `example`. Substitute the real partner name, event names, and field names.
 
-## Who Builds a Partner Integration
+### Who Builds a Partner Integration
 
 Building one is platform engineering on a reusable artifact — a partner connector meant to be installed repeatedly and maintained over time. It is not a step in launching a program, and most clients never do it. Extole solutions engineers, partner engineering teams, and clients building a connector for a platform Extole does not yet maintain are the audience for this guide.
 
@@ -32,7 +32,7 @@ If you are connecting your own systems to Extole, one of these is your path inst
 
 Even when this is your job, confirm Extole does not already maintain a source for the partner before you build anything — [When You Would Build One](#when-you-would-build-one) starts there.
 
-## Build with Extole AI Tools
+### Build with Extole AI Tools
 
 The recommended path is to run the build through the [Extole MCP server](/technical/extole-ai-tools/extole-mcp-server/index) from an agentic coding tool — [Claude Code](/technical/extole-ai-tools/extole-mcp-server/setup-claude-code), [Cursor](/technical/extole-ai-tools/extole-mcp-server/setup-cursor), or [Codex](/technical/extole-ai-tools/extole-mcp-server/setup-codex) — with the [Extole CLI](/technical/extole-ai-tools/extole-cli/index) alongside it. Point the tool at this guide and the partner's page, and describe the integration you need.
 
@@ -45,7 +45,7 @@ The build suits an agent better than it suits a person:
 
 The `curl` examples throughout this guide are the underlying contract. Read them to understand what a tool did, to check a finished build, or to work through the sequence by hand.
 
-## When You Would Build One
+### When You Would Build One
 
 | You want | Category | Start at |
 | :------- | :------- | :------- |
@@ -62,7 +62,7 @@ Check for a maintained source before building anything. Query the duplicatable l
 
 When this documentation set has a page for your partner, read it first. It carries that platform's wire contract — event names, payload fields, status mapping. Partner pages use the partner's name as the page slug.
 
-### Client-Local Build or Registered Integration
+#### Client-Local Build or Registered Integration
 
 Building the tree in one account does not register the partner for anyone else.
 
@@ -80,7 +80,7 @@ The My Extole [Integrations page](https://my.extole.com/integrations) lists comp
 `internal:integration-component-name:<component-name>` is an older convention that published integration bundles carry for traceability. The Integrations page does not read it, so it neither reveals nor hides a build. When an integration is missing from the page, check the component's tags, its owner, and whether it is the root.
 </Note>
 
-## Before You Start
+### Before You Start
 
 | Source | Values |
 | :----- | :----- |
@@ -93,7 +93,7 @@ Confirm the target client before the first write. A token pointed at the wrong a
 
 The last row does not block the build. Build everything that does not depend on those three values and track them as outstanding.
 
-### One Host, Two Access Tokens
+#### One Host, Two Access Tokens
 
 Management calls and event submission both go to `api.extole.io`. Examples read it from `EXTOLE_API_HOST`:
 
@@ -103,7 +103,7 @@ EXTOLE_API_HOST=https://api.extole.io
 
 Use separate access tokens for the two. The partner application receives only the token that can submit events, never the one that can manage campaigns and components.
 
-## How to Build
+### How to Build
 
 Work through the pages in order. Each build sequence is a page of its own:
 
@@ -121,7 +121,7 @@ Work through the pages in order. Each build sequence is a page of its own:
 
 A campaign and an integration component alone are the container. The events, views, and webhooks are the integration.
 
-### Refresh the Campaign Version Between Mutations
+#### Refresh the Campaign Version Between Mutations
 
 Every campaign mutation creates a new version, and version-scoped endpoints reject a stale one. Read the version immediately before each mutation:
 
@@ -142,7 +142,7 @@ The path segment is singular — `/version/{version}`, not `/versions/`:
 
 On `stale_version` or `concurrent_update`, retrieve the campaign, reconcile, and retry only the intended mutation.
 
-### Find Reusable Components
+#### Find Reusable Components
 
 `GET /v1/components/duplicatable` returns the components this client can duplicate, including those available through subscriptions and grants:
 
@@ -167,7 +167,7 @@ Once the target component and socket exist, add `target_component_id` and `targe
 
 Check each candidate's type before duplicating, and prefer v10 when a legacy version shares the name.
 
-### Constraints
+#### Constraints
 
 These hold on every path:
 
@@ -182,7 +182,7 @@ These hold on every path:
 
 Reusing an active integration whose campaign and component identity already match is preferable to building a second one. Archived campaigns are not candidates: they receive no events, and an archived campaign holds no program label against a new one, so its label is free to reuse.
 
-## How to Test
+### How to Test
 
 Test every arriving event and every configured partner destination before you call the integration live.
 
@@ -205,7 +205,7 @@ A successful publish validates the model, not the behavior. Prehandler scripts a
 
 The integration is not live while the campaign is in draft, a webhook is disabled, a URL is a placeholder, or an event is untested.
 
-### When a Test Event Produces No Step
+#### When a Test Event Produces No Step
 
 An arriving event stops at one of five stages: arrival, identity, matching, evaluation, or reporting. Each tool in My Extole sees only some of them, so pick the one that can see the stage you're checking:
 
@@ -216,7 +216,7 @@ An arriving event stops at one of five stages: arrival, identity, matching, eval
 
 For a partner integration, check the vocabulary first: the partner's own event name belongs on the `input_event` rule, and the canonical Extole name belongs on the step. [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration) walks through each tool, a seven-check sequence that finds the stage where an event stopped, and what to send Extole Support.
 
-### What to Record
+#### What to Record
 
 Keep these identifiers as you build, for verification and for cleaning up test data:
 
@@ -231,7 +231,7 @@ Keep these identifiers as you build, for verification and for cleaning up test d
 - Test event identifiers and results.
 - Partner-side steps that remain.
 
-## Related Documentation
+### Related Documentation
 
 - [Integration Categories](/technical/building-partner-integrations/integration-types/integration-categories)
 - [Sending Partner Events to Extole](/technical/building-partner-integrations/integration-types/partner-events-to-extole)

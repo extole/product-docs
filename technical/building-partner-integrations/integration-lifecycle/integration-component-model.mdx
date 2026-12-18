@@ -5,11 +5,11 @@ description: "Create the campaign, root, and model component with its display me
 
 Part of the [partner integration guide](/technical/building-partner-integrations/integration-lifecycle/management-api-integration).
 
-# Overview
+## Overview
 
 This page builds the container every integration needs before any business event, webhook, or view attaches.
 
-## When You Would Build One
+### When You Would Build One
 
 Every build path starts here; [Integration Categories](/technical/building-partner-integrations/integration-types/integration-categories) describes what each adds.
 
@@ -19,9 +19,9 @@ Every build path starts here; [Integration Categories](/technical/building-partn
 | A tile on the [Integrations page](https://my.extole.com/integrations) | Eight display settings and a resolving `logo` |
 | A configuration tab | The `config-view-v10.0` child |
 
-## How to Build
+### How to Build
 
-### Create the Integration Campaign
+#### Create the Integration Campaign
 
 Create an `INTEGRATION` campaign with the `integration` program type. Its tag names the integration component this campaign carries, as published integration bundles do; the component tags added next are what list it on the Integrations page.
 
@@ -52,7 +52,7 @@ curl --request POST "$EXTOLE_API_HOST/v2/campaigns/$CAMPAIGN_ID/labels" \
 
 One active `PROGRAM` label per campaign; creating one replaces the previous.
 
-### Create the Component Model
+#### Create the Component Model
 
 Create a root component following the Custom Integration Template conventions. Leave `internal:type:integration` off it; the Integrations page excludes roots.
 
@@ -176,7 +176,7 @@ curl --request POST \
 
 Use `variables`; `CampaignComponentCreateRequest` has no `settings` property. Replace `PARTNER_PRODUCT_SITE`, `PARTNER_MARKETPLACE_LISTING`, and `ASSET_HOST_LOGO_URL` with absolute URLs. `integration-v10.0` is the long-standing revision, later ones such as `integration-v10.1` exist, so keep an installed source's own type.
 
-### Set Integration Display Metadata
+#### Set Integration Display Metadata
 
 The type checks only that all eight are present, not that their values are usable. Tag every one `internal:ui-display`, exactly that string — the tag marks tile metadata and hides the setting from the settings list.
 
@@ -189,7 +189,7 @@ The type checks only that all eight are present, not that their values are usabl
 - `logo` — the `IMAGE` the Integrations page renders, covered below.
 - `imageKey` — the key the platform resolves to its own stored partner image, read by the older partner detail view rather than the tile. It is not derived from the partner's name or page slug, so take it from the partner page.
 
-### Set a Logo That Resolves
+#### Set a Logo That Resolves
 
 The Integrations page renders the **built** value of `logo`:
 
@@ -239,7 +239,7 @@ The expression builds into a hosted URL on the account's asset domain. A reward 
 }
 ```
 
-### Add the Partner Settings
+#### Add the Partner Settings
 
 Add partner configuration settings separately, each with a display name, description, type, default, `importance:basic`, and a priority, prefixed with the integration component name — `exampleAccountUrl`, `exampleSetupInstructions`.
 
@@ -267,7 +267,7 @@ Setup instructions carry the event endpoint, the current program label, the even
 The value is interpolated at creation, so replacing the campaign's `PROGRAM` label means updating this setting too.
 </Note>
 
-### Add Typed Sockets
+#### Add Typed Sockets
 
 Add a `businessEvents` multi-socket:
 
@@ -313,7 +313,7 @@ curl --request POST \
 
 Declare a type on every socket and attach only components that satisfy it. `view-v10.0` is the parent of the standard view types, so one filter accepts the configuration, activity, and event-stream views from [Add the Activity and Event Views](/technical/building-partner-integrations/integration-lifecycle/integration-activity-views). A Partner to Extole integration also adds a `testEventPayload` JSON setting and displays it through a `config-view-v10.0` child titled **Test Event**. Add both after configuring the business events and input rules in [Map Partner Events to Business Events](/technical/building-partner-integrations/integration-types/partner-events-map-to-business-events).
 
-### Add a Configuration View
+#### Add a Configuration View
 
 Create a `config-view-v10.0` child attached to the integration model component:
 
@@ -371,11 +371,11 @@ curl --request POST \
 
 `component_ids` takes the parent model component, which owns the `views` socket, and `settingsToDisplay` names parent settings only, including `exampleSetupInstructions`. Set `status` from a buildtime expression so the tab reports `READY` only once the settings Extole can verify are complete.
 
-## How to Test
+### How to Test
 
 Read the built component with `GET /v1/components/built?having_all_tags=internal:type:integration` and confirm `logo` resolved to an absolute URL on Extole's asset host, every `settingsToDisplay` name appears with its display name, and the component sits under the root with `internal:self-managed` and both sockets filled.
 
-### Troubleshooting
+#### Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|

@@ -3,14 +3,14 @@ title: "Paging and Filtering List Endpoints"
 description: "How Extole's REST list endpoints page, which parameters they honor, and how to confirm a filter narrowed the result before you trust a count."
 ---
 
-# Overview
+## Overview
 
 Several Extole list endpoints return a short first page by default, and every endpoint ignores a
 query parameter it does not recognize. Both behaviors return a valid, plausible response rather
 than an error, so a missing row or a count that looks complete can be an artifact of the request.
 This page covers the paging defaults and the filter behavior you need to read a list correctly.
 
-## Unknown Parameters Are Ignored
+### Unknown Parameters Are Ignored
 
 A query parameter the endpoint does not declare is dropped silently. The response is the
 unfiltered result, not a `400`. Two habits keep a dropped parameter from becoming a wrong answer:
@@ -27,7 +27,7 @@ Parameter names follow the endpoint's request schema in the [API Reference](/api
 Some names differ from what a client application might send; for example, the built component
 list filters by `campaign_ids`, not `campaign_id`.
 
-## Default Page Sizes
+### Default Page Sizes
 
 A list endpoint that takes `offset` and `limit` returns at most `limit` records, starting at
 `offset`. A page with as many records as `limit` can have more: request the next page with
@@ -47,20 +47,20 @@ lists the default `limit` of common endpoints, and the endpoints that page diffe
 A count that is the same round number for every record you fetched, such as exactly 20 or exactly
 1000, is the sign that you read a default page rather than the end of the data.
 
-## Ids Encode Their Creation Time
+### Ids Encode Their Creation Time
 
 Every Extole id stores its creation time in its high 32 bits. `id >> 32` gives the creation time
 as seconds since the Unix epoch, for any record and for the `unique_id` in an error response. Use
 it to date a record that carries no timestamp.
 
-## Listing Accounts
+### Listing Accounts
 
 `GET /v4/clients` lists every account the token can see. Each account carries a `client_type` of
 `CUSTOMER`, `EX_CUSTOMER`, `TEST`, `PROSPECT`, `UNCLASSIFIED`, or `COMPONENT_LIBRARY`. To count
 customers, count the `CUSTOMER` accounts; the other types are demonstration, test, and library
 accounts.
 
-## Rewards List Parameters
+### Rewards List Parameters
 
 `GET /v2/rewards` filters on `reward_supplier_id`, `state`, `person_id`, `partner_reward_id`,
 `code`, `link`, `reward_type`, `time_interval`, and `success_only`. It has no campaign or program filter.
@@ -78,7 +78,7 @@ accounts.
   `friend`, and any other tag gives `advocate`. To report by role, group on the journey name, which
   names the role directly.
 
-## Campaign Versions
+### Campaign Versions
 
 Campaign reads return the current version. A `version` query parameter on `GET /v2/campaigns/{id}`,
 `/components`, `/components/built`, or `/controllers/built` is ignored, so a before-and-after
@@ -96,7 +96,7 @@ comparison built on it compares the current version with itself. Use the path fo
 that the campaign was never published. To find the live version, take the newest entry in the
 version list whose `published_date` is not null.
 
-## Person Statistics
+### Person Statistics
 
 `GET /v5/persons/{person_id}/stats` and `GET /v5/persons/{person_id}/network-stats` take no date
 range and return the lifetime figure. To compute a windowed figure, sum the person's steps by
@@ -106,14 +106,14 @@ Network statistics count every person the person referred, directly or through t
 referred. The person's own steps are not counted, and anonymous persons are left out unless you
 set `exclude_anonymous=false`.
 
-## Date Fields on Steps
+### Date Fields on Steps
 
 `GET /v2/persons/{person_id}/steps` returns `event_date` only, in the account's time zone.
 `GET /v5/persons/{person_id}/steps` returns both `created_date` and `event_date`. A client-side
 filter on a field the response does not carry matches nothing and reports zero, so print one record
 and confirm the field is present before you trust a zero.
 
-## Token Scope and Cross-Account Reads
+### Token Scope and Cross-Account Reads
 
 A token minted with `POST /v4/tokens` and no `client_id` in the body belongs to the key owner's own
 account. Some reads still succeed across accounts with such a token; for example,
@@ -122,7 +122,7 @@ under the same token fails with `400 invalid_campaign_id`, even though a read of
 succeeded. Mint the token for the owning account, with `client_id` in the request body, before you
 write. Read `client_id` back off the token response to confirm which account the token is for.
 
-## Related Documentation
+### Related Documentation
 
 - [Asynchronous Reporting API](/technical/platform-integrations/rest-apis/asynchronous-reporting-api)
 - [Errors](/technical/platform-integrations/rest-apis/errors)
