@@ -1,0 +1,41 @@
+name: api-versions
+
+# Every week, list each page whose API paths disagree with the API reference: a version the
+# reference no longer publishes, a path it never published, a deprecated operation, or one
+# endpoint named at two versions on the same page. The pull request check in validate.yml fails
+# only on findings a change adds; this run is the full list, in the run's summary.
+
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+run-name: "api-versions ${{ github.ref_name }}"
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: API versions in pages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: List the findings
+        run: |
+          status=0
+          python3 scripts/check_api_versions.py > "$RUNNER_TEMP/findings.txt" || status=$?
+          cat "$RUNNER_TEMP/findings.txt"
+          {
+            echo "## API versions in pages"
+            echo
+            echo "Paths checked against \`api-reference/*.json\` on \`${GITHUB_REF_NAME}\` at \`${GITHUB_SHA::8}\`."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/findings.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" -le 1 ]
