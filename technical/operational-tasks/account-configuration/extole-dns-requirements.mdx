@@ -19,7 +19,7 @@ Set up your domain so that links generated and shared are branded with your iden
 There are two places where branded links are important:
 
 * Promotion Links: These are the links you create to promote your program through outbound promotions via email, social media, and other marketing channels (e.g., `refer.mycompany.com/newsletter`).
-* Share Links: These are the links your advocates share with their friends (e.g., `refer.mycompany.com/s/lbarnett`).
+* Share Links: These are the links your advocates share with their friends (e.g., `refer.mycompany.com/s/janedoe`).
 
 The most common option is to use subdomains of your main brand domain. For example, If your company website is at `mycompany.com` then the most common branded domains are:
 
@@ -45,7 +45,7 @@ To set up a branded domain, your IT organization creates a CNAME record for each
 
 To set up your CNAME, complete the following steps:
 
-1. Get your current Extole Program Domain. You can find this in the [My Extole Tech Center](https://my.extole.com/tech-center). It will be listed in the Program Domains section. Typically your unbranded domain will look like "mycompany.extole.io". If you cannot locate your domain, contact your CSM.
+1. Get your current Extole Program Domain. You can find this in the [My Extole Tech Center](https://my.extole.com/tech-center). It will be listed in the Program Domains section. Typically your unbranded domain will look like "mycompany.extole.io".
 2. Log into your domain registrar's control panel and create a CNAME record from your Branded Program URL to the Extole Program Domain. The UI and terminology may vary depending on your registrar. You will point `refer.mycompany.com` to `mycompany.extole.io`.
 3. Once you have created your branded domains, go back into Tech Center and create a New Domain.
 
@@ -73,6 +73,50 @@ If you find your program works correctly on your phone and over public WiFi, but
 If you are moving an existing program to a new branded domain, create the new CNAME and leave the old one in place. Extole forwards the old domain so that links your advocates already shared keep working. See [Migrating to a New Program Domain](/guides/platform-overview/implementing-your-referral-program/technical-items/migrating-to-a-new-program-domain).
 </Info>
 
+<Info>
+**A Domain Already in Use**
+
+
+Each branded domain belongs to one program domain across all Extole accounts. If you create a domain and Extole answers that the client domain already exists, but your Program Domains list doesn't show it, another Extole account uses that domain. Contact Extole Support.
+
+A different host, such as the same domain with `www.` in front, is a separate branded domain. It needs its own CNAME record, and your other programs keep using the original domain.
+</Info>
+
+[//]: ___
+
+## Giving a Program Its Own Branded Domain
+
+[//]: # "Can I dedicate a branded domain to one program?"
+
+You can give a program its own branded domain. For example, if your first program runs on `refer.mycompany.com`, a second program can run on `rewards.mycompany.com`. Set up the new domain the same way as the first: create a CNAME for it, then add it as a new domain in Tech Center, as described above.
+
+Before you set it up, it helps to know how Extole decides what a link on a program domain opens.
+
+### How Extole Handles a Link on a Program Domain
+
+If a program domain is set to **Disable program domain and redirect all traffic to:**, Extole sends a visitor who opens a link on it, such as a promotion link or a share link, to the same link on the other program domain. Two kinds of requests aren't forwarded: paths under `/api/`, and requests to a domain Extole runs as a proxy.
+
+On a program domain that doesn't forward, Extole checks the link's path against your account's promotion links:
+
+* **A path such as `/newsletter`** opens the promotion link with that code. If there's no promotion link with that code, Extole opens the share link with that path. If there's no share link either, the visitor sees a not-found page.
+* **The root path, `/`**, such as `rewards.mycompany.com/`, opens your account's root promotion link.
+
+Promotion link codes are unique across your account, so each code points to one promotion link, and that link works on every program domain that doesn't forward.
+
+Your account has only one root promotion link. Its code in the promotion links API is `blank!`, and the API won't accept a second link with that code. This means every program domain that doesn't forward opens the same promotion link at `/`.
+
+A promotion link's program label limits the visit to the campaigns that carry that label, as long as the label matches a program label in use on your account.
+
+### Setting Up the New Domain
+
+Since all your program domains share one root promotion link, you can't have two of them that don't forward open different promotion links at `/`. Instead, give the new program its own path:
+
+1. Create the program's promotion links on the new domain, and give each one the program's label.
+2. Use one of those links as the program's public address, such as `rewards.mycompany.com/start`, instead of the root of the domain.
+3. Choose which program the root path opens, and set the root promotion link's program label to that program. This one change applies to `/` on every program domain on your account.
+
+To check your setup, open each program's address and the root of each program domain, each in a new browser session, and see which program opens. For more on how a promotion link's label picks the program, see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience#a-second-cause-a-promotion-link-labeled-for-no-program).
+
 [//]: ___
 
 ## Certificates for Your Branded Domain
@@ -97,7 +141,7 @@ To upload your information, go to the My Extole [Tech Center](https://my.extole.
 
 If your private key is provided in a different format, you may use OpenSSL to convert your private key into PKCS#8.  Please refer to the [OpenSSL Documentation].([https://www.openssl.org/docs/apps/pkcs8.html](https://www.openssl.org/docs/apps/pkcs8.html)) 
 
-It is your responsibility to maintain and renew your certificate. If your certificate in Extole is ever allowed to expire, Extole will automatically generate a new certificate using Let's Encrypt Certificate Authority.
+It's your responsibility to renew a certificate you supply. Extole doesn't replace it, before or after it expires. Once it expires, browsers show a security error to every visitor to your domain. To renew it, see [Renew Your Certificate](/technical/operational-tasks/security-and-compliance/manage-your-ssl-certificate#renew-your-certificate).
 
 <Info>
 **Certificate Signing Request (CSR)**
@@ -105,6 +149,18 @@ It is your responsibility to maintain and renew your certificate. If your certif
 
 If you would like to use a Certificate Signing Request please email our Support Team at [support@extole.com](mailto:support@extole.com) and ask us to provide a CSR for your branded domain.
 </Info>
+
+### Your CAA Record and Extole-Generated Certificates
+
+A CAA record lists the certificate authorities that may issue certificates for a domain. If your branded domain, or a parent domain such as `mycompany.com`, has a CAA record that doesn't list `letsencrypt.org`, Extole can't generate a certificate for your branded domain. In that case, you supply and renew your own certificate.
+
+To have Extole generate and renew the certificate for you instead, add `letsencrypt.org` next to the certificate authorities your CAA record already lists:
+
+```text
+mycompany.com.		86400	IN	CAA	0 issue "letsencrypt.org"
+```
+
+If your domain already carries a certificate you supplied, then ask Extole Support at [support@extole.com](mailto:support@extole.com) to switch the domain to an Extole-generated certificate.
 
 [//]: ___
 
@@ -137,9 +193,14 @@ mycompany.com.		86400	IN	TXT	"v=spf1 include:spf.extole.io -all"
 
 DKIM lets Extole sign program emails with your own domain so that receiving mail servers accept them. Each sending domain needs three CNAME records, and the host names are specific to that domain.
 
-To get the records, go to the My Extole [Tech Center](https://my.extole.com/tech-center), select **Domains**, and open your domain under **Email Domains**. Click **Generate DKIM records** to produce the exact host and value pairs, then give those pairs to your DNS administrator. Once they resolve, Extole validates and approves them, and the domain's **DKIM Status** changes to Pass. New records can take up to a day to start working. Until the domain passes, program emails keep sending from `email.referral-mail.com`.
+Extole validates the DKIM records saved on the email domain, so add the records in two places: on the domain in Tech Center, and in your DNS.
 
-The domain's **CNAME records** table lists the same pairs at any time, so you can copy them again without regenerating. The **Generate DKIM records** control appears while a domain has no DKIM records yet, or while one of them is failing.
+1. Go to the My Extole [Tech Center](https://my.extole.com/tech-center), select **Domains**, and open your domain under **Email Domains**.
+2. Click **Generate DKIM records**. The **DKIM records** panel shows the exact host and value pairs for your domain, but does not save them to the domain.
+3. If you have Client Admin access, click **Edit email domain**. Remove any existing DKIM pairs, then click **+ New DKIM pair** for each of the three pairs and enter the value in **Extole DKIM CNAME** and the host in **Client DKIM CNAME**. Click **Save**. If you don't have Client Admin access, ask your CSM or Extole Support to save the pairs on the domain.
+4. Give the same three pairs to your DNS administrator to publish.
+
+Once the records are saved and resolve, Extole validates and approves them, and the domain's **DKIM Status** changes to Pass. New records can take up to a day to start working. The domain's **CNAME records** table lists the saved pairs, so you can copy them again from there. The **Generate DKIM records** control appears while a domain has no DKIM records yet, or while one of them is failing.
 
 **Example DNS update**:
 
