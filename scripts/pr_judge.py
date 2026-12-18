@@ -56,6 +56,8 @@ PER_FILE_PATCH_BUDGET = 20000
 TOTAL_PATCH_BUDGET = 180000
 CANARY_HEADING = re.compile(r"^##\s+Canary\s*$", re.MULTILINE)
 GENERATED_PATH = re.compile(r"^api-reference/.*\.json$")
+CLI_VERSION_PATHS = {"package.json", "package-lock.json"}
+DEPENDABOT_AUTHOR = "app/dependabot"
 
 SCHEMA = {
     "type": "object",
@@ -331,15 +333,26 @@ VERDICT_STATUS_CONTEXT = "docs judge verdict"
 HOLDING_VERDICTS = ("send-back", "consolidate", "close", "route-elsewhere")
 
 
+def contradicted_in_change(verdict: dict) -> bool:
+    return any(
+        claim.get("status") == "contradicted" and claim.get("sentence") != source_check.WITHHELD
+        for claim in verdict.get("claims") or []
+    )
+
+
 def verdict_status(verdict: dict) -> tuple[str, str]:
     """The commit status for a verdict: (state, description)."""
     if verdict.get("failed_closed"):
         return "error", "The judge could not run on this commit. Read its comment before merging."
+    if verdict.get("skipped"):
+        return "success", f"Not judged: {verdict['one_line']}"[:140]
     if verdict.get("source_check_pending"):
         return "pending", "Waiting for the source check. The judge runs again when it finishes."
     label = verdict["verdict"]
     if label in HOLDING_VERDICTS:
         return "failure", f"{label}: the judge comment says what must change before merging."
+    if label == "needs-human" and contradicted_in_change(verdict):
+        return "failure", "needs-human: the source check contradicts a sentence this change adds. Correct it before merging."
     if label == "needs-human":
         return "success", "needs-human: answer the judge's question before merging."
     return "success", f"{label}: the floor passed, and no claim or question holds the change."
@@ -526,19 +539,38 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
     return verdict
 
 
+def not_judged(one_line: str, reason: str) -> dict:
+    return {
+        "verdict": "needs-human",
+        "one_line": one_line,
+        "human_question": "",
+        "reserved": "",
+        "send_back": [],
+        "claims": [],
+        "reasons": [reason],
+        "related_open": [],
+        "skipped": True,
+    }
+
+
+def skipped_verdict(pull) -> dict | None:
+    paths = [entry["filename"] for entry in pull["files"]]
+    if not paths:
+        return None
+    if all(GENERATED_PATH.match(path) for path in paths):
+        return not_judged("Generated OpenAPI bundles only — not judged for docs quality.",
+                          "Every changed file is `api-reference/*.json` synced from extole/openapi.")
+    if (pull.get("author") or {}).get("login") == DEPENDABOT_AUTHOR and set(paths) <= CLI_VERSION_PATHS:
+        return not_judged("Mintlify CLI version bump only — `validate` builds the site at the new version.",
+                          "Dependabot changed only `package.json`, which holds the Mintlify CLI version CI uses. "
+                          "Dependabot pull requests get no API key, so the judge could not read it anyway.")
+    return None
+
+
 def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
-    if all(GENERATED_PATH.match(entry["filename"]) for entry in pull["files"]) and pull["files"]:
-        return {
-            "verdict": "needs-human",
-            "one_line": "Generated OpenAPI bundles only — not judged for docs quality.",
-            "human_question": "",
-            "reserved": "",
-            "send_back": [],
-            "claims": [],
-            "reasons": ["Every changed file is `api-reference/*.json` synced from extole/openapi."],
-            "related_open": [],
-            "skipped": True,
-        }
+    skipped = skipped_verdict(pull)
+    if skipped:
+        return skipped
 
     context, truncated = render_context(pull, floor)
     if truncated:
@@ -956,16 +988,21 @@ def send_back_review_body(pull, verdict: dict) -> str:
 AGENT_SEND_BACK_ROUNDS = 2
 AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
 PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
+ELZA_BOT_MARKER = "<!-- pr-review:elza-bot -->"
 
 
 def is_a_person(account: dict | None) -> bool:
     return (account or {}).get("type") == "User"
 
 
+def is_from_elza_bot(post: dict) -> bool:
+    return (post.get("body") or "").startswith(ELZA_BOT_MARKER)
+
+
 def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
     return max(
-        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user"))]
-        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user"))],
+        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user")) and not is_from_elza_bot(review)]
+        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user")) and not is_from_elza_bot(comment)],
         default="",
     )
 
@@ -1027,10 +1064,11 @@ def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
     if head_repo and head_repo != repo.lower():
         return
 
-    existing = run([
+    judge_comment_ids = run([
         "gh", "api", f"repos/{repo}/issues/{number}/comments", "--paginate", "--jq",
-        '[.[] | select(.body | contains("<!-- pr-judge -->")) | .id] | last // empty',
-    ], check=False).stdout.strip()
+        '.[] | select(.body | contains("<!-- pr-judge -->")) | .id',
+    ], check=False).stdout.split()
+    existing = judge_comment_ids[-1] if judge_comment_ids else ""
     with open("/tmp/pr-judge-comment.md", "w", encoding="utf-8") as handle:
         handle.write(body)
     if existing:

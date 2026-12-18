@@ -1951,6 +1951,16 @@
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
       },
+      "component_external_element_refused" : {
+        "summary" : "component_external_element_refused",
+        "value" : {
+          "code" : "component_external_element_refused",
+          "http_status_code" : 400,
+          "message" : "An external element of the component cannot be copied into this client",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "component_facets_not_found" : {
         "summary" : "component_facets_not_found",
         "value" : {
@@ -3187,6 +3197,16 @@
           "code" : "expression_value_invalid_length",
           "http_status_code" : 400,
           "message" : "Expression value is not of valid length",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "external_element_duplicate_refused" : {
+        "summary" : "external_element_duplicate_refused",
+        "value" : {
+          "code" : "external_element_duplicate_refused",
+          "http_status_code" : 400,
+          "message" : "An external element of the component cannot be copied into this client",
           "parameters" : { },
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
@@ -4431,6 +4451,16 @@
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
       },
+      "managed_access_token_build_failed" : {
+        "summary" : "managed_access_token_build_failed",
+        "value" : {
+          "code" : "managed_access_token_build_failed",
+          "http_status_code" : 400,
+          "message" : "Managed access token build failed",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
       "many_default_anchors" : {
         "summary" : "many_default_anchors",
         "value" : {
@@ -5487,6 +5517,16 @@
           "code" : "quality_rule_property_value_invalid_time_unit",
           "http_status_code" : 400,
           "message" : "Quality rule property value must be SECOND, MINUTE, HOUR, or DAY",
+          "parameters" : { },
+          "unique_id" : "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "reauthentication_required" : {
+        "summary" : "reauthentication_required",
+        "value" : {
+          "code" : "reauthentication_required",
+          "http_status_code" : 403,
+          "message" : "The component holds a managed access token, and creating its copy needs a recent sign-in. Sign in again, then retry.",
           "parameters" : { },
           "unique_id" : "00000000-0000-0000-0000-000000000000"
         }
@@ -13199,9 +13239,11 @@
             "$ref" : "#/components/schemas/ZonedDateTime"
           },
           "description" : {
+            "description" : "Human-readable description of the key, evaluated at build time. Absent when the key has none.",
             "type" : "string"
           },
           "id" : {
+            "description" : "Stable Extole identifier for the client key.",
             "readOnly" : true,
             "type" : "string"
           },
@@ -13210,17 +13252,19 @@
             "type" : "string"
           },
           "name" : {
+            "description" : "Display name for the key, evaluated at build time.",
             "type" : "string"
           },
           "partner_key_id" : {
+            "description" : "External key identifier used to match tokens or credentials to this key (for example the JWT kid header).",
             "type" : "string"
           },
           "tags" : {
+            "description" : "Free-form tags applied to the client key.",
             "items" : {
               "type" : "string"
             },
-            "type" : "array",
-            "uniqueItems" : true
+            "type" : "array"
           },
           "type" : {
             "description" : "Usage category that determines how the key is consumed at runtime.",
@@ -14195,6 +14239,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             }
@@ -14344,6 +14389,56 @@
         "title" : "LANDS_IN_DIRECTORY",
         "type" : "object"
       },
+      "BuiltManagedAccessTokenResponse" : {
+        "description" : "Managed access token with its name built against the component it belongs to.",
+        "properties" : {
+          "access_token" : {
+            "description" : "The token's secret, masked: only its last four characters are shown.",
+            "type" : "string"
+          },
+          "access_token_id" : {
+            "description" : "Id of the managed access token.",
+            "type" : "string"
+          },
+          "client_id" : {
+            "description" : "Id of the client the token belongs to.",
+            "type" : "string"
+          },
+          "component_ids" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "component_references" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentReferenceResponse"
+            },
+            "type" : "array"
+          },
+          "create_date" : {
+            "$ref" : "#/components/schemas/ZonedDateTime"
+          },
+          "expire_date" : {
+            "$ref" : "#/components/schemas/ZonedDateTime"
+          },
+          "name" : {
+            "description" : "Name of the token, built against the component it belongs to.",
+            "type" : "string"
+          },
+          "scopes" : {
+            "description" : "Scopes the token grants.",
+            "items" : {
+              "enum" : [ "BACKEND", "CLIENT_ADMIN", "CLIENT_REPORT_DOWNLOAD", "CLIENT_SUPERUSER", "ONE_TIME", "PASSWORD_RESET", "USER_SUPPORT", "VIEWER" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "access_token", "access_token_id", "client_id", "component_ids", "component_references", "create_date", "expire_date", "name", "scopes" ],
+        "type" : "object"
+      },
       "BuiltManualCouponRewardSupplierResponse" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/BuiltRewardSupplierResponseBase"
@@ -14389,6 +14484,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14418,6 +14514,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14460,6 +14557,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14496,6 +14594,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14525,6 +14624,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14558,6 +14658,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14587,6 +14688,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14616,6 +14718,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14700,6 +14803,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -14930,6 +15034,7 @@
               "type" : "string"
             },
             "id" : {
+              "description" : "Stable Extole identifier for the client key.",
               "readOnly" : true,
               "type" : "string"
             },
@@ -21585,7 +21690,7 @@
             "OAUTH_LEAD_PERFECTION" : "#/components/schemas/OAuthLeadPerfectionClientKeyResponse",
             "OAUTH_LISTRAK" : "#/components/schemas/OAuthListrakClientKeyResponse",
             "OAUTH_OPTIMOVE" : "#/components/schemas/OAuthOptimoveClientKeyResponse",
-            "OAUTH_REFRESH_TOKEN" : "#/components/schemas/GenericClientKeyResponse",
+            "OAUTH_REFRESH_TOKEN" : "#/components/schemas/OAuthRefreshTokenClientKeyResponse",
             "OAUTH_SALESFORCE" : "#/components/schemas/OAuthSalesforceClientKeyResponse",
             "OAUTH_SFDC" : "#/components/schemas/OAuthSfdcClientKeyResponse",
             "OAUTH_SFDC_PASSWORD" : "#/components/schemas/OAuthSfdcPasswordClientKeyResponse",
@@ -21794,18 +21899,7 @@
         }, {
           "$ref" : "#/components/schemas/OAuthOptimoveClientKeyResponse"
         }, {
-          "allOf" : [ {
-            "$ref" : "#/components/schemas/GenericClientKeyResponse"
-          }, {
-            "properties" : {
-              "algorithm" : {
-                "enum" : [ "OAUTH_REFRESH_TOKEN" ],
-                "type" : "string"
-              }
-            },
-            "type" : "object"
-          } ],
-          "title" : "OAUTH_REFRESH_TOKEN"
+          "$ref" : "#/components/schemas/OAuthRefreshTokenClientKeyResponse"
         }, {
           "$ref" : "#/components/schemas/OAuthSalesforceClientKeyResponse"
         }, {
@@ -34056,7 +34150,7 @@
         }, {
           "properties" : {
             "algorithm" : {
-              "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "OAUTH_REFRESH_TOKEN", "PASSWORD", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC" ],
+              "enum" : [ "A128KW", "A192KW", "A256KW", "ES256_PRIVATE", "ES256_PUBLIC", "ES384_PRIVATE", "ES384_PUBLIC", "ES512_PRIVATE", "ES512_PUBLIC", "HS256", "HS384", "HS512", "HTTP_BASIC", "PASSWORD", "PS256_PRIVATE", "PS256_PUBLIC", "PS384_PRIVATE", "PS384_PUBLIC", "PS512_PRIVATE", "PS512_PUBLIC", "RS256_PRIVATE", "RS256_PUBLIC", "RS384_PRIVATE", "RS384_PUBLIC", "RS512_PRIVATE", "RS512_PUBLIC", "RSA", "RSA_OAEP_256_PRIVATE", "RSA_OAEP_256_PUBLIC", "RSA_OAEP_384_PRIVATE", "RSA_OAEP_384_PUBLIC", "RSA_OAEP_512_PRIVATE", "RSA_OAEP_512_PUBLIC" ],
               "type" : "string"
             },
             "id" : {
@@ -36099,12 +36193,24 @@
       },
       "ManagedAccessTokenCreationRequest" : {
         "properties" : {
+          "component_ids" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "component_references" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentReferenceRequest"
+            },
+            "type" : "array"
+          },
           "duration_seconds" : {
             "format" : "int64",
             "type" : "integer"
           },
           "name" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/NameInManagedAccessTokenCreationRequest"
           },
           "password" : {
             "type" : "string"
@@ -36122,6 +36228,7 @@
         "type" : "object"
       },
       "ManagedAccessTokenResponse" : {
+        "description" : "Stored managed access token definition. Field `name` is unevaluated and appears in buildtime-evaluatable form.",
         "properties" : {
           "access_token" : {
             "type" : "string"
@@ -36134,6 +36241,18 @@
           },
           "client_id" : {
             "type" : "string"
+          },
+          "component_ids" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "component_references" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentReferenceResponse"
+            },
+            "type" : "array"
           },
           "create_date" : {
             "$ref" : "#/components/schemas/ZonedDateTime"
@@ -36150,10 +36269,31 @@
             "type" : "integer"
           },
           "name" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/NameInManagedAccessTokenResponse"
           }
         },
-        "required" : [ "access_token", "access_token_id", "access_token_response", "client_id", "create_date", "created_at", "expire_date", "expires_in", "name" ],
+        "required" : [ "access_token", "access_token_id", "access_token_response", "client_id", "component_ids", "component_references", "create_date", "created_at", "expire_date", "expires_in", "name" ],
+        "type" : "object"
+      },
+      "ManagedAccessTokenUpdateRequest" : {
+        "description" : "Body of a `PUT /v4/tokens/managed/{access_token_id}` request.",
+        "properties" : {
+          "component_ids" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "component_references" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentReferenceRequest"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/NameInManagedAccessTokenUpdateRequest"
+          }
+        },
         "type" : "object"
       },
       "ManualCouponRewardSupplierCreateRequest" : {
@@ -37778,6 +37918,141 @@
           "type" : "string"
         } ]
       },
+      "NameInManagedAccessTokenCreationRequest" : {
+        "description" : "Name of the token. It may be a buildtime evaluatable, built against the component the token belongs to. Buildtime expressions use [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "ManagedAuthorizationBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "allOf" : [ {
+            "type" : "string"
+          }, {
+            "not" : {
+              "anyOf" : [ {
+                "pattern" : "^handlebars@buildtime:.*",
+                "type" : "string"
+              }, {
+                "pattern" : "^javascript@buildtime:.*",
+                "type" : "string"
+              } ]
+            },
+            "type" : "string"
+          } ],
+          "description" : "Static name",
+          "title" : "Static Value"
+        }, {
+          "description" : "Handlebars expression with [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{name}}",
+          "externalDocs" : {
+            "description" : "ManagedAuthorizationBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('name');}",
+          "externalDocs" : {
+            "description" : "ManagedAuthorizationBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
+      },
+      "NameInManagedAccessTokenResponse" : {
+        "description" : "Name of the token as stored. It may be a buildtime evaluatable; GET /v4/tokens/managed/built returns it built against the component the token belongs to. Buildtime expressions use [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "ManagedAuthorizationBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "allOf" : [ {
+            "type" : "string"
+          }, {
+            "not" : {
+              "anyOf" : [ {
+                "pattern" : "^handlebars@buildtime:.*",
+                "type" : "string"
+              }, {
+                "pattern" : "^javascript@buildtime:.*",
+                "type" : "string"
+              } ]
+            },
+            "type" : "string"
+          } ],
+          "description" : "Literal name",
+          "title" : "Static Value"
+        }, {
+          "description" : "Handlebars expression with [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{name}}",
+          "externalDocs" : {
+            "description" : "ManagedAuthorizationBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('name');}",
+          "externalDocs" : {
+            "description" : "ManagedAuthorizationBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
+      },
+      "NameInManagedAccessTokenUpdateRequest" : {
+        "description" : "Name of the token. It may be a buildtime evaluatable, built against the component the token belongs to. Buildtime expressions use [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "ManagedAuthorizationBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "allOf" : [ {
+            "type" : "string"
+          }, {
+            "not" : {
+              "anyOf" : [ {
+                "pattern" : "^handlebars@buildtime:.*",
+                "type" : "string"
+              }, {
+                "pattern" : "^javascript@buildtime:.*",
+                "type" : "string"
+              } ]
+            },
+            "type" : "string"
+          } ],
+          "description" : "Static name",
+          "title" : "Static Value"
+        }, {
+          "description" : "Handlebars expression with [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{name}}",
+          "externalDocs" : {
+            "description" : "ManagedAuthorizationBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [ManagedAuthorizationBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('name');}",
+          "externalDocs" : {
+            "description" : "ManagedAuthorizationBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/client/security/managed/ManagedAuthorizationBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
+      },
       "NameInRewardSupplierCreateRequest" : {
         "description" : "Choose between static or dynamic name. Buildtime expressions use [RewardSupplierBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/reward/supplier/built/RewardSupplierBuildtimeContext.d.ts).",
         "externalDocs" : {
@@ -38798,6 +39073,34 @@
         } ],
         "required" : [ "algorithm" ],
         "title" : "OAUTH_OPTIMOVE",
+        "type" : "object"
+      },
+      "OAuthRefreshTokenClientKeyResponse" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ClientKeyResponseBase"
+        }, {
+          "properties" : {
+            "algorithm" : {
+              "enum" : [ "OAUTH_REFRESH_TOKEN" ],
+              "type" : "string"
+            },
+            "id" : {
+              "description" : "Stable Extole identifier for the client key.",
+              "readOnly" : true,
+              "type" : "string"
+            },
+            "keep_alive_interval" : {
+              "description" : "How often Extole refreshes the token when nothing else uses it, as an ISO-8601 duration in hours, minutes and seconds: PT1440H is 60 days. Set by the keep_alive_interval of the exchange that connected the key. Absent when the token is refreshed only when it is used.",
+              "example" : "PT1440H",
+              "nullable" : true,
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        } ],
+        "description" : "Stored oauth refresh token client key definition. Fields `name` and `description` are unevaluated and appear in buildtime-evaluatable form.",
+        "required" : [ "algorithm", "component_ids", "component_references", "created_at", "description", "id", "keep_alive_interval", "key", "name", "partner_key_id", "tags", "type", "updated_at" ],
+        "title" : "OAUTH_REFRESH_TOKEN",
         "type" : "object"
       },
       "OAuthSalesforceClientKeyCreateRequest" : {
@@ -86843,11 +87146,16 @@
         "x-extole-visibility" : "visible"
       },
       "post" : {
-        "description" : "Creates a new server-generated managed API access token with configurable scopes and expiry. Returns the created token with its server-assigned id.",
+        "description" : "Creates a new server-generated managed API access token with configurable scopes and expiry. Returns the created token with its server-assigned id. A token that references a component belongs to it: it is copied when the component is duplicated. It is deleted when the component is removed from its campaign, as soon as the campaign is saved, and the delete cannot be undone.",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "example" : {
+                "component_ids" : [ "component_id" ],
+                "component_references" : [ {
+                  "component_id" : "component_id",
+                  "socket_names" : [ "socket_name" ]
+                } ],
                 "duration_seconds" : 1,
                 "name" : "name",
                 "password" : "password",
@@ -86877,8 +87185,104 @@
                   "binding_error" : {
                     "$ref" : "#/components/examples/binding_error"
                   },
+                  "campaign_component_absolute_name_missing" : {
+                    "$ref" : "#/components/examples/campaign_component_absolute_name_missing"
+                  },
+                  "campaign_component_description_out_of_range" : {
+                    "$ref" : "#/components/examples/campaign_component_description_out_of_range"
+                  },
+                  "campaign_component_display_name_contains_illegal_character" : {
+                    "$ref" : "#/components/examples/campaign_component_display_name_contains_illegal_character"
+                  },
+                  "campaign_component_display_name_out_of_range" : {
+                    "$ref" : "#/components/examples/campaign_component_display_name_out_of_range"
+                  },
+                  "campaign_component_id_missing" : {
+                    "$ref" : "#/components/examples/campaign_component_id_missing"
+                  },
+                  "campaign_component_name_already_in_use" : {
+                    "$ref" : "#/components/examples/campaign_component_name_already_in_use"
+                  },
+                  "campaign_component_name_contains_illegal_character" : {
+                    "$ref" : "#/components/examples/campaign_component_name_contains_illegal_character"
+                  },
+                  "campaign_component_name_out_of_range" : {
+                    "$ref" : "#/components/examples/campaign_component_name_out_of_range"
+                  },
+                  "campaign_component_type_operation_missing" : {
+                    "$ref" : "#/components/examples/campaign_component_type_operation_missing"
+                  },
+                  "campaign_component_type_validation_failed" : {
+                    "$ref" : "#/components/examples/campaign_component_type_validation_failed"
+                  },
+                  "circular_component_reference" : {
+                    "$ref" : "#/components/examples/circular_component_reference"
+                  },
+                  "client_key_name_already_in_use" : {
+                    "$ref" : "#/components/examples/client_key_name_already_in_use"
+                  },
+                  "component_facets_not_found" : {
+                    "$ref" : "#/components/examples/component_facets_not_found"
+                  },
+                  "component_ids_and_references_both_provided" : {
+                    "$ref" : "#/components/examples/component_ids_and_references_both_provided"
+                  },
+                  "component_operation_method_missing" : {
+                    "$ref" : "#/components/examples/component_operation_method_missing"
+                  },
+                  "component_operation_name_already_in_use" : {
+                    "$ref" : "#/components/examples/component_operation_name_already_in_use"
+                  },
+                  "component_operation_name_contains_illegal_character" : {
+                    "$ref" : "#/components/examples/component_operation_name_contains_illegal_character"
+                  },
+                  "component_operation_name_missing" : {
+                    "$ref" : "#/components/examples/component_operation_name_missing"
+                  },
+                  "component_operation_name_out_of_range" : {
+                    "$ref" : "#/components/examples/component_operation_name_out_of_range"
+                  },
+                  "component_operation_name_reserved" : {
+                    "$ref" : "#/components/examples/component_operation_name_reserved"
+                  },
+                  "component_operation_path_missing" : {
+                    "$ref" : "#/components/examples/component_operation_path_missing"
+                  },
+                  "component_operation_tag_length_out_of_range" : {
+                    "$ref" : "#/components/examples/component_operation_tag_length_out_of_range"
+                  },
+                  "component_operation_type_missing" : {
+                    "$ref" : "#/components/examples/component_operation_type_missing"
+                  },
+                  "component_reference_still_pinned" : {
+                    "$ref" : "#/components/examples/component_reference_still_pinned"
+                  },
+                  "component_reference_unmatched_on_publish" : {
+                    "$ref" : "#/components/examples/component_reference_unmatched_on_publish"
+                  },
+                  "excessive_component_reference" : {
+                    "$ref" : "#/components/examples/excessive_component_reference"
+                  },
+                  "external_element_is_referenced_by_active_configuration" : {
+                    "$ref" : "#/components/examples/external_element_is_referenced_by_active_configuration"
+                  },
+                  "external_elements_cannot_have_multiple_references" : {
+                    "$ref" : "#/components/examples/external_elements_cannot_have_multiple_references"
+                  },
+                  "invalid_component_installed_into_socket" : {
+                    "$ref" : "#/components/examples/invalid_component_installed_into_socket"
+                  },
+                  "invalid_component_reference" : {
+                    "$ref" : "#/components/examples/invalid_component_reference"
+                  },
+                  "invalid_component_reference_socket_name" : {
+                    "$ref" : "#/components/examples/invalid_component_reference_socket_name"
+                  },
                   "invalid_duration" : {
                     "$ref" : "#/components/examples/invalid_duration"
+                  },
+                  "invalid_external_component_reference" : {
+                    "$ref" : "#/components/examples/invalid_external_component_reference"
                   },
                   "invalid_incoming_url" : {
                     "$ref" : "#/components/examples/invalid_incoming_url"
@@ -86895,6 +87299,9 @@
                   "invalid_uri_in_query_parameter" : {
                     "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
                   },
+                  "managed_access_token_build_failed" : {
+                    "$ref" : "#/components/examples/managed_access_token_build_failed"
+                  },
                   "maximum_name_length" : {
                     "$ref" : "#/components/examples/maximum_name_length"
                   },
@@ -86903,6 +87310,15 @@
                   },
                   "no_such_managed_token" : {
                     "$ref" : "#/components/examples/no_such_managed_token"
+                  },
+                  "orphan_external_component_reference" : {
+                    "$ref" : "#/components/examples/orphan_external_component_reference"
+                  },
+                  "redundant_component_reference" : {
+                    "$ref" : "#/components/examples/redundant_component_reference"
+                  },
+                  "self_component_reference" : {
+                    "$ref" : "#/components/examples/self_component_reference"
                   }
                 },
                 "schema" : {
@@ -87025,6 +87441,144 @@
           }
         },
         "summary" : "Create a managed access token",
+        "tags" : [ "Authentication" ],
+        "x-extole-bundle" : "management",
+        "x-extole-visibility" : "visible"
+      }
+    },
+    "/v4/tokens/managed/built" : {
+      "get" : {
+        "description" : "Returns all managed API access tokens for the client, with each name built against the component the token belongs to.",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BuiltManagedAccessTokenResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Successful response"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "binding_error" : {
+                    "$ref" : "#/components/examples/binding_error"
+                  },
+                  "invalid_incoming_url" : {
+                    "$ref" : "#/components/examples/invalid_incoming_url"
+                  },
+                  "invalid_json" : {
+                    "$ref" : "#/components/examples/invalid_json"
+                  },
+                  "invalid_parameter" : {
+                    "$ref" : "#/components/examples/invalid_parameter"
+                  },
+                  "invalid_uri_in_json" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_json"
+                  },
+                  "invalid_uri_in_query_parameter" : {
+                    "$ref" : "#/components/examples/invalid_uri_in_query_parameter"
+                  },
+                  "missing_request_body" : {
+                    "$ref" : "#/components/examples/missing_request_body"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "402" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "payment_required" : {
+                    "$ref" : "#/components/examples/payment_required"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Payment Required"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "access_denied" : {
+                    "$ref" : "#/components/examples/access_denied"
+                  },
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token" : {
+                    "$ref" : "#/components/examples/missing_access_token"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "415" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "unsupported_media_type" : {
+                    "$ref" : "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unsupported Media Type"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "too_many_requests" : {
+                    "$ref" : "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
+          }
+        },
+        "summary" : "List built managed access tokens",
         "tags" : [ "Authentication" ],
         "x-extole-bundle" : "management",
         "x-extole-visibility" : "visible"
@@ -106019,6 +106573,9 @@
                   "expression_invalid_syntax" : {
                     "$ref" : "#/components/examples/expression_invalid_syntax"
                   },
+                  "external_element_duplicate_refused" : {
+                    "$ref" : "#/components/examples/external_element_duplicate_refused"
+                  },
                   "external_element_is_referenced_by_active_configuration" : {
                     "$ref" : "#/components/examples/external_element_is_referenced_by_active_configuration"
                   },
@@ -106474,6 +107031,9 @@
                   },
                   "missing_access_token" : {
                     "$ref" : "#/components/examples/missing_access_token"
+                  },
+                  "reauthentication_required" : {
+                    "$ref" : "#/components/examples/reauthentication_required"
                   }
                 },
                 "schema" : {
@@ -108910,6 +109470,9 @@
                   "expression_invalid_syntax" : {
                     "$ref" : "#/components/examples/expression_invalid_syntax"
                   },
+                  "external_element_duplicate_refused" : {
+                    "$ref" : "#/components/examples/external_element_duplicate_refused"
+                  },
                   "external_element_is_referenced_by_active_configuration" : {
                     "$ref" : "#/components/examples/external_element_is_referenced_by_active_configuration"
                   },
@@ -109344,6 +109907,9 @@
                   },
                   "missing_access_token" : {
                     "$ref" : "#/components/examples/missing_access_token"
+                  },
+                  "reauthentication_required" : {
+                    "$ref" : "#/components/examples/reauthentication_required"
                   }
                 },
                 "schema" : {
@@ -111794,6 +112360,9 @@
                   "expression_invalid_syntax" : {
                     "$ref" : "#/components/examples/expression_invalid_syntax"
                   },
+                  "external_element_duplicate_refused" : {
+                    "$ref" : "#/components/examples/external_element_duplicate_refused"
+                  },
                   "external_element_is_referenced_by_active_configuration" : {
                     "$ref" : "#/components/examples/external_element_is_referenced_by_active_configuration"
                   },
@@ -112231,6 +112800,9 @@
                   },
                   "missing_access_token" : {
                     "$ref" : "#/components/examples/missing_access_token"
+                  },
+                  "reauthentication_required" : {
+                    "$ref" : "#/components/examples/reauthentication_required"
                   }
                 },
                 "schema" : {
@@ -117361,6 +117933,9 @@
                   "component_concurrent_update" : {
                     "$ref" : "#/components/examples/component_concurrent_update"
                   },
+                  "component_external_element_refused" : {
+                    "$ref" : "#/components/examples/component_external_element_refused"
+                  },
                   "component_install_failed" : {
                     "$ref" : "#/components/examples/component_install_failed"
                   },
@@ -117486,6 +118061,9 @@
                   },
                   "missing_access_token" : {
                     "$ref" : "#/components/examples/missing_access_token"
+                  },
+                  "reauthentication_required" : {
+                    "$ref" : "#/components/examples/reauthentication_required"
                   }
                 },
                 "schema" : {
@@ -117610,6 +118188,9 @@
                   "component_concurrent_update" : {
                     "$ref" : "#/components/examples/component_concurrent_update"
                   },
+                  "component_external_element_refused" : {
+                    "$ref" : "#/components/examples/component_external_element_refused"
+                  },
                   "component_install_failed" : {
                     "$ref" : "#/components/examples/component_install_failed"
                   },
@@ -117735,6 +118316,9 @@
                   },
                   "missing_access_token" : {
                     "$ref" : "#/components/examples/missing_access_token"
+                  },
+                  "reauthentication_required" : {
+                    "$ref" : "#/components/examples/reauthentication_required"
                   }
                 },
                 "schema" : {
@@ -124587,6 +125171,189 @@
       }
     },
     "/v4/tokens/managed/{access_token_id}" : {
+      "put" : {
+        "description" : "Changes the name of a managed access token, or the component it belongs to. Only the fields present in the body change. Scopes and expiry cannot change, and the secret is not returned. A token that references a component is deleted when the component is removed from its campaign, as soon as the campaign is saved, and the delete cannot be undone.",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "access_token_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "example" : {
+                "component_ids" : [ "component_id" ],
+                "component_references" : [ {
+                  "component_id" : "component_id",
+                  "socket_names" : [ "socket_name" ]
+                } ],
+                "name" : "name"
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/ManagedAccessTokenUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ManagedAccessTokenResponse"
+                }
+              }
+            },
+            "description" : "The updated token, with its secret masked."
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "external_elements_cannot_have_multiple_references" : {
+                    "$ref" : "#/components/examples/external_elements_cannot_have_multiple_references"
+                  },
+                  "invalid_component_reference" : {
+                    "$ref" : "#/components/examples/invalid_component_reference"
+                  },
+                  "managed_access_token_build_failed" : {
+                    "$ref" : "#/components/examples/managed_access_token_build_failed"
+                  },
+                  "maximum_name_length" : {
+                    "$ref" : "#/components/examples/maximum_name_length"
+                  },
+                  "no_such_managed_token" : {
+                    "$ref" : "#/components/examples/no_such_managed_token"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Bad request. The named examples below cover this operation's own errors. Other 400 causes include malformed JSON and an invalid `Time-Zone` header. Inspect the response `code` field for the specific error."
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "402" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "payment_required" : {
+                    "$ref" : "#/components/examples/payment_required"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Payment Required"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "access_denied" : {
+                    "$ref" : "#/components/examples/access_denied"
+                  },
+                  "account_disabled" : {
+                    "$ref" : "#/components/examples/account_disabled"
+                  },
+                  "account_locked" : {
+                    "$ref" : "#/components/examples/account_locked"
+                  },
+                  "authorization_code_missing_code" : {
+                    "$ref" : "#/components/examples/authorization_code_missing_code"
+                  },
+                  "authorization_code_missing_csrf_token" : {
+                    "$ref" : "#/components/examples/authorization_code_missing_csrf_token"
+                  },
+                  "authorization_code_missing_nonce" : {
+                    "$ref" : "#/components/examples/authorization_code_missing_nonce"
+                  },
+                  "authorization_code_missing_state" : {
+                    "$ref" : "#/components/examples/authorization_code_missing_state"
+                  },
+                  "authorization_code_response_invalid" : {
+                    "$ref" : "#/components/examples/authorization_code_response_invalid"
+                  },
+                  "expired_credentials" : {
+                    "$ref" : "#/components/examples/expired_credentials"
+                  },
+                  "invalid_credentials" : {
+                    "$ref" : "#/components/examples/invalid_credentials"
+                  },
+                  "method_unauthorized" : {
+                    "$ref" : "#/components/examples/method_unauthorized"
+                  },
+                  "missing_access_token" : {
+                    "$ref" : "#/components/examples/missing_access_token"
+                  },
+                  "missing_credentials" : {
+                    "$ref" : "#/components/examples/missing_credentials"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "415" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "unsupported_media_type" : {
+                    "$ref" : "#/components/examples/unsupported_media_type"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Unsupported Media Type"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "too_many_requests" : {
+                    "$ref" : "#/components/examples/too_many_requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestExceptionResponse"
+                }
+              }
+            },
+            "description" : "Too Many Requests"
+          }
+        },
+        "summary" : "Update a managed access token",
+        "tags" : [ "Authentication" ],
+        "x-extole-bundle" : "management",
+        "x-extole-visibility" : "visible"
+      },
       "delete" : {
         "description" : "Revokes and removes the managed API access token for the specified id.",
         "parameters" : [ {

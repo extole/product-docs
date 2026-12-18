@@ -1,6 +1,6 @@
 ---
 name: product-docs-placement
-description: Decide where a docs.extole.com page belongs — which tab, which group, and which file path — and whether new content should be a new page, an addition to an existing page, or a link to a page in another tab. Use before creating a page, before adding a section to an existing page, before adding a path to docs.json, before renaming or creating a navigation group, and when reviewing a PR that does any of those. Covers the three-tab model (Product Docs answers what and why, Guides answers how in My Extole, Technical Docs answers how it works and how to implement or diagnose it), the tests that pick the tab, the group each tab holds, the groups inherited from the migration that must not grow, and the path-mirrors-navigation invariant. Guides is the largest tab and the wrong default.
+description: Must be read before creating a page, adding a section to an existing page, adding a path to docs.json, creating or renaming a navigation group, and when reviewing a pull request that does any of those.
 ---
 
 # Product-docs placement
@@ -117,7 +117,7 @@ to undo; add a page to a leaf unless the group has no subgroups.
 | Extole AI Tools | The ways in to Extole AI from outside My Extole, the MCP server and the CLI: setup per tool, what they can do | Grows |
 | Platform Integrations | Implementing against one surface: JavaScript SDK, Mobile SDKs, REST APIs, Files, Webhooks, Extensions | Grows |
 | Partners | One page per partner product, under its category | Grows |
-| Building Packaged Integrations | Building and publishing a reusable partner integration with the Management API. Being renamed to Building Partner Integrations in an open PR; its files still sit under `building-custom-integrations/` | Grows; do not rename again without the move |
+| Building Partner Integrations | Building and publishing a reusable partner integration with the Management API. Its files sit under `building-partner-integrations/` | Grows; do not rename again without the move |
 | Solutions | Industry launch guides that mix tagging, branding, rewards, and opt-ins for a launch team, plus the Go Extole app | Inherited; do not add |
 | Operational Tasks | Account-level work an integration owner or admin does: DNS, SSL, tokens, SSO, firewall, opt-out lists, test-data exclusion | Grows. Its **Program Testing** subgroup holds My Extole A/B click-paths that duplicate Guides; do not add there |
 | Troubleshooting | Symptom-to-cause diagnosis an integration owner runs | Grows |
@@ -158,10 +158,11 @@ as `and` (`programs-and-campaigns`). So:
   add that path, without `.mdx`, to the matching `navigation.tabs[] → groups[] → pages[]`
   entry in `docs.json`.
 - **Renaming a navigation group is a URL change for every page in it.** Do it with the
-  directory move and an `url-map.json` redirect per published page, in one PR, or do not do
+  directory move and a redirect per published page, in one PR, or do not do
   it. A group renamed in `docs.json` alone leaves the sidebar and the URLs disagreeing.
-- Moving or renaming a page that has published needs an old-URL → new-path entry in
-  `url-map.json`. A page that has never been on `main` needs none.
+- Moving, renaming or removing a page that has published needs a redirect.
+  [`moving-or-removing-a-page`](../moving-or-removing-a-page/SKILL.md) owns the steps. A page
+  that has never been on `main` needs none.
 - A valid page absent from `docs.json` passes `mint validate` and ships unreachable: it serves
   at its URL but appears in no sidebar and no search. Six troubleshooting pages shipped that
   way. Run the check below before opening the PR.
