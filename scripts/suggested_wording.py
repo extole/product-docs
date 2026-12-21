@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import source_check
@@ -52,12 +53,22 @@ def diff_text(pull: dict) -> str:
     return normalized("\n".join(lines))
 
 
-def quoted_wording(item: str, in_diff: str) -> list[str]:
+def added_text(pull: dict) -> str:
+    lines = []
+    for entry in pull.get("files") or []:
+        for line in (entry.get("patch") or "").splitlines():
+            if line.startswith("+") and not line.startswith("+++"):
+                lines.append(line[1:])
+    return normalized("\n".join(lines))
+
+
+def quoted_spans(item: str) -> list[str]:
     spans = [first or second for first, second in QUOTED.findall(item)]
-    return [
-        span for span in spans
-        if len(normalized(span)) >= MIN_WORDING_CHARACTERS and " " in span.strip() and normalized(span) not in in_diff
-    ]
+    return [span for span in spans if len(normalized(span)) >= MIN_WORDING_CHARACTERS and " " in span.strip()]
+
+
+def quoted_wording(item: str, in_diff: str) -> list[str]:
+    return [span for span in quoted_spans(item) if normalized(span) not in in_diff]
 
 
 def suggestion(page: str, replaces: str, wording: str) -> dict:
@@ -89,9 +100,17 @@ def results_by_wording(check: source_check.SourceCheck | None) -> dict[str, dict
     return {normalized(result["wording"]): result for result in check.suggestions}
 
 
-def settle(model_suggestions: list[dict], send_back: list[str], pull: dict, check: source_check.SourceCheck | None) -> Settled:
-    in_diff = diff_text(pull)
-    suggestions = collect(model_suggestions, send_back, in_diff)
+def settle(
+    model_suggestions: list[dict],
+    send_back: list[str],
+    pull: dict,
+    check: source_check.SourceCheck | None,
+    carried: Sequence[str] = (),
+    known_sentences: Sequence[str] = (),
+) -> Settled:
+    in_diff = "\n".join([diff_text(pull), *(normalized(sentence) for sentence in known_sentences)])
+    new_items = [item for item in send_back if item not in carried]
+    suggestions = collect(model_suggestions, new_items, in_diff)
     results = results_by_wording(check)
     if results is None and check is not None and not check.failed and suggestions:
         return Settled(send_back=send_back, verified=[], pending=suggestions, withheld=0)
@@ -104,6 +123,8 @@ def settle(model_suggestions: list[dict], send_back: list[str], pull: dict, chec
     verified_keys = {normalized(entry["wording"]) for entry in verified}
 
     def keep_verified_only(item: str) -> str:
+        if item in carried:
+            return item
         for wording in quoted_wording(item, in_diff):
             if normalized(wording) not in verified_keys:
                 item = item.replace(f"\"{wording}\"", WITHHELD).replace(f"“{wording}”", WITHHELD)
