@@ -49,7 +49,10 @@ file, skip the lines that declare the setting (`"name": "<settingName>"`) and re
 up to what it decides. Name each effect the way a reader would notice it: "changes which referral
 the event is attributed to", not "changes `selectors`".
 
-Open the gap ticket with tech's
+The docs judge files the gap ticket for a pull request and hands it to Garry or Ada
+([`.agents/pr-judge/RUBRIC.md`](../../pr-judge/RUBRIC.md) » Product gaps). Its comment on the pull
+request names the ticket, so add the list above to the ticket rather than opening a second one.
+For a gap found outside a pull request, open the ticket with tech's
 [`opening-tickets`](../../../../../.agents/skills/opening-tickets/SKILL.md). It holds the
 reader's goal, the setting that would have to exist, and the list above.
 
