@@ -21,7 +21,7 @@ The test container changes how events are reported, not what they trigger. For e
 
 To route information to a "test" container, one of the following methods must be used.
 
-The dashboard offers the containers `all`, `production`, `test`, `pending-review`, and `bot`. An event routed to any other container name is stored, but it appears in none of the dashboard views, so a figure that looks too low is worth decomposing per container before you conclude that events were lost.
+The My Extole program dashboard shows `production`, or `test` when test mode is on. An event routed to any other container is stored, but the dashboard does not count it, so a figure that looks too low is worth decomposing per container in a report before you conclude that events were lost. A report's container parameter accepts `all`, `production`, `test`, `bot`, and `pending-review`.
 
 ### Put Testing Sites in a Test Container
 
@@ -122,14 +122,15 @@ When uploading batch event files, you can add a column with a header of "contain
 
 Extole picks the container for each event from the request that carries that event. It uses the first of these that applies:
 
-1. The request names a container, with the `container` cookie, the `X-Extole-Container` header, or a `container` parameter. The event goes to that container.
-2. The request's origin is a site that the program lists as a test site. The event goes to `test`.
-3. Extole identifies the request as automated, for example a blocked user agent or a page-preview request. The event goes to `bot`.
-4. Otherwise, the event goes to `production`.
+1. The request names a sandbox, with the `X-Extole-Sandbox` header or a `sandbox` value in the event's data. The event goes to that sandbox's container. See [Sandboxes](/technical/integration-overview/sandboxes).
+2. The request names a container, with the `container` cookie, the `X-Extole-Container` header, or a `container` parameter. The event goes to that container.
+3. The request's origin is a site that the program lists as a test site. The event goes to `test`.
+4. Extole identifies the request as automated, for example a blocked user agent or a page-preview request. The event goes to `bot`.
+5. Otherwise, the event goes to `production`.
 
 A prehandler set up on your account can also set an event's container.
 
-The cookie and the header apply to requests that a browser or a consumer API client sends to your program domain. An event your own server sends through the client API ignores them. To put that event in `test`, include `container` in the event's data, as in **Include a Test Container in the Parameters of Your API Call** above.
+The cookie and the headers apply to requests that a browser or a consumer API client sends to your program domain. An event your own server sends through the client API ignores them. To put that event in `test`, include `container` in the event's data, as in **Include a Test Container in the Parameters of Your API Call** above. To put it in a sandbox, include `sandbox` in the event's data.
 
 ### A Container Does Not Carry Over to Later Events
 
@@ -153,5 +154,25 @@ So a test shows whether a person earns a reward. It does not show your real rewa
 - **How Extole finds it:** by its name, `Default Test Reward`, ignoring case. Only one reward in your account that is not archived can have that name. Whatever type and value you give it is what a test person receives.
 - **When your account has none:** a test event that earns a reward gets no reward. Extole sends your account a warning [notification](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) instead.
 - **In production:** Extole does not issue the Default Test Reward to a person in the `production` container. Before a campaign goes live, set each of its rewards to your live reward, as described in [How to Push Your Test Campaign Live](/guides/programs-and-campaigns/managing-campaigns/how-to-push-your-test-campaign-live).
+
+[//]: ___
+
+## Moving Events That Are Already Recorded
+
+[//]: # "Can Extole take test events out of my dashboard after they are recorded?"
+
+When events reach the wrong container, for example a test run without the container cookie or a file uploaded for the wrong people, Extole Support can move the recorded events to the container they belong in. Once moved to `production` or `test`, the events count in that view of the dashboard.
+
+Before you ask, make sure new events reach the right container, as described in **How Extole Picks an Event's Container** above. Otherwise new events keep landing in the wrong container after the move.
+
+To ask for a move, send Extole Support:
+
+- **The people or the events:** email addresses, person IDs, or event IDs.
+- **Which events:** the event names and the date range, when not every event for those people should move.
+- **The destination:** the container the events belong in, such as `test` or `production`.
+
+Extole moves the recorded events in your reports and dashboards, the same events and their journeys on each person's profile, the referrals between advocates and their friends, and the rewards those events earned. Extole moves a reward without changing its state, so a reward already sent stays sent. Emails already sent and webhooks already dispatched are not undone.
+
+The dashboard shows the move within about 20 minutes. A report that already ran keeps the results it had, so run it again to see the change.
 
 [//]: ___
