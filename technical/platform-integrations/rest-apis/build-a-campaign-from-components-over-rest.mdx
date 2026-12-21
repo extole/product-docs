@@ -14,12 +14,10 @@ evaluates each condition.
 
 ## Start from the Custom Campaign Template
 
-[List duplicatable campaigns](/api-reference/campaigns/list-duplicatable-campaigns) returns the
-templates your account can copy. Select the row whose `name` is `Custom Campaign Template`. Match
-on the name, because other templates can share its `program_type`, `empty-campaign`.
-
-[Duplicate a campaign](/api-reference/campaigns/duplicate-a-campaign) creates your copy as a
-draft. Send the `name` of the new campaign and the `program_label` of the program it belongs to.
+List the campaign templates and copy one as
+[Find Components Over REST](/technical/platform-integrations/rest-apis/find-components-over-rest#example-campaign-templates)
+describes. The row to copy is the one whose `display_name` is `Custom Campaign Template`, and your
+copy is a draft.
 
 | Component | Absolute name | What it is |
 |---|---|---|
@@ -44,12 +42,18 @@ type. A Flow Builder campaign needs `campaign-v10.0` on its root, and the templa
 
 For each component:
 
-1. Call [List duplicatable component summaries](/api-reference/components/list-duplicatable-component-summaries)
-   with `target_component_id` set to the parent's id and `target_setting_name` set to the socket.
-   The response lists only the sources that fit that socket.
-2. Choose the source. The template sources are `template_role`, `template_journey`,
-   `template_tracked_business_event`, and `reward_core`. When two rows share a name, take the row
-   whose `owner` is `EXTOLE`.
+1. List the sources that fit the parent's socket, as
+   [Find a Component That Fits a Socket](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-component-that-fits-a-socket)
+   describes.
+2. Choose the source. The template sources are `template_role`, `template_journey`, and
+   `reward_core`. For a business event that your systems start, copy one of Extole's named
+   business events, such as `registered`, `purchased`, or `completed`, and give it your event's
+   name: its **Triggered By** can select a trigger event declared on an extension. A copy of
+   `template_tracked_business_event` or another template business event selects only from its own
+   campaign, so use it for a business event that another business event in the campaign starts.
+   When two rows share a name, keep the row from Extole's library, as
+   [Find a Template](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-template)
+   describes.
 3. Call [Duplicate a component](/api-reference/components/duplicate-a-component) with
    `target_campaign_id`, `target_component_absolute_name` for the parent, `target_setting_name` for
    the socket, and `component_display_name`. The copy takes its name from the display name:
@@ -60,13 +64,24 @@ For each component:
 A copy brings the children of its source. `reward_core` arrives with its reward rules, and
 **Publish Event Data** arrives with a person identification.
 
+A write that returns `campaign_concurrent_update` reached the campaign while another write to it
+was still in progress. Send the same call again after a few seconds. Send the writes to one
+campaign one after another, not in parallel.
+
 For the promotion and the invitation, copy these sources:
 
 | Part of the flow | Source | Parent | Socket | What arrives with it |
 |---|---|---|---|---|
 | The promotion is viewed and clicked | `promotion_viewed` and `promotion_clicked` | A journey of your own | `businessEvents` | The two business events |
-| The invitation is shared | The `share` journey | The first person's role | `journeys` | `shared`, the share emails, the share link, and a targeting scenario |
+| The invitation is shared | `template_share_journey`, shown as **Share** | The first person's role | `journeys` | `shared`, the share link, the share and welcome emails, the quality rules for sharing, and a targeting scenario that lets everyone in the US and Canada share |
 | The invitation is clicked | The `new_customer` journey | The second person's role | `journeys` | `share_clicked` and its landing destination |
+
+The share journey's emails arrive with Extole's standard referral copy, which is written for a
+store: the share email offers the friend a reward off a purchase. The copy reads your company's
+name from `companyName` and the friend's reward from `friendReward`, so set both on your campaign.
+Until you do, the emails show "Your Company" and "$20". To write your own share message, set
+`shareEmailMessageFromAdvocate` on your campaign, or set the subject and message on each email.
+A value that your campaign sets replaces the journey's default.
 
 Set `sequence` on every journey, in the order of your flow across the roles, because a copy keeps
 the number of its source. `sequence` on a business event orders the events of a journey, and on a
@@ -74,19 +89,36 @@ role orders the columns.
 
 ## Set the Trigger of Each Business Event
 
-The **Triggered By** setting, `triggerEvent`, names the event that starts the business event.
-[How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) covers the trigger
-events your systems send, and
-[Select components for a component reference list](/api-reference/components/select-components-for-a-component-reference-list)
-sets the reference.
+The **Triggered By** setting, `triggerEvent`, names the trigger event that starts the business
+event. For an event your backend sends:
 
-While **Triggered By** is empty, the **Triggered by Input Event** rule starts the business event.
-Copy `input_event` into the business event's `triggerRules` socket, and set its
-`triggerEventNames` to the names of the events your systems send.
+1. Find the **Event API** extension: [List campaigns](/api-reference/campaigns/list-campaigns)
+   returns it as a campaign of type `EXTENSION`, and its `event_api` component has the
+   `integrationEvents` socket. If the account already declares the event's name there, reuse that
+   declaration and go to step 4.
+2. Copy a declaration into `integrationEvents`. List the duplicatable component summaries for that
+   socket: the rows of type `event-api-trigger-event-v10.0` include named events, such as
+   `account_opened`, and `event_api_trigger_event` for a name of your own. Its
+   `component_display_name` names the copy, as for any copy: give it the exact event name your
+   systems send.
+3. Publish the Event API campaign with [Publish a campaign](/api-reference/campaigns/publish-a-campaign).
+   A business event selects from another campaign's published version only.
+4. Call [List selectable components](/api-reference/components/list-selectable-components-for-a-component-reference-list)
+   for the business event's `triggerEvent` setting, and then
+   [Select components for a component reference list](/api-reference/components/select-components-for-a-component-reference-list)
+   with the declaration's id in `component_ids`.
 
-Give a business event one starting trigger: **Triggered By**, or the **Triggered by Input Event**
-rule. A business event that another business event or **Publish Event Data** starts has
-**Triggered By** only.
+When the list does not hold the declaration, and Select returns `component_not_selectable`, the
+business event is a copy of a template business event, which selects only from its own campaign.
+Copy a named business event in its place, as step 2 under Add Each Component After Its Parent
+describes, and select the declaration in the new copy.
+
+A business event with a selection starts on that trigger event alone and needs no input-event
+rule. A business event that another business event or **Publish Event Data** starts selects that
+business event in **Triggered By**. For a website tag, an app, or a file, declare the event on the
+matching extension, as
+[How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) describes, and
+select it the same way.
 
 ## Add the Rules
 
@@ -123,6 +155,36 @@ A custom reward with `auto_fulfillment_enabled` and `reward_email_auto_send_enab
 is fulfilled and sent inside Extole, with no call to your systems. Create one for each reward in a
 new campaign, so a test person earns the reward and receives the reward email before your
 fulfillment exists. Replace it when your fulfillment is ready.
+
+## Add the Experiences
+
+[Building a Marketing Campaign](/technical/configuring-extole/building-a-marketing-campaign#add-the-experiences-people-see)
+says which experiences a program needs. Each is a component that you copy into its socket:
+
+| Experience | Source | Parent | Socket |
+|---|---|---|---|
+| A call-to-action on a zone | A call-to-action from Extole's promotions library, such as `banner`, `overlay`, or `call_to_action` | `promotion_viewed` | `onsitePromotions` |
+| A promotion email | `generic_promotion_email` | `promotion_viewed` | `emailPromotions` |
+| A reward email | `reward_email` | The reward's `reward_issuer` | `sendActions` |
+
+For a call-to-action:
+
+1. Set `component_display_name` to the zone name your site requests, such as `Homepage Banner` for
+   `homepage_banner`.
+2. Declare the zone on the **JavaScript SDK** extension, under its `zoneEvents` socket (**Tagged
+   CTAs**): copy the named zone, such as `homepage_banner`, or `sdk_zone_event` for a zone of your
+   own, then publish the extension.
+3. Select the declaration in the call-to-action's `triggerEvent`, as for a business event.
+4. Set `heading` and the other text for the program, and `popupZoneName` to the experience that a
+   click opens. A copy arrives with referral text and default reward amounts.
+5. When a click should open a page on your own site, as in a program with no share experience, set
+   `redirectToPromoteDestination` to `true`. Copy `promote_destination` into the `clickBehavior`
+   socket of `promotion_clicked`, and set its `promoteDestinationUrl` to that page.
+
+Set each email's `subject`, heading, and message for the program. The sender and company details
+come from the account's **My Account** settings.
+[Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#check-a-draft-without-a-browser)
+covers how to check each one.
 
 ## Remove the Components You Do Not Use
 
