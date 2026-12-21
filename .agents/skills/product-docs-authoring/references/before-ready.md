@@ -125,16 +125,16 @@ check would ask for before the A/B, not after it.
    `--floor-only` also prints the model's verdict on the claims and the rubric.
 2. Run the source check again on the head commit, as step 4 of the author's check says, until
    it exits 0. A round's edits add sentences that step 4 did not read, and the judge sends back
-   a PR that adds a sentence the source check contradicts. Without the key that check needs,
+   a PR whose claim is `contradicted` or `partly`. Without the key that check needs,
    start tech's `docs-claim-verify` workflow for the draft with `pull_request=<number>` and
    `dry_run=true`, and read the claims table in the `verify` job's log. A dry run reads a draft
    and posts nothing.
 3. Run the blind A/B on the draft without `--post`, as the tech skill says. It builds its own
    previews, so it needs `MINTLIFY_API_KEY` and `MINTLIFY_PROJECT_ID`.
 
-When a round ends with the floor clear, no claim contradicted and the A/B at `improved`, post
-that run's result with `bin/e-reason-ab report <output directory> --post` from tech. Write the
-number of rounds and each round's outcome in the body's **Proof** section. Then mark the PR
-ready, and push nothing after it.
+When a round ends with the floor clear, no claim `contradicted` or `partly`, and the A/B at
+`improved`, post that run's result with `bin/e-reason-ab report <output directory> --post` from
+tech. Write the number of rounds and each round's outcome in the body's **Proof** section. Then
+mark the PR ready, and push nothing after it.
 
 A merge of `main` that changes none of the PR's files keeps the posted result current.
