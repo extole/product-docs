@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from closing_references import armed_references
+import reason_ab
 
 REQUIRED_CHECK = "validate"
 MECHANISM_PREFIXES = (
@@ -32,12 +33,11 @@ MDX_PATH = re.compile(r"^(guides|product|technical|news|runbooks)/.+\.mdx$")
 
 # Draft internal-only term list (README §11.4); the docs owner edits via rubric changes.
 INTERNAL_TERM_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("show-expert", re.compile(r"\bShow Expert\b", re.I)),
-    ("expert-setting", re.compile(r"\bExpert setting\b", re.I)),
     ("version-label", re.compile(r"(?<![/\w])\bv\d+(?:\.\d+)?\b(?![/\w])")),
     ("ticket-key", re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")),
     ("slack-link", re.compile(r"https?://[^\s]*slack\.com/", re.I)),
     ("internal-repo", re.compile(r"\bextole/[a-z0-9_-]+\b", re.I)),
+    ("client-id", re.compile(r"client_id=\d{6,}")),
     ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
 ]
 
@@ -62,6 +62,16 @@ ABSOLUTE_DOCS_LINK = re.compile(r"https?://docs\.extole\.com/", re.I)
 SECTION_HEADING = re.compile(r"^\+#{1,6}\s+(.+)$", re.MULTILINE)
 ADDED_LINE = re.compile(r"^\+(?!\+\+\+)(.*)$", re.MULTILINE)
 
+BOLD_TERM = re.compile(r"\*\*([^*\n]+?)\*\*")
+ADDED_HEADING = re.compile(r"^#{1,6}\s+(.+)$", re.MULTILINE)
+TABLE_FIRST_CELL = re.compile(r"^\s*\|\s*([^|\n]+?)\s*\|", re.MULTILINE)
+TABLE_SEPARATOR_CELL = re.compile(r":?-+:?")
+MINIMUM_SUBJECT_LENGTH = 4
+MAXIMUM_PAGES_PER_SUBJECT = 6
+MAXIMUM_LINES_PER_SUBJECT = 2
+MAXIMUM_LINE_LENGTH = 240
+GIT_GREP_NO_MATCH = 1
+
 
 @dataclass
 class FloorResult:
@@ -81,6 +91,8 @@ class FloorResult:
     commits_behind_main: int = 0
     pages_changed_on_main: list[str] = field(default_factory=list)
     corpus_duplicates: list[str] = field(default_factory=list)
+    subjects_on_other_pages: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    subjects_too_common: list[str] = field(default_factory=list)
     body_lines_missing: list[str] = field(default_factory=list)
     body_lines_required: bool = False
     reach_exact_failures: list[str] = field(default_factory=list)
@@ -89,7 +101,13 @@ class FloorResult:
     fork: bool = False
     diff_truncated: bool = False
     preview_unreachable: bool = False
+    preview_host: str | None = None
     tool_failures: list[str] = field(default_factory=list)
+    reason_ab_decision: str = reason_ab.NOT_REQUIRED
+    reason_ab_reason: str = "no hypothesis, not required"
+    send_back_rounds: int = 0
+    author_paused: bool = False
+    author_stops_by_round_count: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -115,12 +133,17 @@ def section_headings_from_patch(patch: str) -> set[str]:
 
 def validate_check(repo: str, sha: str) -> tuple[str | None, bool]:
     try:
-        runs = gh_json([
-            "api", f"repos/{repo}/commits/{sha}/check-runs", "--paginate",
-            "--jq", f'[.check_runs[] | select(.name == "{REQUIRED_CHECK}")]',
+        pages = gh_json([
+            "api", f"repos/{repo}/commits/{sha}/check-runs", "--paginate", "--slurp",
         ])
     except Exception as error:  # noqa: BLE001
         return None, False
+    runs = [
+        row
+        for page in pages or []
+        for row in page.get("check_runs") or []
+        if row.get("name") == REQUIRED_CHECK
+    ]
     if not runs:
         return None, False
     latest = max(runs, key=lambda row: row.get("started_at") or "")
@@ -237,12 +260,12 @@ def other_open_on_paths(repo: str, number: int, paths: set[str]) -> dict[str, li
     for row in open_prs or []:
         if row["number"] == number:
             continue
-        detail = gh_json([
-            "api", f"repos/{repo}/pulls/{row['number']}/files", "--paginate",
-            "--jq", "[.[].filename]",
-        ])
+        changed = {
+            entry["filename"]
+            for entry in gh_json(["api", f"repos/{repo}/pulls/{row['number']}/files", "--paginate"]) or []
+        }
         for path in paths:
-            if path in detail:
+            if path in changed:
                 by_path[path].append({"number": row["number"], "title": row.get("title", "")})
     return by_path
 
@@ -263,10 +286,12 @@ def preview_host_from_comments(comment_bodies: list[str]) -> str | None:
 
 
 def mintlify_preview_host(repo: str, number: int, branch: str) -> str | None:
-    bodies = gh_json([
-        "api", f"repos/{repo}/issues/{number}/comments", "--paginate",
-        "--jq", '[.[] | select(.user.login == "mintlify[bot]") | .body]',
-    ]) or []
+    comments = gh_json(["api", f"repos/{repo}/issues/{number}/comments", "--paginate"]) or []
+    bodies = [
+        comment.get("body") or ""
+        for comment in comments
+        if (comment.get("user") or {}).get("login") == "mintlify[bot]"
+    ]
     return preview_host_from_comments(bodies) or preview_host(branch)
 
 
@@ -304,8 +329,7 @@ def new_page_titles(files: list[dict], head_sha: str) -> dict[str, str]:
 def pages_with_same_title(titles: dict[str, str], base_sha: str) -> list[str]:
     listing = run(["git", "grep", "-i", "-E", r"^title:", base_sha, "--", *CONTENT_PREFIXES]).stdout
     existing: dict[str, str] = {}
-    for line in listing.splitlines():
-        _, path, rest = line.split(":", 2)
+    for path, rest in grep_matches(listing):
         match = FRONTMATTER_TITLE.search(rest)
         if match:
             existing.setdefault(normalized_title(match.group(1)), path)
@@ -318,6 +342,60 @@ def pages_with_same_title(titles: dict[str, str], base_sha: str) -> list[str]:
 
 def normalized_title(title: str) -> str:
     return re.sub(r"\s+", " ", title.strip().strip("\"'")).lower()
+
+
+def added_subjects(patch: str) -> set[str]:
+    added = added_text_from_patch(patch)
+    candidates = [match.group(1) for match in BOLD_TERM.finditer(added)]
+    candidates += [match.group(1) for match in ADDED_HEADING.finditer(added)]
+    candidates += [
+        match.group(1) for match in TABLE_FIRST_CELL.finditer(added)
+        if not TABLE_SEPARATOR_CELL.fullmatch(match.group(1))
+    ]
+    return {
+        subject for subject in (re.sub(r"[*`]", "", candidate).strip() for candidate in candidates)
+        if len(subject) >= MINIMUM_SUBJECT_LENGTH and re.search(r"[A-Za-z]", subject)
+    }
+
+
+def lines_naming_on(base_sha: str) -> Callable[[str], list[tuple[str, str]]]:
+    def lines_naming(subject: str) -> list[tuple[str, str]]:
+        result = run(["git", "grep", "-i", "-F", "-e", subject, base_sha, "--", *CONTENT_PREFIXES])
+        if result.returncode > GIT_GREP_NO_MATCH:
+            raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+        return grep_matches(result.stdout)
+    return lines_naming
+
+
+def grep_matches(output: str) -> list[tuple[str, str]]:
+    matches: list[tuple[str, str]] = []
+    for line in output.split("\n"):
+        if line:
+            _, path, text = line.split(":", 2)
+            matches.append((path, text.strip()))
+    return matches
+
+
+def subjects_on_other_pages(
+    subjects_by_page: dict[str, set[str]],
+    lines_naming: Callable[[str], list[tuple[str, str]]],
+) -> tuple[dict[str, dict[str, list[str]]], list[str]]:
+    found: dict[str, dict[str, list[str]]] = {}
+    too_common: list[str] = []
+    for page, subjects in sorted(subjects_by_page.items()):
+        for subject in sorted(subjects):
+            lines_by_other_page: dict[str, list[str]] = {}
+            for path, text in lines_naming(subject):
+                if path != page:
+                    lines_by_other_page.setdefault(path, []).append(text[:MAXIMUM_LINE_LENGTH])
+            if len(lines_by_other_page) > MAXIMUM_PAGES_PER_SUBJECT:
+                too_common.append(f"{subject} ({len(lines_by_other_page)} pages)")
+                continue
+            for path, texts in lines_by_other_page.items():
+                entry = found.setdefault(path, {"subjects": [], "lines": []})
+                entry["subjects"].append(subject)
+                entry["lines"].extend(texts[:MAXIMUM_LINES_PER_SUBJECT])
+    return found, too_common
 
 
 def changed_files_identical_on_main(files: list[dict], base_sha: str, head_sha: str) -> bool:
@@ -443,6 +521,13 @@ def compute_floor(
             files, base_sha, head_sha,
         )
         floor.corpus_duplicates = pages_with_same_title(new_page_titles(files, head_sha), base_sha)
+        floor.subjects_on_other_pages, floor.subjects_too_common = subjects_on_other_pages(
+            {
+                entry["filename"]: added_subjects(entry.get("patch") or "")
+                for entry in files if MDX_PATH.match(entry["filename"])
+            },
+            lines_naming_on(base_sha),
+        )
     except subprocess.CalledProcessError as error:
         floor.tool_failures.append(f"git against main: {str(error.stderr or error).strip()[:200]}")
     created = pull.get("createdAt") or merge_state.get("createdAt") or ""
@@ -451,6 +536,11 @@ def compute_floor(
     for key, pattern in BODY_LINE_PATTERNS.items():
         if not pattern.search(body):
             floor.body_lines_missing.append(key)
+    decision = reason_ab.decide(body, pull["reason_ab"], head_sha)
+    floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
+    floor.send_back_rounds = pull["send_back_rounds"]
+    floor.author_paused = pull.get("author_paused", False)
+    floor.author_stops_by_round_count = pull.get("author_stops_by_round_count", True)
 
     if skip_preview or is_fork:
         return floor
@@ -460,6 +550,7 @@ def compute_floor(
         floor.preview_unreachable = True
         floor.tool_failures.append(f"no Mintlify preview host for branch {head!r}")
         return floor
+    floor.preview_host = host
 
     absent_strings = deleted_sentences(pull.get("files") or [])
     try:
