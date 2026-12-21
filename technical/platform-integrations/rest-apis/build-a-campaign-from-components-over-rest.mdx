@@ -14,12 +14,10 @@ evaluates each condition.
 
 ## Start from the Custom Campaign Template
 
-[List duplicatable campaigns](/api-reference/campaigns/list-duplicatable-campaigns) returns the
-templates your account can copy. Select the row whose `name` is `Custom Campaign Template`. Match
-on the name, because other templates can share its `program_type`, `empty-campaign`.
-
-[Duplicate a campaign](/api-reference/campaigns/duplicate-a-campaign) creates your copy as a
-draft. Send the `name` of the new campaign and the `program_label` of the program it belongs to.
+List the campaign templates and copy one as
+[Find Components Over REST](/technical/platform-integrations/rest-apis/find-components-over-rest#example-campaign-templates)
+describes. The row to copy is the one whose `display_name` is `Custom Campaign Template`, and your
+copy is a draft.
 
 | Component | Absolute name | What it is |
 |---|---|---|
@@ -44,16 +42,18 @@ type. A Flow Builder campaign needs `campaign-v10.0` on its root, and the templa
 
 For each component:
 
-1. Call [List duplicatable component summaries](/api-reference/components/list-duplicatable-component-summaries)
-   with `target_component_id` set to the parent's id and `target_setting_name` set to the socket.
-   The response lists only the sources that fit that socket.
+1. List the sources that fit the parent's socket, as
+   [Find a Component That Fits a Socket](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-component-that-fits-a-socket)
+   describes.
 2. Choose the source. The template sources are `template_role`, `template_journey`, and
    `reward_core`. For a business event that your systems start, copy one of Extole's named
    business events, such as `registered`, `purchased`, or `completed`, and give it your event's
    name: its **Triggered By** can select a trigger event declared on an extension. A copy of
    `template_tracked_business_event` or another template business event selects only from its own
    campaign, so use it for a business event that another business event in the campaign starts.
-   When two rows share a name, take the row whose `owner` is `EXTOLE`.
+   When two rows share a name, keep the row from Extole's library, as
+   [Find a Template](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-template)
+   describes.
 3. Call [Duplicate a component](/api-reference/components/duplicate-a-component) with
    `target_campaign_id`, `target_component_absolute_name` for the parent, `target_setting_name` for
    the socket, and `component_display_name`. The copy takes its name from the display name:
@@ -64,13 +64,24 @@ For each component:
 A copy brings the children of its source. `reward_core` arrives with its reward rules, and
 **Publish Event Data** arrives with a person identification.
 
+A write that returns `campaign_concurrent_update` reached the campaign while another write to it
+was still in progress. Send the same call again after a few seconds. Send the writes to one
+campaign one after another, not in parallel.
+
 For the promotion and the invitation, copy these sources:
 
 | Part of the flow | Source | Parent | Socket | What arrives with it |
 |---|---|---|---|---|
 | The promotion is viewed and clicked | `promotion_viewed` and `promotion_clicked` | A journey of your own | `businessEvents` | The two business events |
-| The invitation is shared | The `share` journey of a Refer A Friend campaign in your account; Extole's library has none of its own | The first person's role | `journeys` | `shared`, the share emails, the share link, and a targeting scenario |
+| The invitation is shared | `template_share_journey`, shown as **Share** | The first person's role | `journeys` | `shared`, the share link, the share and welcome emails, the quality rules for sharing, and a targeting scenario that lets everyone in the US and Canada share |
 | The invitation is clicked | The `new_customer` journey | The second person's role | `journeys` | `share_clicked` and its landing destination |
+
+The share journey's emails arrive with Extole's standard referral copy, which is written for a
+store: the share email offers the friend a reward off a purchase. The copy reads your company's
+name from `companyName` and the friend's reward from `friendReward`, so set both on your campaign.
+Until you do, the emails show "Your Company" and "$20". To write your own share message, set
+`shareEmailMessageFromAdvocate` on your campaign, or set the subject and message on each email.
+A value that your campaign sets replaces the journey's default.
 
 Set `sequence` on every journey, in the order of your flow across the roles, because a copy keeps
 the number of its source. `sequence` on a business event orders the events of a journey, and on a
@@ -87,9 +98,9 @@ event. For an event your backend sends:
    declaration and go to step 4.
 2. Copy a declaration into `integrationEvents`. List the duplicatable component summaries for that
    socket: the rows of type `event-api-trigger-event-v10.0` include named events, such as
-   `account_opened`, and `event_api_trigger_event` for a name of your own. Set
-   `component_display_name` so that the copy's name is the exact event name your systems send:
-   `Member Joined` becomes `member_joined`.
+   `account_opened`, and `event_api_trigger_event` for a name of your own. Its
+   `component_display_name` names the copy, as for any copy: give it the exact event name your
+   systems send.
 3. Publish the Event API campaign with [Publish a campaign](/api-reference/campaigns/publish-a-campaign).
    A business event selects from another campaign's published version only.
 4. Call [List selectable components](/api-reference/components/list-selectable-components-for-a-component-reference-list)
