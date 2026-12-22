@@ -27,6 +27,14 @@ DIFF = f"""diff --git a/{PAGE} b/{PAGE}
 """
 
 
+HYPOTHESIS_BODY = """## Hypothesis
+
+```json
+{"criteria": [{"id": "c1", "text": "Names journey priority as the decision"}]}
+```
+"""
+
+
 def pull(login="josmolets", is_bot=False, **extra):
     return {"number": 7, "state": "OPEN", "isDraft": False, "isCrossRepository": False, "headRefOid": HEAD,
             "baseRefName": "main", "author": {"login": login, "is_bot": is_bot}, **extra}
@@ -147,6 +155,15 @@ class FixTests(unittest.TestCase):
         self.assertEqual(elza_bot.fix_commits_since(commits, ""), 2)
         self.assertEqual(elza_bot.fix_commits_since(commits, "2026-12-15T09:00:00Z"), 1)
 
+    def test_nothing_is_pushed_on_a_pull_request_whose_hypothesis_a_push_would_leave_untested(self):
+        self.assertTrue(elza_bot.may_push_fixes("Adds a page.", [], ""))
+        self.assertFalse(elza_bot.may_push_fixes(HYPOTHESIS_BODY, [], ""))
+
+    def test_the_fix_rounds_are_bounded(self):
+        fixes = [commit("elza-bot: scope in a.mdx")] * elza_bot.MAXIMUM_FIX_COMMITS_SINCE_A_PERSON
+        self.assertTrue(elza_bot.may_push_fixes("", fixes[1:], ""))
+        self.assertFalse(elza_bot.may_push_fixes("", fixes, ""))
+
     def test_a_pull_request_that_holds_a_fix_is_not_approved(self):
         self.assertIn("holds a fix", blockers(holds_a_fix=True)[0])
 
@@ -159,6 +176,12 @@ class PromptTests(unittest.TestCase):
         self.assertEqual(elza_bot.SOURCE_REPOSITORIES, ("pluribus", "creative", "showtime"))
         self.assertIn("Never give a path, a symbol, a line or a quote", prompt)
         self.assertIn(f"{PAGE}: 11-13", prompt)
+
+
+    def test_the_prompt_carries_the_criteria_that_a_fix_must_keep(self):
+        prompt = elza_bot.build_prompt("extole/product-docs", pull(body=HYPOTHESIS_BODY), "b" * 40, "judge.json",
+                                       elza_bot.added_lines(DIFF), [], [])
+        self.assertIn("- c1: Names journey priority as the decision", prompt)
 
 
 class ApprovalTests(unittest.TestCase):
