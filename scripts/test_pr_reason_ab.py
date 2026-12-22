@@ -217,7 +217,7 @@ class ConversationWithoutHypothesisTests(unittest.TestCase):
         self.assertEqual(named, "cnv-7b456300-d0c8")
         decision = reason_ab.decide("Question: x", None, [], named)
         self.assertEqual((decision.kind, steps(decision)["verdict"]), ("hold", "needs-human"))
-        self.assertIn("own agent author names the rated conversation `cnv-7b456300-d0c8`", decision.reason)
+        self.assertIn("the agent that works this pull request names the rated conversation `cnv-7b456300-d0c8`", decision.reason)
         unproven = reason_ab.decide("Question: x", None, ["conversation-unproven"], named)
         self.assertEqual(unproven.kind, "unproven")
 
@@ -227,6 +227,12 @@ class ConversationWithoutHypothesisTests(unittest.TestCase):
         self.assertIsNone(reason_ab.conversation_named_by_its_agent(
             [comment("Rated conversation: `cnv-7b456300-d0c8`.", login="ekthayer")], "ekthayer"))
         self.assertEqual(reason_ab.decide("Question: x", None, [], None).kind, "not-required")
+
+    def test_garrys_adoption_line_counts_on_a_pull_request_another_account_opened(self):
+        adoption = comment("Opened working ENG-1.\n\nRated conversation: `cnv-7b456300-d0c8`.", login=GARRY)
+        answer = comment("That is the same gap as cnv-7b456300-d0c8.", login=GARRY)
+        self.assertEqual(reason_ab.conversation_named_by_its_agent([adoption], "someone"), "cnv-7b456300-d0c8")
+        self.assertIsNone(reason_ab.conversation_named_by_its_agent([answer], "someone"))
 
     def test_the_judge_reads_the_conversation_from_the_comments_it_already_fetches(self):
         adoption = comment("Opened working ENG-1.\n\nRated conversation: `cnv-7b456300-d0c8`.", login=GARRY)
@@ -242,9 +248,10 @@ class ConversationWithoutHypothesisTests(unittest.TestCase):
             pull = pr_judge.pull_request("extole/product-docs", 1)
         self.assertEqual(pull["agent_conversation"], "cnv-7b456300-d0c8")
 
-    def test_the_floor_holds_a_change_whose_agent_author_named_a_conversation(self):
+    def test_the_floor_holds_a_change_whose_agent_named_a_conversation_and_labelled_it_itself(self):
         import pr_floor
-        pull = {"number": 1, "body": "Question: x", "files": [], "labels": [], "reason_ab": None, "send_back_rounds": 0,
+        pull = {"number": 1, "body": "Question: x", "files": [], "labels": [{"name": "conversation-unproven"}],
+                "labels_a_person_added": [], "reason_ab": None, "send_back_rounds": 0,
                 "headRepository": {"nameWithOwner": "extole/product-docs"}, "agent_conversation": "cnv-7b456300-d0c8"}
         with mock.patch.object(pr_floor, "validate_check", return_value=("success", [])), \
              mock.patch.object(pr_floor, "navigation_delta", return_value=[]), \
@@ -300,18 +307,30 @@ class CompanionTests(unittest.TestCase):
     def test_a_companion_the_judge_cannot_read_is_one_question_for_a_person(self):
         decision = self.decided(None)
         self.assertEqual(decision.kind, "hold")
-        self.assertIn("in a repository this judge cannot read. A person checks whether it has merged", decision.reason)
+        self.assertIn("this judge cannot tell whether that text is what merged there. A person checks it", decision.reason)
 
     def test_whether_a_companion_pull_request_merged_is_read_with_the_judges_token(self):
         companion = reason_ab.Companion("catalog", "extole/catalog#1334", "6873660d94")
-        for answer, merged in ((ran(stdout="2026-12-20T10:00:00Z\n"), True), (ran(stdout="\n"), False), (ran(1), None)):
-            with mock.patch.object(pr_judge, "run", return_value=answer) as call:
+        def pull(merged_at, head="a" * 40, merge_commit="c" * 40):
+            return ran(stdout=json.dumps({"merged_at": merged_at, "head": {"sha": head}, "merge_commit_sha": merge_commit}))
+
+        parents = ran(stdout="b" * 40 + "\n" + "a" * 40 + "\n")
+        merged_at = "2026-12-20T10:00:00Z"
+        for case, answers, merged in (
+            ("merged at the replayed head", [pull(merged_at), parents], True),
+            ("merged after more commits", [pull(merged_at, head="d" * 40), parents], None),
+            ("replayed after it merged", [pull(merged_at, merge_commit="6873660d94" + "0" * 30)], True),
+            ("open", [pull(None)], False),
+            ("unreadable pull request", [ran(1)], None),
+            ("unreadable replayed commit", [pull(merged_at), ran(1)], None),
+        ):
+            with self.subTest(case), mock.patch.object(pr_judge, "run", side_effect=answers) as call:
                 self.assertIs(pr_judge.companion_merged(companion), merged)
-            self.assertIn("repos/extole/catalog/pulls/1334", call.call_args.args[0])
+                self.assertIn("repos/extole/catalog/pulls/1334", call.call_args_list[0].args[0])
 
     def test_whether_a_companion_commit_merged_is_read_from_the_default_branch(self):
         companion = reason_ab.Companion("catalog", "my-branch", "6873660d94")
-        for compared, merged in (("behind", True), ("identical", True), ("diverged", False)):
+        for compared, merged in (("behind", True), ("identical", True), ("diverged", None)):
             with mock.patch.object(pr_judge, "run", side_effect=[ran(stdout="master\n"), ran(stdout=compared + "\n")]):
                 self.assertIs(pr_judge.companion_merged(companion), merged)
         with mock.patch.object(pr_judge, "run", return_value=ran(1)):
@@ -333,7 +352,41 @@ class CompanionTests(unittest.TestCase):
         self.assertIn("which has not merged there", reason_ab.decide(HYPOTHESIS, pull["reason_ab"], []).reason)
 
 
+class ResultThatDoesNotProveTheChangeTests(unittest.TestCase):
+    def test_an_improved_result_the_report_flags_as_unmeasured_is_held(self):
+        for flag in ("change-not-reached", "criteria-never-met", "answer-not-visible", "tools-failed"):
+            with self.subTest(flag):
+                decision = decide(comment(IMPROVED.replace("reason-ab: improved", f"reason-ab: improved\n{flag}: why.")))
+                self.assertEqual((decision.kind, steps(decision)["verdict"]), ("hold", "needs-human"))
+                self.assertIn(f"the report flags `{flag}`", decision.reason)
+
+    def test_a_result_that_graded_a_file_hypothesis_does_not_count(self):
+        decision = decide(comment(IMPROVED.replace(
+            "Hypothesis source: pull request body.", "Hypothesis source: file after-the-fix.json.")))
+        self.assertEqual(decision.kind, "run")
+        self.assertIn("graded the hypothesis in the file after-the-fix.json, not the one in the body", decision.reason)
+
+
+class PersonsLabelTests(unittest.TestCase):
+    def added(self, *actor_types, present=True):
+        pull = {"number": 7, "labels": [{"name": "conversation-unproven"}] if present else []}
+        events = [{"event": "labeled", "label": {"name": "conversation-unproven"}, "actor": {"type": kind}} for kind in actor_types]
+        with mock.patch.object(pr_judge, "gh_json", return_value=events):
+            return pr_judge.labels_a_person_added("extole/product-docs", pull)
+
+    def test_the_unproven_label_counts_only_when_a_person_added_it_last(self):
+        self.assertEqual(self.added("User"), ["conversation-unproven"])
+        self.assertEqual(self.added("Bot", "User"), ["conversation-unproven"])
+        self.assertEqual(self.added("User", "Bot"), [])
+        self.assertEqual(self.added("Bot"), [])
+        self.assertEqual(self.added("User", present=False), [])
+
+
 class EarlierResultsTests(unittest.TestCase):
+    def test_improved_after_a_run_that_could_not_run_counts(self):
+        repaired = IMPROVED_AFTER_NO_GAIN.replace("hypothesis: no-gain", "hypothesis: could-not-run")
+        self.assertEqual(decide(comment(repaired)).kind, "satisfied")
+
     def test_the_comment_carries_the_earlier_outcomes_on_this_head_and_hypothesis(self):
         self.assertEqual(read(comment(IMPROVED_AFTER_NO_GAIN)).earlier, (("no-gain", "2026-12-01T10:00Z"),))
         self.assertEqual(read(comment(IMPROVED)).earlier, ())

@@ -265,7 +265,7 @@ class WaitingForInputsTests(unittest.TestCase):
 
     def test_a_body_edit_runs_the_judge_again(self):
         workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text()
-        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited]", workflow)
+        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]", workflow)
 
 
 

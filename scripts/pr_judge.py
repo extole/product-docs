@@ -198,6 +198,7 @@ def pull_request(repo, number):
     )
     if pull["reason_ab"] and pull["reason_ab"].companion:
         pull["reason_ab"].companion.merged = companion_merged(pull["reason_ab"].companion)
+    pull["labels_a_person_added"] = labels_a_person_added(repo, pull)
     pull["agent_conversation"] = reason_ab.conversation_named_by_its_agent(
         comments or [], (pull.get("author") or {}).get("login", ""),
     )
@@ -223,12 +224,26 @@ def pull_request(repo, number):
 
 
 def companion_merged(companion: reason_ab.Companion) -> bool | None:
-    """Whether the companion change both arms read has merged, or None when this token cannot tell."""
+    """Whether the companion change both arms read has merged as they read it, or None when that cannot be told.
+
+    Both arms read a pull request's test merge, whose parent is the head they replayed. A pull request that
+    merged with a later head, or a branch that was squashed, needs a person to compare.
+    """
     repository = companion.full_repository()
     number = companion.pull_request_number()
     if number is not None:
-        read = run(["gh", "api", f"repos/{repository}/pulls/{number}", "--jq", ".merged_at // \"\""], check=False)
-        return bool(read.stdout.strip()) if read.returncode == 0 else None
+        read = run(["gh", "api", f"repos/{repository}/pulls/{number}"], check=False)
+        if read.returncode != 0:
+            return None
+        pull = json.loads(read.stdout)
+        if not pull["merged_at"]:
+            return False
+        if pull["merge_commit_sha"].startswith(companion.commit):
+            return True
+        replayed = run(["gh", "api", f"repos/{repository}/commits/{companion.commit}", "--jq", ".parents[].sha"], check=False)
+        if replayed.returncode != 0:
+            return None
+        return True if pull["head"]["sha"] in replayed.stdout.split() else None
     default = run(["gh", "api", f"repos/{repository}", "--jq", ".default_branch"], check=False)
     if default.returncode != 0 or not default.stdout.strip():
         return None
@@ -236,7 +251,18 @@ def companion_merged(companion: reason_ab.Companion) -> bool | None:
                     "--jq", ".status"], check=False)
     if compared.returncode != 0:
         return None
-    return compared.stdout.strip() in ("behind", "identical")
+    return True if compared.stdout.strip() in ("behind", "identical") else None
+
+
+def labels_a_person_added(repo: str, pull: dict) -> list[str]:
+    """The pull request's F17 label when a person added it last. The author it would excuse may be an agent."""
+    label = reason_ab.CONVERSATION_UNPROVEN_LABEL
+    if label not in [present["name"] for present in pull.get("labels") or []]:
+        return []
+    events = gh_json(["api", "--paginate", f"repos/{repo}/issues/{pull['number']}/events?per_page=100"]) or []
+    added_by = [event["actor"]["type"] for event in events
+                if event["event"] == "labeled" and event["label"]["name"] == label and event.get("actor")]
+    return [label] if added_by and added_by[-1] == "User" else []
 
 
 def head_commit_time(repo: str, head_sha: str) -> str:
@@ -972,11 +998,11 @@ LABELS = {
 SHADOW_SAFE_LABEL = ("shadow-safe", "c2e0c6", "Safe class would auto-merge this (shadow; nothing merges)")
 VERSION_ONE_LABELS = ("minor", "needs-human-review")
 CONVERSATION_UNPROVEN_LABEL = (reason_ab.CONVERSATION_UNPROVEN_LABEL, "bfd4f2",
-                               "A plain correction a conversation replay did not prove; the author adds it")
+                               "A plain correction a conversation replay did not prove; a person adds it")
 
 
 def ensure_labels(repo):
-    """Create the judge's labels, and the one an author adds that F17 reads. `apply` sets only the judge's own."""
+    """Create the judge's labels, and the one a person adds that F17 reads. `apply` sets only the judge's own."""
     for name, color, description in (SHADOW_SAFE_LABEL, CONVERSATION_UNPROVEN_LABEL):
         run(["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", description, "--force"],
             check=False)

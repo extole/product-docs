@@ -19,6 +19,8 @@ MARKER = "<!-- garry-reason-ab -->"
 OUTCOME = re.compile(r"^reason-ab: (?P<outcome>[a-z-]+)[ \t]*$", re.MULTILINE)
 MISMATCH_LINE = re.compile(r"^reason-mismatch:", re.MULTILINE)
 OLDER_MISMATCH_OUTCOME = "reason-mismatch"
+UNMEASURED_LINE = re.compile(r"^(?P<flag>change-not-reached|criteria-never-met|answer-not-visible|tools-failed):", re.MULTILINE)
+FILE_HYPOTHESIS = re.compile(r"\bHypothesis source: file (?P<name>.+?)\.(?=\s|$)")
 DIRECTION = re.compile(
     r"Criteria met across runs: A (?P<a_met>\d+)/(?P<a_checked>\d+), B (?P<b_met>\d+)/(?P<b_checked>\d+)\. "
     r"Pairs agreed in both orders: B (?P<b_wins>\d+), A (?P<a_wins>\d+), tie (?P<ties>\d+), of (?P<pairs>\d+)\."
@@ -30,6 +32,7 @@ COMPANION_OWNER = "extole"
 EARLIER_RESULTS = re.compile(r"^reason-ab earlier on this head and hypothesis: (?P<earlier>.+)$", re.MULTILINE)
 EARLIER_OUTCOME = re.compile(r"(?P<outcome>[a-z-]+) \((?P<posted_at>[^)]+)\)")
 RATED_CONVERSATION = re.compile(r"\bcnv-[0-9A-Za-z-]+")
+RATED_CONVERSATION_LINE = re.compile(r"^Rated conversation: `(?P<conversation>cnv-[0-9A-Za-z-]+)`", re.MULTILINE)
 CONVERSATION_UNPROVEN_LABEL = "conversation-unproven"
 GITHUB_APP_AUTHOR_PREFIX = "app/"
 FACT_LABEL = "REASON A/B (F17, decides for a pull request with a hypothesis)"
@@ -39,6 +42,7 @@ F17_TOPIC = re.compile(r"\bF17\b|\bA/B\b|\breason-ab\b", re.IGNORECASE)
 F17_SENTENCE = re.compile(F17_TOPIC.pattern + r"|\bhead commit\b|\bmerge-floor\b|\bcount(?:s|ing)?\b|\bcould-not-run\b|\bposted\b",
                           re.IGNORECASE)
 SENTENCE_BREAK = re.compile(r"(?<=[.;!?])\s+")
+PULL_REQUEST_BODY_EDIT = re.compile(r"\b(?:body|proof|section)\b|\b(?:Replay|Claims|Placement)\b", re.IGNORECASE)
 QUOTED_PAGE_TEXT_OR_PAGE = re.compile(r"\"[^\"\n]{20,}\"|“[^”\n]{20,}”|\.mdx\b")
 MAX_CRITERION_CHARACTERS = 600
 AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS = ("extole-garry[bot]", "extole-ada-lovelace[bot]")
@@ -73,13 +77,15 @@ class ReasonAb:
     unchanged_since: str = ""
     earlier: tuple[tuple[str, str], ...] = ()
     companion: Companion | None = None
+    unmeasured: tuple[str, ...] = ()
+    file_hypothesis: str = ""
 
 
 @dataclass
 class Companion:
     """The change in another repository that both arms read, and whether it has merged there.
 
-    `merged` is None when the judge's token cannot read that repository.
+    `merged` is None when the judge cannot tell, such as when its token cannot read that repository.
     """
     repository: str
     reference: str
@@ -126,6 +132,7 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
     posted_by = (comment.get("user") or {}).get("login", "unknown")
     earlier = EARLIER_RESULTS.search(body)
     companion = COMPANION.search(body)
+    file_hypothesis = FILE_HYPOTHESIS.search(body)
     return ReasonAb(
         outcome=outcome_name,
         reason_mismatch=bool(MISMATCH_LINE.search(body)) or outcome_name == OLDER_MISMATCH_OUTCOME,
@@ -140,6 +147,8 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
                       for match in EARLIER_OUTCOME.finditer(earlier.group("earlier"))) if earlier else (),
         companion=Companion(companion.group("repository"), companion.group("reference"), companion.group("commit"))
         if companion else None,
+        unmeasured=tuple(match.group("flag") for match in UNMEASURED_LINE.finditer(body)),
+        file_hypothesis=file_hypothesis.group("name") if file_hypothesis else "",
     )
 
 
@@ -176,6 +185,7 @@ def describe(result: ReasonAb | None) -> str:
     parts = [result.outcome or "no reason-ab: line"]
     if result.reason_mismatch:
         parts.append("reason-mismatch: the criteria test the transcript's defect, not the rater's stated reason")
+    parts.extend(result.unmeasured)
     if result.criteria and result.agreed_pairs:
         (a_met, a_checked), (b_met, b_checked) = result.criteria["A"], result.criteria["B"]
         pairs = result.agreed_pairs
@@ -213,6 +223,8 @@ def why_no_result_counts(result: ReasonAb | None) -> str | None:
     if not is_trusted_poster(result):
         return (f"The reason A/B result was posted by {result.posted_by}, whose result informs but does not count: "
                 "only the pull request's own agent author or the workflow posts a counting result")
+    if result.file_hypothesis:
+        return (f"The reason A/B result graded the hypothesis in the file {result.file_hypothesis}, not the one in the body")
     if result.outcome == COULD_NOT_RUN:
         return "The reason A/B could not run on the head commit"
     if result.outcome is None:
@@ -234,41 +246,43 @@ def earlier_outcomes(result: ReasonAb) -> str:
 
 
 def conversation_named_by_its_agent(comments: list[dict], author_login: str) -> str | None:
-    """The rated conversation a comment by the pull request's own agent author names, such as Garry's adoption comment.
+    """The rated conversation an agent names in a comment, such as Garry's adoption comment.
 
-    A person's comment that mentions a conversation does not count: only the agent that opened the pull
-    request from a conversation ticket says which conversation it fixes.
+    On a pull request another account opened, only the agent's `Rated conversation:` line counts, because
+    an agent also mentions conversations when it answers a question. A person's comment never counts.
     """
     author = github_login(author_login)
-    if author not in AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS:
-        return None
     for comment in comments:
-        if (comment.get("user") or {}).get("login") != author:
+        login = (comment.get("user") or {}).get("login")
+        if login not in AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS:
             continue
-        named = RATED_CONVERSATION.search(comment.get("body") or "")
-        if named:
+        text = comment.get("body") or ""
+        if adopted := RATED_CONVERSATION_LINE.search(text):
+            return adopted.group("conversation")
+        if login == author and (named := RATED_CONVERSATION.search(text)):
             return named.group(0)
     return None
 
 
-def decide_without_hypothesis(body: str, labels: list[str], agent_conversation: str | None = None) -> Decision:
+def decide_without_hypothesis(body: str, person_labels: list[str], agent_conversation: str | None = None) -> Decision:
     if RATED_CONVERSATION.search(body):
         named = "the body names a rated `cnv-` conversation"
     elif agent_conversation:
-        named = f"the pull request's own agent author names the rated conversation `{agent_conversation}` in a comment"
+        named = f"the agent that works this pull request names the rated conversation `{agent_conversation}` in a comment"
     else:
         return Decision(NOT_REQUIRED, "no hypothesis, not required")
-    if CONVERSATION_UNPROVEN_LABEL in labels:
-        return Decision(UNPROVEN, f"labelled `{CONVERSATION_UNPROVEN_LABEL}`: the replay did not prove this change "
+    if CONVERSATION_UNPROVEN_LABEL in person_labels:
+        return Decision(UNPROVEN, f"a person labelled it `{CONVERSATION_UNPROVEN_LABEL}`: the replay did not prove this change "
                                   "fixes the rated conversation, so it stands on the normal floor as a plain correction")
     return Decision(HOLD, f"F17: {named} and the body carries no `## Hypothesis` block, so no "
                           "replay tested it. A person decides whether it is a conversation fix that needs the reason A/B, "
-                          f"or a correction that stands on its own and is labelled `{CONVERSATION_UNPROVEN_LABEL}`")
+                          f"or a correction that stands on its own, and then adds the label `{CONVERSATION_UNPROVEN_LABEL}`. "
+                          "The label counts only when a person adds it")
 
 
-def decide(body: str, result: ReasonAb | None, labels: list[str], agent_conversation: str | None = None) -> Decision:
+def decide(body: str, result: ReasonAb | None, person_labels: list[str], agent_conversation: str | None = None) -> Decision:
     if not has_hypothesis(body):
-        return decide_without_hypothesis(body, labels, agent_conversation)
+        return decide_without_hypothesis(body, person_labels, agent_conversation)
     missing = why_no_result_counts(result)
     if missing:
         return Decision(RUN, f"F17: {missing}. Finish every text edit first, then run the reason A/B on the newest commit, "
@@ -276,7 +290,10 @@ def decide(body: str, result: ReasonAb | None, labels: list[str], agent_conversa
     questions = [MISMATCH_QUESTION] if result.reason_mismatch else []
     if result.outcome in QUESTION_FOR_A_PERSON:
         questions.insert(0, QUESTION_FOR_A_PERSON[result.outcome])
-    if result.outcome == COUNTING_IMPROVED and any(outcome != COUNTING_IMPROVED for outcome, _ in result.earlier):
+    if result.unmeasured:
+        questions.append(f"the report flags {', '.join(f'`{flag}`' for flag in result.unmeasured)}, so the result may not "
+                         "measure this change. A person decides whether the answer improved because of it")
+    if result.outcome == COUNTING_IMPROVED and any(outcome not in (COUNTING_IMPROVED, COULD_NOT_RUN) for outcome, _ in result.earlier):
         questions.append(f"it is `improved` now, but this head and hypothesis also gave {earlier_outcomes(result)}. "
                          "A person decides whether the gain holds or a rerun picked the passing result")
     if result.companion and result.companion.merged is not True:
@@ -291,13 +308,13 @@ def companion_question(companion: Companion) -> str:
     read = f"the result read {companion.repository} `{companion.reference}` at `{companion.commit}`"
     if companion.merged is False:
         return f"{read}, which has not merged there. A person decides whether this change waits for it"
-    return (f"{read}, in a repository this judge cannot read. A person checks whether it has merged before this "
-            "change merges")
+    return (f"{read}, and this judge cannot tell whether that text is what merged there. A person checks it before "
+            "this change merges")
 
 
 def only_asks_for_the_ab(item: str) -> bool:
     """Whether a send-back item says nothing but what F17 says, which the floor decides again on every commit."""
-    if not F17_TOPIC.search(item) or QUOTED_PAGE_TEXT_OR_PAGE.search(item):
+    if not F17_TOPIC.search(item) or QUOTED_PAGE_TEXT_OR_PAGE.search(item) or PULL_REQUEST_BODY_EDIT.search(item):
         return False
     sentences = [sentence for sentence in SENTENCE_BREAK.split(item.strip()) if sentence.strip()]
     return all(F17_SENTENCE.search(sentence) for sentence in sentences)
