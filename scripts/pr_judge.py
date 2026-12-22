@@ -243,15 +243,19 @@ def companion_merged(companion: reason_ab.Companion) -> bool | None:
         replayed = run(["gh", "api", f"repos/{repository}/commits/{companion.commit}", "--jq", ".parents[].sha"], check=False)
         if replayed.returncode != 0:
             return None
-        return True if pull["head"]["sha"] in replayed.stdout.split() else None
+        if pull["head"]["sha"] in replayed.stdout.split():
+            return True
+        return True if comparison(repository, pull["merge_commit_sha"], companion.commit) in ("ahead", "identical") else None
     default = run(["gh", "api", f"repos/{repository}", "--jq", ".default_branch"], check=False)
     if default.returncode != 0 or not default.stdout.strip():
         return None
-    compared = run(["gh", "api", f"repos/{repository}/compare/{default.stdout.strip()}...{companion.commit}",
-                    "--jq", ".status"], check=False)
-    if compared.returncode != 0:
-        return None
-    return True if compared.stdout.strip() in ("behind", "identical") else None
+    return True if comparison(repository, default.stdout.strip(), companion.commit) in ("behind", "identical") else None
+
+
+def comparison(repository: str, base: str, commit: str) -> str:
+    """Where `commit` stands against `base`: `ahead`, `behind`, `identical` or `diverged`; empty when unreadable."""
+    read = run(["gh", "api", f"repos/{repository}/compare/{base}...{commit}", "--jq", ".status"], check=False)
+    return read.stdout.strip() if read.returncode == 0 else ""
 
 
 def labels_a_person_added(repo: str, pull: dict) -> list[str]:

@@ -318,7 +318,9 @@ class CompanionTests(unittest.TestCase):
         merged_at = "2026-12-20T10:00:00Z"
         for case, answers, merged in (
             ("merged at the replayed head", [pull(merged_at), parents], True),
-            ("merged after more commits", [pull(merged_at, head="d" * 40), parents], None),
+            ("merged after more commits", [pull(merged_at, head="d" * 40), parents, ran(stdout="diverged\n")], None),
+            ("replayed from the default branch after it merged",
+             [pull(merged_at, head="d" * 40), parents, ran(stdout="ahead\n")], True),
             ("replayed after it merged", [pull(merged_at, merge_commit="6873660d94" + "0" * 30)], True),
             ("open", [pull(None)], False),
             ("unreadable pull request", [ran(1)], None),
@@ -364,7 +366,25 @@ class ResultThatDoesNotProveTheChangeTests(unittest.TestCase):
         decision = decide(comment(IMPROVED.replace(
             "Hypothesis source: pull request body.", "Hypothesis source: file after-the-fix.json.")))
         self.assertEqual(decision.kind, "run")
-        self.assertIn("graded the hypothesis in the file after-the-fix.json, not the one in the body", decision.reason)
+        self.assertIn("graded the hypothesis in the file after-the-fix.json, not the registered one", decision.reason)
+
+
+class AsksForTheAbTests(unittest.TestCase):
+    def test_every_reason_no_result_counts_is_only_the_ab(self):
+        for name, posted in (
+            ("none", []), ("could not run", [comment(COULD_NOT_RUN)]), ("a person posted it", [comment(IMPROVED, login="someone")]),
+            ("a file", [comment(IMPROVED.replace("source: pull request body.", "source: file after.json."))]),
+        ):
+            with self.subTest(name):
+                self.assertTrue(reason_ab.only_asks_for_the_ab(decide(*posted).reason))
+
+    def test_an_ask_to_replay_the_head_is_only_the_ab_and_a_body_edit_is_not(self):
+        self.assertTrue(reason_ab.only_asks_for_the_ab("Rerun the A/B so a replay tests the new head commit, and post it."))
+        for ask in ("State in the Proof section how many A/B rounds ran.",
+                    "Update the body's Replay line for the head commit once the A/B has been re-run.",
+                    "Update the `Replay:` line after the A/B."):
+            with self.subTest(ask):
+                self.assertFalse(reason_ab.only_asks_for_the_ab(ask))
 
 
 class PersonsLabelTests(unittest.TestCase):
