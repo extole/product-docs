@@ -107,9 +107,11 @@ and mark the PR ready only when the body states their results.
 
 Tech's [`testing-a-conversation-fix`](../../../../../../.agents/skills/testing-a-conversation-fix/SKILL.md)
 skill owns the rounds: how many, what a round may change, and what to do when they run out. One
-round in this repository is steps 7 and 8 of the author's check, and then these two, on the
+round in this repository is steps 7 and 8 of the author's check, and then these three, on the
 draft's head commit. If a step makes you change a file, push and start the round again. The A/B
-costs the most, so it runs last.
+costs the most, so it runs last. It also grades one commit: an edit to a page after the A/B makes the
+result stale, and the judge then asks for another run. So make every edit the judge or the source
+check would ask for before the A/B, not after it.
 
 1. Run the judge's floor from a checkout that holds the head commit. It calls no model, and it
    labels and posts nothing:
@@ -121,10 +123,18 @@ costs the most, so it runs last.
    Clear every finding it prints, except F17 while no A/B result is posted. With
    `ANTHROPIC_API_KEY` set and the `anthropic` package installed, `--dry-run` in place of
    `--floor-only` also prints the model's verdict on the claims and the rubric.
-2. Run the blind A/B on the draft without `--post`, as the tech skill says. It builds its own
+2. Run the source check again on the head commit, as step 4 of the author's check says, until
+   it exits 0. A round's edits add sentences that step 4 did not read, and the judge sends back
+   a PR whose claim is `contradicted` or `partly`. Without the key that check needs,
+   start tech's `docs-claim-verify` workflow for the draft with `pull_request=<number>` and
+   `dry_run=true`, and read the claims table in the `verify` job's log. A dry run reads a draft
+   and posts nothing.
+3. Run the blind A/B on the draft without `--post`, as the tech skill says. It builds its own
    previews, so it needs `MINTLIFY_API_KEY` and `MINTLIFY_PROJECT_ID`.
 
-When a round ends with the floor clear and the A/B at `improved`, post that run's result with
-`bin/e-reason-ab report <output directory> --post` from tech. Write the number of rounds and each
-round's outcome in the body's **Proof** section. Then mark the PR ready, and push nothing after
-it.
+When a round ends with the floor clear, no claim `contradicted` or `partly`, and the A/B at
+`improved`, post that run's result with `bin/e-reason-ab report <output directory> --post` from
+tech. Write the number of rounds and each round's outcome in the body's **Proof** section. Then
+mark the PR ready, and push nothing after it.
+
+A merge of `main` that changes none of the PR's files keeps the posted result current.
