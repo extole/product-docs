@@ -971,12 +971,15 @@ LABELS = {
 }
 SHADOW_SAFE_LABEL = ("shadow-safe", "c2e0c6", "Safe class would auto-merge this (shadow; nothing merges)")
 VERSION_ONE_LABELS = ("minor", "needs-human-review")
+CONVERSATION_UNPROVEN_LABEL = (reason_ab.CONVERSATION_UNPROVEN_LABEL, "bfd4f2",
+                               "A plain correction a conversation replay did not prove; the author adds it")
 
 
 def ensure_labels(repo):
-    name, color, description = SHADOW_SAFE_LABEL
-    run(["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", description, "--force"],
-        check=False)
+    """Create the judge's labels, and the one an author adds that F17 reads. `apply` sets only the judge's own."""
+    for name, color, description in (SHADOW_SAFE_LABEL, CONVERSATION_UNPROVEN_LABEL):
+        run(["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", description, "--force"],
+            check=False)
     for name, (color, description) in LABELS.items():
         run([
             "gh", "label", "create", name, "--repo", repo, "--color", color,

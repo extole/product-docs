@@ -269,6 +269,32 @@ class WaitingForInputsTests(unittest.TestCase):
 
 
 
+class LabelTests(unittest.TestCase):
+    def test_the_label_an_author_adds_for_an_unproven_conversation_fix_exists(self):
+        with mock.patch.object(pr_judge, "run") as call:
+            pr_judge.ensure_labels("extole/product-docs")
+        created = [arguments.args[0][3] for arguments in call.call_args_list]
+        self.assertIn("conversation-unproven", created)
+        self.assertNotIn("conversation-unproven", pr_judge.LABELS)
+
+    def test_the_judge_never_removes_the_conversation_unproven_label(self):
+        removed = []
+        pull = {"number": 7, "labels": [{"name": "conversation-unproven"}], "headRefOid": ""}
+        verdict = {"verdict": "merge-floor", "reasons": []}
+
+        def record(arguments, check=True):
+            if "--remove-label" in arguments:
+                removed.append(arguments[arguments.index("--remove-label") + 1])
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with mock.patch.object(pr_judge, "run", side_effect=record), \
+             mock.patch.object(pr_judge, "gh_json", return_value=[]), \
+             mock.patch.object(pr_judge, "post_status"):
+            pr_judge.apply("extole/product-docs", pull, verdict, "body", pr_safe.SafeClass(would_merge=False, reasons=[]))
+        self.assertIn("send-back", removed)
+        self.assertNotIn("conversation-unproven", removed)
+
+
 class DraftTests(unittest.TestCase):
     """A dispatch can name a draft; the judge leaves it until it is marked ready."""
 
