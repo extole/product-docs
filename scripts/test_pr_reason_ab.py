@@ -149,7 +149,7 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(steps(decision)["verdict"], "merge-floor")
 
     def test_the_workflow_account_posts_a_counting_result_on_any_pull_request(self):
-        self.assertEqual(decide(comment(IMPROVED, login="github-actions[bot]"), author="someone").kind, "satisfied")
+        self.assertEqual(decide(comment(IMPROVED, login="extole-github-ci[bot]"), author="someone").kind, "satisfied")
 
     def test_each_counting_result_short_of_a_clean_improved_holds_for_a_person(self):
         cases = {
@@ -176,6 +176,7 @@ class DecisionTests(unittest.TestCase):
             "none-posted": ((), "2026-12-01T06:00:00Z", "No reason A/B result is posted"),
             "stale": ((comment(IMPROVED),), HEAD_COMMITTED_AT, "posted before the head commit"),
             "a-person": ((comment(IMPROVED, login="someone"),), "2026-12-01T06:00:00Z", "posted by someone, whose result informs but does not count"),
+            "the-judges-own-account": ((comment(IMPROVED, login="github-actions[bot]"),), "2026-12-01T06:00:00Z", "posted by github-actions[bot], whose result informs but does not count"),
             "another-agent": ((comment(IMPROVED, login="extole-ada-lovelace[bot]"),), "2026-12-01T06:00:00Z", "posted by extole-ada-lovelace[bot], whose"),
             "could-not-run": ((comment(COULD_NOT_RUN),), "2026-12-01T06:00:00Z", "could not run on the head commit"),
         }
@@ -298,10 +299,19 @@ POSTED_AT = "2026-12-01T22:26:17Z"
 
 
 class CurrentAcrossAMergeTests(unittest.TestCase):
-    def unchanged_since(self, compared_files, returncode=0):
-        completed = SimpleNamespace(returncode=returncode, stdout=json.dumps({"files": compared_files}))
-        with mock.patch.object(pr_judge, "run", return_value=completed) as run:
-            graded = pr_judge.files_unchanged_since("extole/product-docs", COMMITS, POSTED_AT, MERGE, {PAGE})
+    def unchanged_since(self, blobs_when_graded, blobs_at_head, paths=frozenset({PAGE}), truncated=()):
+        trees = {GRADED: blobs_when_graded, MERGE: blobs_at_head}
+
+        def answer(argv, check=True):
+            blobs = trees[argv[-1].removesuffix("?recursive=1").rsplit("/", 1)[-1]]
+            if blobs is None:
+                return SimpleNamespace(returncode=1, stdout="")
+            commit = argv[-1].removesuffix("?recursive=1").rsplit("/", 1)[-1]
+            tree = [{"path": path, "sha": sha, "type": "blob"} for path, sha in blobs.items()]
+            return SimpleNamespace(returncode=0, stdout=json.dumps({"tree": tree, "truncated": commit in truncated}))
+
+        with mock.patch.object(pr_judge, "run", side_effect=answer) as run:
+            graded = pr_judge.files_unchanged_since("extole/product-docs", COMMITS, POSTED_AT, MERGE, set(paths))
         return graded, run
 
     def test_the_newest_commit_when_the_result_was_posted_is_the_graded_one(self):
@@ -309,23 +319,35 @@ class CurrentAcrossAMergeTests(unittest.TestCase):
         self.assertIsNone(reason_ab.commit_when_posted(COMMITS, "2026-11-01T00:00:00Z"))
 
     def test_a_merge_of_main_that_leaves_the_pages_alone_keeps_the_result_current(self):
-        graded, run = self.unchanged_since([{"filename": "news/recent-releases.mdx"}])
+        other_pages = {f"news/{index}.mdx": f"merged-{index}" for index in range(400)}
+        graded, run = self.unchanged_since({PAGE: "page-blob"}, {PAGE: "page-blob", **other_pages})
         self.assertEqual(graded, GRADED)
-        self.assertEqual(run.call_args.args[0][-1], f"repos/extole/product-docs/compare/{GRADED}...{MERGE}")
+        self.assertEqual(
+            [call.args[0][-1] for call in run.call_args_list],
+            [f"repos/extole/product-docs/git/trees/{commit}?recursive=1" for commit in (GRADED, MERGE)],
+        )
         result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
         result.unchanged_since = graded
         self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "satisfied")
         self.assertIn(f"every file this pull request changes is the same at the head as at `{GRADED[:12]}`", reason_ab.describe(result))
 
     def test_a_change_to_a_page_after_the_result_makes_it_stale(self):
-        self.assertIsNone(self.unchanged_since([{"filename": PAGE}])[0])
-        self.assertIsNone(self.unchanged_since([{"filename": "x.mdx", "previous_filename": PAGE}])[0])
+        self.assertIsNone(self.unchanged_since({PAGE: "page-blob"}, {PAGE: "edited-blob"})[0])
+        self.assertIsNone(self.unchanged_since({PAGE: "page-blob"}, {"x.mdx": "page-blob"}, paths={PAGE, "x.mdx"})[0])
+        self.assertIsNone(self.unchanged_since({}, {PAGE: "added-blob"})[0])
         result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
         self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "run")
 
-    def test_a_compare_that_failed_or_hit_its_file_limit_proves_nothing(self):
-        self.assertIsNone(self.unchanged_since([], returncode=1)[0])
-        self.assertIsNone(self.unchanged_since([{"filename": f"news/{index}.mdx"} for index in range(300)])[0])
+    def test_a_file_the_pull_request_deletes_is_in_neither_tree_and_keeps_the_result_current(self):
+        same = {PAGE: "page-blob"}
+        self.assertEqual(self.unchanged_since(same, same, paths={PAGE, "guides/deleted.mdx"})[0], GRADED)
+
+    def test_a_tree_that_failed_or_was_truncated_proves_nothing(self):
+        same = {PAGE: "page-blob"}
+        self.assertIsNone(self.unchanged_since(None, same)[0])
+        self.assertIsNone(self.unchanged_since(same, None)[0])
+        self.assertIsNone(self.unchanged_since(same, same, truncated={GRADED})[0])
+        self.assertIsNone(self.unchanged_since(same, same, truncated={MERGE})[0])
 
 
 if __name__ == "__main__":
