@@ -117,8 +117,9 @@ NOT_REPRODUCED = OLDER_REASON_MISMATCH.replace("reason-ab: reason-mismatch", "re
 IMPROVED_MISMATCHED = IMPROVED.replace("reason-ab: improved", "reason-ab: improved\nreason-mismatch: the hypothesis block says so.")
 
 
-def decide(*comments, body=HYPOTHESIS, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z"):
-    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA)
+def decide(*comments, body=HYPOTHESIS, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z", labels=()):
+    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA,
+                            list(labels))
 
 
 def floor_with(decision, **fields):
@@ -194,6 +195,43 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(verdict["verdict"], "needs-human")
         self.assertIn("has had 2 send-back rounds since a person last commented", verdict["human_question"])
         self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
+
+
+NAMES_A_CONVERSATION = "Question: x\n\nFrom the thumbs-down on cnv-7b456300-d0c8-4522-9458-0bd719148fde."
+IMPROVED_AFTER_NO_GAIN = IMPROVED.replace(
+    "reason-ab: improved", "reason-ab: improved\nreason-ab earlier on this head and hypothesis: no-gain (2026-12-01T10:00Z)")
+IMPROVED_AFTER_IMPROVED = IMPROVED.replace(
+    "reason-ab: improved", "reason-ab: improved\nreason-ab earlier on this head and hypothesis: improved (2026-12-01T10:00Z)")
+
+
+class ConversationWithoutHypothesisTests(unittest.TestCase):
+    def test_a_body_naming_a_conversation_with_no_hypothesis_is_held_for_a_person(self):
+        decision = decide(body=NAMES_A_CONVERSATION)
+        verdict = steps(decision)
+        self.assertEqual((decision.kind, verdict["verdict"]), ("hold", "needs-human"))
+        self.assertIn("names a rated `cnv-` conversation and carries no `## Hypothesis` block", verdict["human_question"])
+
+    def test_the_conversation_unproven_label_keeps_the_normal_floor_and_says_the_replay_did_not_prove_it(self):
+        decision = decide(body=NAMES_A_CONVERSATION, labels=["conversation-unproven"])
+        self.assertEqual((decision.kind, steps(decision)["verdict"]), ("unproven", "merge-floor"))
+        line = reason_ab.comment_line(decision.kind, decision.reason, None)
+        self.assertIn("the replay did not prove this change fixes the rated conversation", line)
+
+
+class EarlierResultsTests(unittest.TestCase):
+    def test_the_comment_carries_the_earlier_outcomes_on_this_head_and_hypothesis(self):
+        self.assertEqual(read(comment(IMPROVED_AFTER_NO_GAIN)).earlier, (("no-gain", "2026-12-01T10:00Z"),))
+        self.assertEqual(read(comment(IMPROVED)).earlier, ())
+
+    def test_improved_after_another_outcome_on_the_same_head_is_held_naming_both(self):
+        decision = decide(comment(IMPROVED_AFTER_NO_GAIN))
+        verdict = steps(decision)
+        self.assertEqual((decision.kind, verdict["verdict"]), ("hold", "needs-human"))
+        self.assertIn("it is `improved` now, but this head and hypothesis also gave no-gain (2026-12-01T10:00Z)",
+                      verdict["human_question"])
+
+    def test_improved_every_time_keeps_merge_floor(self):
+        self.assertEqual(decide(comment(IMPROVED_AFTER_IMPROVED)).kind, "satisfied")
 
 
 class PrecedenceTests(unittest.TestCase):
@@ -328,7 +366,7 @@ class CurrentAcrossAMergeTests(unittest.TestCase):
         )
         result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
         result.unchanged_since = graded
-        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "satisfied")
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE, []).kind, "satisfied")
         self.assertIn(f"every file this pull request changes is the same at the head as at `{GRADED[:12]}`", reason_ab.describe(result))
 
     def test_a_change_to_a_page_after_the_result_makes_it_stale(self):
@@ -336,7 +374,7 @@ class CurrentAcrossAMergeTests(unittest.TestCase):
         self.assertIsNone(self.unchanged_since({PAGE: "page-blob"}, {"x.mdx": "page-blob"}, paths={PAGE, "x.mdx"})[0])
         self.assertIsNone(self.unchanged_since({}, {PAGE: "added-blob"})[0])
         result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
-        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE).kind, "run")
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE, []).kind, "run")
 
     def test_a_file_the_pull_request_deletes_is_in_neither_tree_and_keeps_the_result_current(self):
         same = {PAGE: "page-blob"}

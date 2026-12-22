@@ -536,7 +536,8 @@ def compute_floor(
     for key, pattern in BODY_LINE_PATTERNS.items():
         if not pattern.search(body):
             floor.body_lines_missing.append(key)
-    decision = reason_ab.decide(body, pull["reason_ab"], head_sha)
+    labels = [label["name"] for label in pull.get("labels") or []]
+    decision = reason_ab.decide(body, pull["reason_ab"], head_sha, labels)
     floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
     floor.send_back_rounds = pull["send_back_rounds"]
     floor.author_paused = pull.get("author_paused", False)

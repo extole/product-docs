@@ -106,8 +106,8 @@ and then the PR waits for a person. So run the judge's checks yourself while the
 and mark the PR ready only when the body states their results.
 
 Tech's [`testing-a-conversation-fix`](../../../../../../.agents/skills/testing-a-conversation-fix/SKILL.md)
-skill owns the baseline and the rounds: run its baseline before you write the page, change the page
-its failing replays open, and follow it on how many rounds, what a round may change, and what to do
+skill owns the baseline and the rounds: run its baseline before you write the page, put the fact on
+the page that owns it and make the pages its failing replays open state or link it, and follow it on how many rounds, what a round may change, and what to do
 when they run out. One round in this repository is steps 7 and 8 of the author's check, and then
 these three, on the draft's head commit. If a step makes you change a file, push and start the
 round again. The A/B costs the most, so it runs last. It also grades one commit: an edit to a page after the A/B makes the

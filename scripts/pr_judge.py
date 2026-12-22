@@ -187,7 +187,7 @@ def pull_request(repo, number):
     pull = gh_json([
         "pr", "view", str(number), "--repo", repo, "--json",
         "number,title,body,author,isDraft,state,headRefName,baseRefName,additions,deletions,"
-        "changedFiles,url,createdAt,headRepository,baseRefOid,headRefOid",
+        "changedFiles,url,createdAt,headRepository,baseRefOid,headRefOid,labels",
     ])
     files = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/files?per_page=100"])
     pull["files"] = files or []

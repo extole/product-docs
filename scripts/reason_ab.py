@@ -21,6 +21,10 @@ DIRECTION = re.compile(
     r"Pairs agreed in both orders: B (?P<b_wins>\d+), A (?P<a_wins>\d+), tie (?P<ties>\d+), of (?P<pairs>\d+)\."
 )
 EXTENDED = re.compile(r"^Extended from \d+ to \d+ runs per arm", re.MULTILINE)
+EARLIER_RESULTS = re.compile(r"^reason-ab earlier on this head and hypothesis: (?P<earlier>.+)$", re.MULTILINE)
+EARLIER_OUTCOME = re.compile(r"(?P<outcome>[a-z-]+) \((?P<posted_at>[^)]+)\)")
+RATED_CONVERSATION = re.compile(r"\bcnv-[0-9A-Za-z-]+")
+CONVERSATION_UNPROVEN_LABEL = "conversation-unproven"
 GITHUB_APP_AUTHOR_PREFIX = "app/"
 FACT_LABEL = "REASON A/B (F17, decides for a pull request with a hypothesis)"
 COMMENT_LABEL = "**Reason A/B** (F17, decides for a pull request with a hypothesis)"
@@ -31,6 +35,7 @@ COUNTING_IMPROVED = "improved"
 COULD_NOT_RUN = "could-not-run"
 NOT_REQUIRED = "not-required"
 SATISFIED = "satisfied"
+UNPROVEN = "unproven"
 RUN = "run"
 HOLD = "hold"
 QUESTION_FOR_A_PERSON = {
@@ -54,6 +59,7 @@ class ReasonAb:
     posted_by_author: bool
     head_committed_at: str
     unchanged_since: str = ""
+    earlier: tuple[tuple[str, str], ...] = ()
 
 
 def _time(iso_time: str) -> datetime:
@@ -85,6 +91,7 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
     direction = DIRECTION.search(body)
     tally = {key: int(value) for key, value in direction.groupdict().items()} if direction else None
     posted_by = (comment.get("user") or {}).get("login", "unknown")
+    earlier = EARLIER_RESULTS.search(body)
     return ReasonAb(
         outcome=outcome_name,
         reason_mismatch=bool(MISMATCH_LINE.search(body)) or outcome_name == OLDER_MISMATCH_OUTCOME,
@@ -95,6 +102,8 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
         updated_at=comment["updated_at"],
         posted_by_author=posted_by == github_login(author_login),
         head_committed_at=head_committed_at,
+        earlier=tuple((match.group("outcome"), match.group("posted_at"))
+                      for match in EARLIER_OUTCOME.finditer(earlier.group("earlier"))) if earlier else (),
     )
 
 
@@ -138,6 +147,8 @@ def describe(result: ReasonAb | None) -> str:
         parts.append(f"agreed pairs B {pairs['B']}, A {pairs['A']}, tie {pairs['tie']} of {pairs['of']}")
     if result.extended:
         parts.append("extended to more runs per arm")
+    if result.earlier:
+        parts.append(f"earlier on this head and hypothesis: {earlier_outcomes(result)}")
     poster = "the pull request's author" if result.posted_by_author else "not the pull request's author"
     parts.append(f"posted by {result.posted_by} ({poster}) {_minute(result.updated_at)}, {freshness(result)}")
     return "; ".join(parts)
@@ -182,9 +193,24 @@ def tallies(result: ReasonAb) -> str:
             f"agreed pairs B {pairs['B']}, A {pairs['A']}, tie {pairs['tie']} of {pairs['of']}")
 
 
-def decide(body: str, result: ReasonAb | None, head_sha: str) -> Decision:
-    if not has_hypothesis(body):
+def earlier_outcomes(result: ReasonAb) -> str:
+    return ", ".join(f"{outcome} ({posted_at})" for outcome, posted_at in result.earlier)
+
+
+def decide_without_hypothesis(body: str, labels: list[str]) -> Decision:
+    if not RATED_CONVERSATION.search(body):
         return Decision(NOT_REQUIRED, "no hypothesis, not required")
+    if CONVERSATION_UNPROVEN_LABEL in labels:
+        return Decision(UNPROVEN, f"labelled `{CONVERSATION_UNPROVEN_LABEL}`: the replay did not prove this change "
+                                  "fixes the rated conversation, so it stands on the normal floor as a plain correction")
+    return Decision(HOLD, "F17: the body names a rated `cnv-` conversation and carries no `## Hypothesis` block, so no "
+                          "replay tested it. A person decides whether it is a conversation fix that needs the reason A/B, "
+                          f"or a correction that stands on its own and is labelled `{CONVERSATION_UNPROVEN_LABEL}`")
+
+
+def decide(body: str, result: ReasonAb | None, head_sha: str, labels: list[str]) -> Decision:
+    if not has_hypothesis(body):
+        return decide_without_hypothesis(body, labels)
     missing = why_no_result_counts(result)
     if missing:
         return Decision(RUN, f"F17: {missing}. Run the reason A/B on the head commit `{head_sha[:12]}` and post the "
@@ -192,6 +218,9 @@ def decide(body: str, result: ReasonAb | None, head_sha: str) -> Decision:
     questions = [MISMATCH_QUESTION] if result.reason_mismatch else []
     if result.outcome in QUESTION_FOR_A_PERSON:
         questions.insert(0, QUESTION_FOR_A_PERSON[result.outcome])
+    if result.outcome == COUNTING_IMPROVED and any(outcome != COUNTING_IMPROVED for outcome, _ in result.earlier):
+        questions.append(f"it is `improved` now, but this head and hypothesis also gave {earlier_outcomes(result)}. "
+                         "A person decides whether the gain holds or a rerun picked the passing result")
     if result.outcome == COUNTING_IMPROVED and not questions:
         return Decision(SATISFIED, f"counts: {tallies(result)}, on the head commit, so `merge-floor` stays possible")
     question = ". ".join(questions) if questions else "its outcome is not one this judge knows. A person reads it"
