@@ -206,20 +206,42 @@ def earlier_outcomes(result: ReasonAb) -> str:
     return ", ".join(f"{outcome} ({posted_at})" for outcome, posted_at in result.earlier)
 
 
-def decide_without_hypothesis(body: str, labels: list[str]) -> Decision:
-    if not RATED_CONVERSATION.search(body):
+def conversation_named_by_its_agent(comments: list[dict], author_login: str) -> str | None:
+    """The rated conversation a comment by the pull request's own agent author names, such as Garry's adoption comment.
+
+    A person's comment that mentions a conversation does not count: only the agent that opened the pull
+    request from a conversation ticket says which conversation it fixes.
+    """
+    author = github_login(author_login)
+    if author not in AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS:
+        return None
+    for comment in comments:
+        if (comment.get("user") or {}).get("login") != author:
+            continue
+        named = RATED_CONVERSATION.search(comment.get("body") or "")
+        if named:
+            return named.group(0)
+    return None
+
+
+def decide_without_hypothesis(body: str, labels: list[str], agent_conversation: str | None = None) -> Decision:
+    if RATED_CONVERSATION.search(body):
+        named = "the body names a rated `cnv-` conversation"
+    elif agent_conversation:
+        named = f"the pull request's own agent author names the rated conversation `{agent_conversation}` in a comment"
+    else:
         return Decision(NOT_REQUIRED, "no hypothesis, not required")
     if CONVERSATION_UNPROVEN_LABEL in labels:
         return Decision(UNPROVEN, f"labelled `{CONVERSATION_UNPROVEN_LABEL}`: the replay did not prove this change "
                                   "fixes the rated conversation, so it stands on the normal floor as a plain correction")
-    return Decision(HOLD, "F17: the body names a rated `cnv-` conversation and carries no `## Hypothesis` block, so no "
+    return Decision(HOLD, f"F17: {named} and the body carries no `## Hypothesis` block, so no "
                           "replay tested it. A person decides whether it is a conversation fix that needs the reason A/B, "
                           f"or a correction that stands on its own and is labelled `{CONVERSATION_UNPROVEN_LABEL}`")
 
 
-def decide(body: str, result: ReasonAb | None, labels: list[str]) -> Decision:
+def decide(body: str, result: ReasonAb | None, labels: list[str], agent_conversation: str | None = None) -> Decision:
     if not has_hypothesis(body):
-        return decide_without_hypothesis(body, labels)
+        return decide_without_hypothesis(body, labels, agent_conversation)
     missing = why_no_result_counts(result)
     if missing:
         return Decision(RUN, f"F17: {missing}. Finish every text edit first, then run the reason A/B on the newest commit, "

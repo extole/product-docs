@@ -196,6 +196,9 @@ def pull_request(repo, number):
     pull["reason_ab"] = reason_ab.from_comments(
         comments or [], (pull.get("author") or {}).get("login", ""), head_commit_time(repo, pull["headRefOid"]),
     )
+    pull["agent_conversation"] = reason_ab.conversation_named_by_its_agent(
+        comments or [], (pull.get("author") or {}).get("login", ""),
+    )
     if pull["reason_ab"] and not reason_ab.posted_after_head(pull["reason_ab"]):
         commits = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/commits?per_page=100"]) or []
         pull["reason_ab"].unchanged_since = files_unchanged_since(

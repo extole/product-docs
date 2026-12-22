@@ -209,7 +209,56 @@ class ConversationWithoutHypothesisTests(unittest.TestCase):
         decision = decide(body=NAMES_A_CONVERSATION)
         verdict = steps(decision)
         self.assertEqual((decision.kind, verdict["verdict"]), ("hold", "needs-human"))
-        self.assertIn("names a rated `cnv-` conversation and carries no `## Hypothesis` block", verdict["human_question"])
+        self.assertIn("names a rated `cnv-` conversation and the body carries no `## Hypothesis` block", verdict["human_question"])
+
+    def test_a_conversation_named_by_the_pull_requests_own_agent_author_is_held_too(self):
+        adoption = comment("Opened working ENG-1.\n\nRated conversation: `cnv-7b456300-d0c8`.", login=GARRY)
+        named = reason_ab.conversation_named_by_its_agent([adoption], GARRY_AS_AUTHOR)
+        self.assertEqual(named, "cnv-7b456300-d0c8")
+        decision = reason_ab.decide("Question: x", None, [], named)
+        self.assertEqual((decision.kind, steps(decision)["verdict"]), ("hold", "needs-human"))
+        self.assertIn("own agent author names the rated conversation `cnv-7b456300-d0c8`", decision.reason)
+        unproven = reason_ab.decide("Question: x", None, ["conversation-unproven"], named)
+        self.assertEqual(unproven.kind, "unproven")
+
+    def test_a_person_naming_a_conversation_in_a_comment_does_not_hold_the_change(self):
+        person = comment("Is this the fix for cnv-7b456300-d0c8?", login="ekthayer")
+        self.assertIsNone(reason_ab.conversation_named_by_its_agent([person], GARRY_AS_AUTHOR))
+        self.assertIsNone(reason_ab.conversation_named_by_its_agent(
+            [comment("Rated conversation: `cnv-7b456300-d0c8`.", login="ekthayer")], "ekthayer"))
+        self.assertEqual(reason_ab.decide("Question: x", None, [], None).kind, "not-required")
+
+    def test_the_judge_reads_the_conversation_from_the_comments_it_already_fetches(self):
+        adoption = comment("Opened working ENG-1.\n\nRated conversation: `cnv-7b456300-d0c8`.", login=GARRY)
+        view = {"number": 1, "body": "Question: x", "author": {"login": GARRY_AS_AUTHOR}, "headRefOid": "a" * 40}
+
+        def gh_json(arguments):
+            if arguments[:2] == ["pr", "view"]:
+                return dict(view)
+            return [adoption] if "/issues/1/comments" in arguments[-1] else []
+
+        with mock.patch.object(pr_judge, "gh_json", side_effect=gh_json), \
+             mock.patch.object(pr_judge, "head_commit_time", return_value="2026-12-01T06:00:00Z"):
+            pull = pr_judge.pull_request("extole/product-docs", 1)
+        self.assertEqual(pull["agent_conversation"], "cnv-7b456300-d0c8")
+
+    def test_the_floor_holds_a_change_whose_agent_author_named_a_conversation(self):
+        import pr_floor
+        pull = {"number": 1, "body": "Question: x", "files": [], "labels": [], "reason_ab": None, "send_back_rounds": 0,
+                "headRepository": {"nameWithOwner": "extole/product-docs"}, "agent_conversation": "cnv-7b456300-d0c8"}
+        with mock.patch.object(pr_floor, "validate_check", return_value=("success", [])), \
+             mock.patch.object(pr_floor, "navigation_delta", return_value=[]), \
+             mock.patch.object(pr_floor, "published_on", return_value=set()), \
+             mock.patch.object(pr_floor, "scan_closing_keywords", return_value=[]), \
+             mock.patch.object(pr_floor, "gh_json", return_value={"createdAt": ""}), \
+             mock.patch.object(pr_floor, "changed_files_identical_on_main", return_value=False), \
+             mock.patch.object(pr_floor, "paths_changed_on_main_since_branch", return_value=(0, [])), \
+             mock.patch.object(pr_floor, "pages_with_same_title", return_value=[]), \
+             mock.patch.object(pr_floor, "subjects_on_other_pages", return_value=({}, [])), \
+             mock.patch.object(pr_floor, "lines_naming_on", return_value={}):
+            floor = pr_floor.compute_floor(pull, repo="extole/product-docs", root=Path("."), base_sha="b" * 40,
+                                           head_sha="a" * 40, diff_truncated=False, skip_preview=True)
+        self.assertEqual(floor.reason_ab_decision, "hold")
 
     def test_the_conversation_unproven_label_keeps_the_normal_floor_and_says_the_replay_did_not_prove_it(self):
         decision = decide(body=NAMES_A_CONVERSATION, labels=["conversation-unproven"])
