@@ -267,6 +267,72 @@ class ConversationWithoutHypothesisTests(unittest.TestCase):
         self.assertIn("the replay did not prove this change fixes the rated conversation", line)
 
 
+IMPROVED_WITH_COMPANION = IMPROVED.replace(
+    "- Arm B (with the change): `edc3a938f8`",
+    "- Arm B (with the change): `edc3a938f8`\n- Both arms read catalog `extole/catalog#1334` at `6873660d94`")
+
+
+def ran(returncode=0, stdout=""):
+    return SimpleNamespace(returncode=returncode, stdout=stdout)
+
+
+class CompanionTests(unittest.TestCase):
+    def decided(self, merged):
+        result = read(comment(IMPROVED_WITH_COMPANION))
+        result.companion.merged = merged
+        return reason_ab.decide(HYPOTHESIS, result, [])
+
+    def test_the_companion_both_arms_read_is_read_from_the_report(self):
+        companion = read(comment(IMPROVED_WITH_COMPANION)).companion
+        self.assertEqual((companion.repository, companion.reference, companion.commit),
+                         ("catalog", "extole/catalog#1334", "6873660d94"))
+        self.assertEqual((companion.full_repository(), companion.pull_request_number()), ("extole/catalog", 1334))
+        self.assertIsNone(read(comment(IMPROVED)).companion)
+
+    def test_an_improved_result_that_read_a_merged_companion_counts(self):
+        self.assertEqual(self.decided(True).kind, "satisfied")
+
+    def test_an_improved_result_that_read_an_unmerged_companion_is_held(self):
+        decision = self.decided(False)
+        self.assertEqual((decision.kind, steps(decision)["verdict"]), ("hold", "needs-human"))
+        self.assertIn("read catalog `extole/catalog#1334` at `6873660d94`, which has not merged there", decision.reason)
+
+    def test_a_companion_the_judge_cannot_read_is_one_question_for_a_person(self):
+        decision = self.decided(None)
+        self.assertEqual(decision.kind, "hold")
+        self.assertIn("in a repository this judge cannot read. A person checks whether it has merged", decision.reason)
+
+    def test_whether_a_companion_pull_request_merged_is_read_with_the_judges_token(self):
+        companion = reason_ab.Companion("catalog", "extole/catalog#1334", "6873660d94")
+        for answer, merged in ((ran(stdout="2026-12-20T10:00:00Z\n"), True), (ran(stdout="\n"), False), (ran(1), None)):
+            with mock.patch.object(pr_judge, "run", return_value=answer) as call:
+                self.assertIs(pr_judge.companion_merged(companion), merged)
+            self.assertIn("repos/extole/catalog/pulls/1334", call.call_args.args[0])
+
+    def test_whether_a_companion_commit_merged_is_read_from_the_default_branch(self):
+        companion = reason_ab.Companion("catalog", "my-branch", "6873660d94")
+        for compared, merged in (("behind", True), ("identical", True), ("diverged", False)):
+            with mock.patch.object(pr_judge, "run", side_effect=[ran(stdout="master\n"), ran(stdout=compared + "\n")]):
+                self.assertIs(pr_judge.companion_merged(companion), merged)
+        with mock.patch.object(pr_judge, "run", return_value=ran(1)):
+            self.assertIsNone(pr_judge.companion_merged(companion))
+
+    def test_the_judge_records_whether_the_companion_merged(self):
+        view = {"number": 1, "body": HYPOTHESIS, "author": {"login": GARRY_AS_AUTHOR}, "headRefOid": "a" * 40}
+
+        def gh_json(arguments):
+            if arguments[:2] == ["pr", "view"]:
+                return dict(view)
+            return [comment(IMPROVED_WITH_COMPANION)] if "/issues/1/comments" in arguments[-1] else []
+
+        with mock.patch.object(pr_judge, "gh_json", side_effect=gh_json), \
+             mock.patch.object(pr_judge, "head_commit_time", return_value="2026-12-01T06:00:00Z"), \
+             mock.patch.object(pr_judge, "companion_merged", return_value=False):
+            pull = pr_judge.pull_request("extole/product-docs", 1)
+        self.assertIs(pull["reason_ab"].companion.merged, False)
+        self.assertIn("which has not merged there", reason_ab.decide(HYPOTHESIS, pull["reason_ab"], []).reason)
+
+
 class EarlierResultsTests(unittest.TestCase):
     def test_the_comment_carries_the_earlier_outcomes_on_this_head_and_hypothesis(self):
         self.assertEqual(read(comment(IMPROVED_AFTER_NO_GAIN)).earlier, (("no-gain", "2026-12-01T10:00Z"),))

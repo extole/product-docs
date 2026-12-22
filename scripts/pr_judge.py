@@ -196,6 +196,8 @@ def pull_request(repo, number):
     pull["reason_ab"] = reason_ab.from_comments(
         comments or [], (pull.get("author") or {}).get("login", ""), head_commit_time(repo, pull["headRefOid"]),
     )
+    if pull["reason_ab"] and pull["reason_ab"].companion:
+        pull["reason_ab"].companion.merged = companion_merged(pull["reason_ab"].companion)
     pull["agent_conversation"] = reason_ab.conversation_named_by_its_agent(
         comments or [], (pull.get("author") or {}).get("login", ""),
     )
@@ -218,6 +220,23 @@ def pull_request(repo, number):
     pull["author_stops_by_round_count"] = stops_by_round_count((pull.get("author") or {}).get("login", ""))
     pull["author_paused"] = author_paused(comments or [], (pull.get("author") or {}).get("login", ""), last_person_spoke_at(reviews or [], comments or []))
     return pull
+
+
+def companion_merged(companion: reason_ab.Companion) -> bool | None:
+    """Whether the companion change both arms read has merged, or None when this token cannot tell."""
+    repository = companion.full_repository()
+    number = companion.pull_request_number()
+    if number is not None:
+        read = run(["gh", "api", f"repos/{repository}/pulls/{number}", "--jq", ".merged_at // \"\""], check=False)
+        return bool(read.stdout.strip()) if read.returncode == 0 else None
+    default = run(["gh", "api", f"repos/{repository}", "--jq", ".default_branch"], check=False)
+    if default.returncode != 0 or not default.stdout.strip():
+        return None
+    compared = run(["gh", "api", f"repos/{repository}/compare/{default.stdout.strip()}...{companion.commit}",
+                    "--jq", ".status"], check=False)
+    if compared.returncode != 0:
+        return None
+    return compared.stdout.strip() in ("behind", "identical")
 
 
 def head_commit_time(repo: str, head_sha: str) -> str:

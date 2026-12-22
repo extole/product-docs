@@ -24,6 +24,9 @@ DIRECTION = re.compile(
     r"Pairs agreed in both orders: B (?P<b_wins>\d+), A (?P<a_wins>\d+), tie (?P<ties>\d+), of (?P<pairs>\d+)\."
 )
 EXTENDED = re.compile(r"^Extended from \d+ to \d+ runs per arm", re.MULTILINE)
+COMPANION = re.compile(r"^- Both arms read (?P<repository>[\w.-]+) `(?P<reference>[^`]+)` at `(?P<commit>[0-9a-f]+)`", re.MULTILINE)
+COMPANION_PULL_REQUEST = re.compile(r"^(?P<repository>[\w.-]+/[\w.-]+)#(?P<number>\d+)$")
+COMPANION_OWNER = "extole"
 EARLIER_RESULTS = re.compile(r"^reason-ab earlier on this head and hypothesis: (?P<earlier>.+)$", re.MULTILINE)
 EARLIER_OUTCOME = re.compile(r"(?P<outcome>[a-z-]+) \((?P<posted_at>[^)]+)\)")
 RATED_CONVERSATION = re.compile(r"\bcnv-[0-9A-Za-z-]+")
@@ -69,6 +72,27 @@ class ReasonAb:
     head_committed_at: str
     unchanged_since: str = ""
     earlier: tuple[tuple[str, str], ...] = ()
+    companion: Companion | None = None
+
+
+@dataclass
+class Companion:
+    """The change in another repository that both arms read, and whether it has merged there.
+
+    `merged` is None when the judge's token cannot read that repository.
+    """
+    repository: str
+    reference: str
+    commit: str
+    merged: bool | None = None
+
+    def pull_request_number(self) -> int | None:
+        named = COMPANION_PULL_REQUEST.match(self.reference)
+        return int(named.group("number")) if named else None
+
+    def full_repository(self) -> str:
+        named = COMPANION_PULL_REQUEST.match(self.reference)
+        return named.group("repository") if named else f"{COMPANION_OWNER}/{self.repository}"
 
 
 def _time(iso_time: str) -> datetime:
@@ -101,6 +125,7 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
     tally = {key: int(value) for key, value in direction.groupdict().items()} if direction else None
     posted_by = (comment.get("user") or {}).get("login", "unknown")
     earlier = EARLIER_RESULTS.search(body)
+    companion = COMPANION.search(body)
     return ReasonAb(
         outcome=outcome_name,
         reason_mismatch=bool(MISMATCH_LINE.search(body)) or outcome_name == OLDER_MISMATCH_OUTCOME,
@@ -113,6 +138,8 @@ def from_comments(comments: list[dict], author_login: str, head_committed_at: st
         head_committed_at=head_committed_at,
         earlier=tuple((match.group("outcome"), match.group("posted_at"))
                       for match in EARLIER_OUTCOME.finditer(earlier.group("earlier"))) if earlier else (),
+        companion=Companion(companion.group("repository"), companion.group("reference"), companion.group("commit"))
+        if companion else None,
     )
 
 
@@ -252,10 +279,20 @@ def decide(body: str, result: ReasonAb | None, labels: list[str], agent_conversa
     if result.outcome == COUNTING_IMPROVED and any(outcome != COUNTING_IMPROVED for outcome, _ in result.earlier):
         questions.append(f"it is `improved` now, but this head and hypothesis also gave {earlier_outcomes(result)}. "
                          "A person decides whether the gain holds or a rerun picked the passing result")
+    if result.companion and result.companion.merged is not True:
+        questions.append(companion_question(result.companion))
     if result.outcome == COUNTING_IMPROVED and not questions:
         return Decision(SATISFIED, f"counts: {tallies(result)}, on the head commit, so `merge-floor` stays possible")
     question = ". ".join(questions) if questions else "its outcome is not one this judge knows. A person reads it"
     return Decision(HOLD, f"F17: the reason A/B counts and says {tallies(result)}: {question}.")
+
+
+def companion_question(companion: Companion) -> str:
+    read = f"the result read {companion.repository} `{companion.reference}` at `{companion.commit}`"
+    if companion.merged is False:
+        return f"{read}, which has not merged there. A person decides whether this change waits for it"
+    return (f"{read}, in a repository this judge cannot read. A person checks whether it has merged before this "
+            "change merges")
 
 
 def only_asks_for_the_ab(item: str) -> bool:
