@@ -221,24 +221,28 @@ def head_commit_time(repo: str, head_sha: str) -> str:
     return run(["gh", "api", f"repos/{repo}/commits/{head_sha}", "--jq", ".commit.committer.date"]).stdout.strip()
 
 
-COMPARE_FILE_LIMIT = 300
-
-
 def changed_paths(files: list[dict]) -> set[str]:
     return {entry["filename"] for entry in files} | {entry["previous_filename"] for entry in files if entry.get("previous_filename")}
+
+
+def blobs_at(repo: str, commit: str) -> dict[str, str] | None:
+    result = run(["gh", "api", f"repos/{repo}/git/trees/{commit}?recursive=1"], check=False)
+    if result.returncode != 0:
+        return None
+    tree = json.loads(result.stdout or "{}")
+    if tree.get("truncated") or "tree" not in tree:
+        return None
+    return {entry["path"]: entry["sha"] for entry in tree["tree"]}
 
 
 def files_unchanged_since(repo: str, commits: list[dict], posted_at: str, head: str, paths: set[str]) -> str | None:
     graded = reason_ab.commit_when_posted(commits, posted_at)
     if not graded:
         return None
-    result = run(["gh", "api", f"repos/{repo}/compare/{graded}...{head}"], check=False)
-    if result.returncode != 0:
+    blobs_when_graded, blobs_at_head = blobs_at(repo, graded), blobs_at(repo, head)
+    if blobs_when_graded is None or blobs_at_head is None:
         return None
-    files = json.loads(result.stdout or "{}").get("files") or []
-    if len(files) >= COMPARE_FILE_LIMIT:
-        return None
-    return None if changed_paths(files) & paths else graded
+    return graded if all(blobs_when_graded.get(path) == blobs_at_head.get(path) for path in paths) else None
 
 
 CODEX_LOGIN = "chatgpt-codex-connector[bot]"
@@ -1064,10 +1068,11 @@ def apply(repo, pull, verdict, body, safe: pr_safe.SafeClass):
     if head_repo and head_repo != repo.lower():
         return
 
-    existing = run([
+    judge_comment_ids = run([
         "gh", "api", f"repos/{repo}/issues/{number}/comments", "--paginate", "--jq",
-        '[.[] | select(.body | contains("<!-- pr-judge -->")) | .id] | last // empty',
-    ], check=False).stdout.strip()
+        '.[] | select(.body | contains("<!-- pr-judge -->")) | .id',
+    ], check=False).stdout.split()
+    existing = judge_comment_ids[-1] if judge_comment_ids else ""
     with open("/tmp/pr-judge-comment.md", "w", encoding="utf-8") as handle:
         handle.write(body)
     if existing:
