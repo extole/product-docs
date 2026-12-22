@@ -134,9 +134,12 @@ check would ask for before the A/B, not after it.
    previews, so it needs `MINTLIFY_API_KEY` and `MINTLIFY_PROJECT_ID`.
 
 When a round ends with the floor clear, no claim `contradicted` or `partly`, and the A/B at
-`improved`, post that run's result with `bin/e-reason-ab report <output directory> --post` from
-tech. Write the number of rounds and each round's outcome in the body's **Proof** section. Then
-mark the PR ready, and push nothing after it. A fix that is not proven is never marked ready: close
+`improved`, start tech's `docs-claim-verify` workflow for the draft with `pull_request=<number>` and
+`dry_run=false`. It posts the source check of that head on the PR, and the judge reads that result
+once the PR is ready; the judge run the workflow starts skips the draft. Then post the A/B run's
+result with `bin/e-reason-ab report <output directory> --post` from tech. Write the number of rounds
+and each round's outcome in the body's **Proof** section. Then mark the PR ready, and push nothing
+after it. A fix that is not proven is never marked ready: close
 the draft as the tech skill says.
 
 A merge of `main` that changes none of the PR's files keeps the posted result current.
