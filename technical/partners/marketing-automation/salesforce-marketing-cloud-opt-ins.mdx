@@ -89,6 +89,16 @@ Extole Support will then configure the opt-in event to send into the SFMC Webhoo
 }]
 ```
 
+### Renew the SFMC Client Secret
+
+SFMC client secrets [expire 180 days after they're generated](https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/rotate-oauth2-secret.html). To keep your data flowing to SFMC, give Extole a new secret before the current one expires. An SFMC administrator generates the new secret. A My Extole user with full Admin access puts it in Extole.
+
+1. **Find the key and its webhooks in Extole.** Look for each key with the algorithm `OAUTH_SALESFORCE`, and each webhook that uses it. [Find the Key and Its Webhooks](/technical/platform-integrations/webhooks/webhook-creation#find-the-key-and-its-webhooks) has the steps. If your brands have separate Extole accounts, check each account.
+2. **Stage a new secret in SFMC.** In SFMC **Setup**, open the package in **Installed Packages**, then generate and stage a new client secret. SFMC accepts both the current secret and the staged one until you activate the staged one. Wait five minutes before you use it.
+3. **Put the new secret in Extole.** Either update the existing key over the API, or create a new `OAUTH_SALESFORCE` key in the [Security Center](https://my.extole.com/security-center) and choose it on every webhook that used the old key. [Put the New Secret in Extole](/technical/platform-integrations/webhooks/webhook-creation#put-the-new-secret-in-extole) has the steps for both. The Client ID and Authorization URL stay the same.
+4. **Check the webhook.** Open its [Live View](/technical/platform-integrations/webhooks/webhook-alerts#reading-the-live-view) and look for successful attempts. If you updated the existing key, Extole keeps using its current SFMC access token until shortly before that token expires, then requests one with the new secret.
+5. **Activate the staged secret in SFMC.** Activating it deactivates the previous secret, and a deactivated secret can't be reactivated.
+
 [//]: ___
 
 ## File Drop Integration

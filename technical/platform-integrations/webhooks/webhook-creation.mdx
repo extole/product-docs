@@ -45,6 +45,24 @@ These authorization options are configurable within the [Security Center](https:
 
 ![Screenshot showing These authorization options are configurable within the Security Center in your My Extole account under the Keys section.](/images/extole/1677caf608494119b4ad5b1ec8ed3016598dbbefd1f218fc032a60efb214fb00.png)
 
+### Replace a Client Key's Secret
+
+When a partner's client secret, password, or token is about to expire, give Extole the new one before the old one stops working. The partner sets the expiry date. The client key in Extole doesn't show it.
+
+#### Find the Key and Its Webhooks
+
+- **In My Extole:** the **Keys** section of the [Security Center](https://my.extole.com/security-center) lists your keys. To see which key a webhook uses, open the webhook in **Tech Center** > **Outbound Webhooks**, open its **Webhook actions** menu, and click **Edit**. The key is under **Client Key**.
+- **Over the API:** [List Client Keys](/api-reference/security-keys/list-client-keys) (`GET /v2/settings/security/keys`) returns each key's `id`, `name`, and `algorithm`, with the secret masked. [List Built Webhooks](/api-reference/webhooks/list-built-webhooks) (`GET /v6/webhooks/built`) returns each webhook's `client_key_id`. Every webhook whose `client_key_id` matches the key's `id` uses that key.
+
+#### Put the New Secret in Extole
+
+Choose one of these ways. Both need full Admin access.
+
+- **Update the key over the API.** Send [Update Client Key](/api-reference/security-keys/update-client-key) (`PUT /v2/settings/security/keys/{key_id}`) with the key's `algorithm` and the new secret as `key`. The key keeps its `id`, so every webhook that uses it uses the new secret.
+- **Create a new key in My Extole.** The Security Center doesn't edit an existing key. Click **+ New Key**, enter the new secret with a new **Key Name** and **Partner Key ID**, and copy the other values from the old key. Then edit each webhook that used the old key and choose the new one under **Client Key**. If a component setting supplies the webhook's key, choose the new key in that setting.
+
+Enter the secret in My Extole or send it to the API yourself. [Don't send it in an email, a chat, or a support ticket](/api-reference/getting-started/authentication-overview#security-best-practices).
+
 ## Advanced Configuration
 
 [//]: # "Who can set up a webhook's request, response handler, and retry intervals?"
