@@ -1135,7 +1135,15 @@ def floor_only_report(pull, floor: FloorResult) -> str:
 
 
 def judge_one(args, rubric, standards, number):
+    """Judge one pull request, or return None for a draft, which is judged once it is marked ready.
+
+    A dispatch can name a draft: the A/B post and the source check start the judge on the pull request
+    they posted to. A dry run still judges a draft, so its author can run the judge before marking it ready.
+    """
     pull = pull_request(args.repo, number)
+    if pull.get("isDraft") and not args.dry_run:
+        print(f"#{number} is a draft; the judge reads it once it is marked ready.")
+        return None
     if not args.dry_run and pull.get("headRefOid"):
         post_status(args.repo, pull["headRefOid"], "pending", "The judge is reading this commit.")
     root = Path(args.root)
@@ -1191,12 +1199,17 @@ def main():
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futures = {pool.submit(work, n): n for n in numbers}
             for future in as_completed(futures):
-                _record_result(args, *future.result(), results, spend)
+                _record_judged(args, future.result(), results, spend)
     else:
         for number in numbers:
-            _record_result(args, *judge_one(args, rubric, standards, number), results, spend)
+            _record_judged(args, judge_one(args, rubric, standards, number), results, spend)
 
     _write_summary(results, spend)
+
+
+def _record_judged(args, judged, results, spend):
+    if judged is not None:
+        _record_result(args, *judged, results, spend)
 
 
 def _record_result(args, pull, floor, verdict, safe, results, spend):

@@ -20,6 +20,10 @@ generated `api-reference/*.json` bundles, and a Dependabot pull request that cha
 `package.json` or `package-lock.json`, the Mintlify CLI version. Dependabot pull requests get no API
 key, so the judge could not read one anyway; `validate` builds the site at the new version.
 
+A draft is not judged either, even when the source check or a posted A/B result starts the judge on
+it: the judge posts no status, label or comment, and reads the draft once it is marked ready. A dry
+run still judges a draft, so its author can read the verdict first.
+
 The judge does not decide before its inputs exist. While the source check has not run for the head
 of a pull request it checks, the comment says the judge is waiting, the judge sets no verdict label,
 and the status stays pending. The source check runs the judge again when it posts. The judge also

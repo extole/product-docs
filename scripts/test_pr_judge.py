@@ -268,5 +268,43 @@ class WaitingForInputsTests(unittest.TestCase):
         self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited]", workflow)
 
 
+
+class DraftTests(unittest.TestCase):
+    """A dispatch can name a draft; the judge leaves it until it is marked ready."""
+
+    def judged(self, draft, dry_run):
+        args = SimpleNamespace(repo="extole/product-docs", dry_run=dry_run, root=".", skip_preview=True)
+        pull = {"number": 7, "isDraft": draft, "headRefOid": "a" * 40, "files": []}
+        floor = FloorResult()
+        with mock.patch.object(pr_judge, "pull_request", return_value=pull), \
+             mock.patch.object(pr_judge, "post_status") as status, \
+             mock.patch.object(pr_judge, "floor_of", return_value=floor), \
+             mock.patch.object(pr_judge, "render_context", return_value=("", False)), \
+             mock.patch.object(pr_judge, "classify", return_value={"verdict": "merge-floor"}), \
+             mock.patch.object(pr_judge, "run", return_value=SimpleNamespace(stdout="")), \
+             mock.patch.object(pr_safe, "classify", return_value="safe"), \
+             redirect_stdout(io.StringIO()):
+            return pr_judge.judge_one(args, "rubric", "standards", 7), status
+
+    def test_a_dispatch_on_a_draft_judges_nothing_and_posts_no_status(self):
+        judged, status = self.judged(draft=True, dry_run=False)
+        self.assertIsNone(judged)
+        status.assert_not_called()
+
+    def test_a_dry_run_still_judges_a_draft(self):
+        judged, _ = self.judged(draft=True, dry_run=True)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+
+    def test_a_ready_pull_request_is_judged(self):
+        judged, status = self.judged(draft=False, dry_run=False)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+        status.assert_called_once()
+
+    def test_a_skipped_draft_records_no_result(self):
+        results = []
+        pr_judge._record_judged(SimpleNamespace(dry_run=False), None, results, {})
+        self.assertEqual(results, [])
+
+
 if __name__ == "__main__":
     unittest.main()
