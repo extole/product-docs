@@ -117,7 +117,7 @@ of the model's context.
 | F14 | The change touches a mechanism path (R4) | `needs-human` (R4). The other checks still run and report | Version 1 trigger 7 |
 | F15 | The judge's input was truncated, a tool failed, the preview did not answer, or the pull request comes from a fork | `needs-human` (the judge is unsure). This fails closed. A fork pull request gets the label and no comment | Version 1 trigger 8. 37 of 38 open content previews answer today ([`evidence/preview_census.txt`](evidence/preview_census.txt)) |
 | F16 | Every file the pull request changes is already the same on `main` | `close` | Checked |
-| F17 | Reason A/B. It decides only for a pull request whose body carries a `## Hypothesis` heading with a fenced `json` block, the same test the A/B harness uses. A pull request without one whose body names a `cnv-` conversation is `needs-human`, because no replay tested it, unless it carries the label `conversation-unproven`: then the fact says that the replay did not prove it, and the normal floor applies. For any other pull request the fact says "no hypothesis, not required" and changes nothing. A result counts only when it was posted at or after the head commit, or when every file the pull request changes is the same at the head as at the pull request's newest commit when the result was posted (the judge compares those files in the two commits' trees, so a merge of `main` that touches none of them keeps it current, and a tree that GitHub does not return whole keeps it stale), and only when it was posted by the pull request's own agent author (`extole-garry[bot]` or `extole-ada-lovelace[bot]`) or by `extole-github-ci[bot]`, the account that tech's `reason-ab` workflow posts as. A result from any other account, a person included, informs but does not count, so a comment anyone can write cannot decide a verdict. With a hypothesis, `merge-floor` needs a counting `improved` with no reason-mismatch, and every earlier result that the comment names on the same pull request head and hypothesis (its `reason-ab earlier on this head and hypothesis:` line) `improved` too. A mix is `needs-human`, and the question names both. A counting `no-gain`, `not-reproduced` or `partial-gain`, or a counting result with reason-mismatch, is `needs-human`, and the question names the outcome, the tallies and what a person decides. No counting result, or a counting `could-not-run`, is `send-back` with the instruction to run the A/B on the head commit and post it. When the author's agent has stopped, step 7 makes that `needs-human`, as it does for every send-back. It never raises a verdict: a counting `improved` changes nothing, and every other check still applies. Its place in "From checks to a verdict" is step 6, so F15, F14, `close`, `consolidate` and `route-elsewhere` come first and stay. The author runs the test, so a counting result is evidence the author produced, bounded by the pre-registered hypothesis that the harness refuses when it was edited after the pull request opened. Results vary from run to run (three runs of one pull request in one day gave `improved`, `partial-gain`, `improved`), so `improved` needs 3 of 3 passing runs, or 4 of 5, with no agreed pair lost. Ben Smith directed this rule on 2026-12-02. It replaces the earlier rule that the A/B outcome was report-only until a person had reviewed 10 `merge-floor` verdicts | With a hypothesis: `needs-human` for a counting result short of a clean `improved`, `send-back` for no counting result. Without one: `needs-human` when the body names a `cnv-` conversation and the label `conversation-unproven` is absent, otherwise nothing | New |
+| F17 | Reason A/B. It decides only for a pull request whose body carries a `## Hypothesis` heading with a fenced `json` block, the same test the A/B harness uses. A pull request without one whose body names a `cnv-` conversation is `needs-human`, because no replay tested it, unless it carries the label `conversation-unproven`: then the fact says that the replay did not prove it, and the normal floor applies. For any other pull request the fact says "no hypothesis, not required" and changes nothing. A result counts only when it was posted at or after the head commit, or when every file the pull request changes is the same at the head as at the pull request's newest commit when the result was posted (the judge compares those files in the two commits' trees, so a merge of `main` that touches none of them keeps it current, and a tree that GitHub does not return whole keeps it stale), and only when it was posted by the pull request's own agent author (`extole-garry[bot]` or `extole-ada-lovelace[bot]`) or by `extole-github-ci[bot]`, the account that tech's `reason-ab` workflow posts as. A result from any other account, a person included, informs but does not count, so a comment anyone can write cannot decide a verdict. With a hypothesis, `merge-floor` needs a counting `improved` with no reason-mismatch, and every earlier result that the comment names on the same pull request head and hypothesis (its `reason-ab earlier on this head and hypothesis:` line) `improved` too. A mix is `needs-human`, and the question names both. A counting `no-gain`, `not-reproduced` or `partial-gain`, or a counting result with reason-mismatch, is `needs-human`, and the question names the outcome, the tallies and what a person decides. No counting result, or a counting `could-not-run`, is `send-back` with the instruction to finish every text edit, then run the A/B on the newest commit and post it. That is one floor line, with no label, never carried to the next round, and the judge drops a model ask that says nothing else. When the author's agent has stopped, step 7 makes that `needs-human`, as it does for every send-back. It never raises a verdict: a counting `improved` changes nothing, and every other check still applies. Its place in "From checks to a verdict" is step 6, so F15, F14, `close`, `consolidate` and `route-elsewhere` come first and stay. The author runs the test, so a counting result is evidence the author produced, bounded by the pre-registered hypothesis that the harness refuses when it was edited after the pull request opened. Results vary from run to run (three runs of one pull request in one day gave `improved`, `partial-gain`, `improved`), so `improved` needs 3 of 3 passing runs, or 4 of 5, with no agreed pair lost. Ben Smith directed this rule on 2026-12-02. It replaces the earlier rule that the A/B outcome was report-only until a person had reviewed 10 `merge-floor` verdicts | With a hypothesis: `needs-human` for a counting result short of a clean `improved`, `send-back` for no counting result. Without one: `needs-human` when the body names a `cnv-` conversation and the label `conversation-unproven` is absent, otherwise nothing | New |
 
 ## Claim verification
 
@@ -148,7 +148,9 @@ called.
   - `not-in-source` (data, configuration or process)
   - `unreadable` (the judge had no access)
 
-  Do not trust the author's receipt. Derive the claim again from the source. The receipt (`repo@sha`,
+  Do not trust the author's receipt. Derive the claim again from the source. Two passes run, and a
+  third call settles each sentence they disagree on. On a later commit, a sentence whose line is
+  unchanged keeps its status while the repository that settled it is at the same commit. The receipt (`repo@sha`,
   path, symbol, and a short quote) goes to the private record of the run. The public comment carries
   the repository name, the status, and the docs sentence the source supports. It never carries a
   path, a symbol, a line or a quote from a private repository.
@@ -176,6 +178,9 @@ What each status leads to:
 | `not-in-source`, where it only sends the reader along a contact route that the standards list | No hold. The claim stays in the claims list |
 | `not-in-source`, where no account the verifier can read shows it | R3 |
 | `unreadable` | `needs-human` (the judge is unsure). The comment names the repository the judge could not read |
+
+An ask on a sentence that a criterion of the `## Hypothesis` needs says to correct or narrow the
+sentence, never to remove it, unless the whole claim is false.
 
 ## Judgment questions
 
@@ -244,7 +249,7 @@ comment lists every finding, not only the one that decided.
    the fixable items from step 7.
 7. Any of these is `send-back`, with every item listed:
    - a failure in F1 to F6, F9, F11 or F12
-   - F17 asks the author to run the reason A/B on the head commit
+   - F17 asks the author to run the reason A/B on the newest commit, after the edits
    - a V status of `contradicted` or `partly`
    - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
@@ -253,7 +258,9 @@ comment lists every finding, not only the one that decided.
    posted `<!-- garry:pr-review-paused -->` after the last comment by a person. He keeps working
    while each round shrinks the asks, so his round count does not decide. Ada has stopped when the
    judge has posted 2 send-back reviews on earlier commits since a person last commented. A person
-   who authors a pull request never counts as stopped. A post that opens with
+   who authors a pull request never counts as stopped. A review whose only item is F17, after a review
+   that asked for F17 too, is still posted, because it is what wakes the author after its own edit, but it
+   is not a round. A post that opens with
    `<!-- pr-review:elza-bot -->` is not a comment by a person, so elza-bot's answer does not
    restart the count.
    The question asks the docs owner to decide the open asks, or to comment so the author starts
@@ -280,7 +287,8 @@ name and the author can fix never waits for the docs owner.
 ### Earlier asks
 
 The send-back review labels each ask `E1`, `E2`, ... in order. A source-check claim line has no
-label, because the check settles it again on every commit. A hidden `docs-judge-asks` line at the
+label, because the check settles it again on every commit, and neither does the F17 line. An ask
+that quotes the sentence of a claim line in the same review is added to the end of that line. A hidden `docs-judge-asks` line at the
 end of the review records, for each label, the quoted sentences of that ask that the diff held at
 that commit.
 

@@ -15,7 +15,7 @@ import pr_judge
 import pr_safe
 import reason_ab
 from pr_floor import FloorResult
-from pr_judge import apply_verdict_steps, render, send_back_rounds_since_a_person
+from pr_judge import apply_verdict_steps, posts_send_back_review, render, send_back_review_body, send_back_rounds_since_a_person
 
 GARRY = "extole-garry[bot]"
 GARRY_AS_AUTHOR = "app/extole-garry"
@@ -118,8 +118,7 @@ IMPROVED_MISMATCHED = IMPROVED.replace("reason-ab: improved", "reason-ab: improv
 
 
 def decide(*comments, body=HYPOTHESIS, author=GARRY_AS_AUTHOR, head_committed_at="2026-12-01T06:00:00Z", labels=()):
-    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), HEAD_SHA,
-                            list(labels))
+    return reason_ab.decide(body, read(*comments, author=author, head_committed_at=head_committed_at), list(labels))
 
 
 def floor_with(decision, **fields):
@@ -187,7 +186,8 @@ class DecisionTests(unittest.TestCase):
                 verdict = steps(decision)
                 self.assertEqual((decision.kind, verdict["verdict"]), ("run", "send-back"))
                 self.assertIn(why, verdict["send_back"][0])
-                self.assertIn(f"Run the reason A/B on the head commit `{HEAD_SHA[:12]}` and post the result", verdict["send_back"][0])
+                self.assertIn("Finish every text edit first, then run the reason A/B on the newest commit, after your edits, and post the result",
+                              verdict["send_back"][0])
 
     def test_after_the_agents_send_back_rounds_a_missing_result_waits_for_a_person(self):
         self.assertEqual(steps(decide(), send_back_rounds=1)["verdict"], "send-back")
@@ -285,6 +285,87 @@ class SendBackRoundsTests(unittest.TestCase):
         self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c"), 1)
 
 
+MODEL_AB_ASK = ("Run the reason A/B on the head commit `24af4ed6f66c` and post the result. The posted `partial-gain` result was "
+                "posted at 2026-12-22T15:36Z, before the head commit at 16:21Z, so it graded other code and does not count (F17). "
+                "`merge-floor` needs a counting `improved`.")
+MODEL_AB_AND_BODY_ASK = ("Body, `Replay:` line: it still records that the replay ran on `9df2a3fb` and that F12 and F13 were not "
+                         "run by hand. Update it for the head commit once the A/B has been re-run.")
+
+
+class OneAbAskTests(unittest.TestCase):
+    def test_a_model_ask_that_only_repeats_f17_is_dropped_and_the_floor_line_stays(self):
+        proposed = {"verdict": "send-back", "claims": [], "reasons": [], "send_back": [MODEL_AB_ASK, MODEL_AB_AND_BODY_ASK]}
+        verdict = apply_verdict_steps(proposed, floor_with(decide()))
+        self.assertEqual([item[:5] for item in verdict["send_back"]], ["F17: ", "Body,"])
+
+    def test_the_floor_f17_line_has_no_label_and_no_record(self):
+        verdict = apply_verdict_steps({"verdict": "send-back", "claims": [], "reasons": [], "send_back": [MODEL_AB_AND_BODY_ASK]},
+                                      floor_with(decide()))
+        body = send_back_review_body({"number": 1, "headRefOid": HEAD_SHA, "files": []}, verdict)
+        self.assertIn("\n- F17: ", body)
+        self.assertIn("\n- E1: Body,", body)
+        self.assertIn('"asks": [{"label": "E1"', body)
+        self.assertNotIn('"label": "E2"', body)
+
+    def test_an_ask_that_quotes_page_text_or_names_a_page_is_not_only_the_ab(self):
+        self.assertFalse(reason_ab.only_asks_for_the_ab('Rerun the A/B after you narrow "Extole gives each event to one campaign."'))
+        self.assertFalse(reason_ab.only_asks_for_the_ab("guides/a.mdx: run the A/B once the table is fixed."))
+        self.assertFalse(reason_ab.only_asks_for_the_ab("Rewrite the second step so it names the button."))
+
+
+def judge_review(head, items, submitted_at):
+    return review(send_back_review_body({"number": 1, "headRefOid": head, "files": []}, {"send_back": items}), submitted_at)
+
+
+class RepeatedAbRoundTests(unittest.TestCase):
+    def setUp(self):
+        self.F17 = decide().reason
+
+    def test_a_review_that_only_asks_again_for_the_ab_is_not_a_round(self):
+        reviews = [
+            judge_review("a" * 40, ["Fix the link in the second step.", self.F17], "2026-12-01T01:00:00Z"),
+            judge_review("b" * 40, [self.F17], "2026-12-01T02:00:00Z"),
+        ]
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c" * 40), 1)
+
+    def test_a_first_ask_for_the_ab_is_a_round(self):
+        reviews = [
+            judge_review("a" * 40, ["Fix the link in the second step."], "2026-12-01T01:00:00Z"),
+            judge_review("b" * 40, [self.F17], "2026-12-01T02:00:00Z"),
+        ]
+        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c" * 40), 2)
+
+    def test_the_review_is_still_posted_so_the_author_wakes_after_its_own_edit(self):
+        verdict = steps(decide(), "merge-floor")
+        verdict.update({"wording_pending": [], "verified_wording": []})
+        self.assertEqual(verdict["send_back"], [self.F17])
+        self.assertTrue(posts_send_back_review(verdict, HEAD_SHA, ""))
+
+
+CRITERIA_BODY = """Question: x
+
+## Hypothesis
+
+```json
+{"criteria": [{"id": "C1", "text": "The answer recommends journey priority.", "about": "answer"}]}
+```
+"""
+
+
+class HypothesisCriteriaTests(unittest.TestCase):
+    def test_the_model_gets_each_criterion_and_the_rule_to_narrow_not_remove(self):
+        context = reason_ab.render_criteria(CRITERIA_BODY)
+        self.assertIn("- C1: The answer recommends journey priority.", context)
+        self.assertIn("correct or narrow the sentence, and never to remove it, unless the whole claim is false", context)
+
+    def test_a_body_without_a_hypothesis_has_no_criteria(self):
+        self.assertEqual(reason_ab.render_criteria("Question: x"),
+                         "HYPOTHESIS CRITERIA: none, because the body carries no `## Hypothesis` block.")
+
+    def test_a_block_that_does_not_parse_says_so(self):
+        self.assertIn("does not parse", reason_ab.render_criteria("## Hypothesis\n\n```json\n{not json\n```\n"))
+
+
 class FactLineTests(unittest.TestCase):
     def test_a_current_result_from_the_author(self):
         decision = decide(comment(IMPROVED))
@@ -366,7 +447,7 @@ class CurrentAcrossAMergeTests(unittest.TestCase):
         )
         result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
         result.unchanged_since = graded
-        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE, []).kind, "satisfied")
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, []).kind, "satisfied")
         self.assertIn(f"every file this pull request changes is the same at the head as at `{GRADED[:12]}`", reason_ab.describe(result))
 
     def test_a_change_to_a_page_after_the_result_makes_it_stale(self):
@@ -374,7 +455,7 @@ class CurrentAcrossAMergeTests(unittest.TestCase):
         self.assertIsNone(self.unchanged_since({PAGE: "page-blob"}, {"x.mdx": "page-blob"}, paths={PAGE, "x.mdx"})[0])
         self.assertIsNone(self.unchanged_since({}, {PAGE: "added-blob"})[0])
         result = read(comment(IMPROVED, updated_at=POSTED_AT), head_committed_at="2026-12-02T21:04:18Z")
-        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, MERGE, []).kind, "run")
+        self.assertEqual(reason_ab.decide(HYPOTHESIS, result, []).kind, "run")
 
     def test_a_file_the_pull_request_deletes_is_in_neither_tree_and_keeps_the_result_current(self):
         same = {PAGE: "page-blob"}

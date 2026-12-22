@@ -470,13 +470,14 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
         return verdict
 
     floor_send_back = send_back_reasons(floor)
-    claim_send_back = [
-        f"Claim `{row.get('sentence', '')[:120]}`: {row.get('status')} ({row.get('source')})"
-        for row in verdict.get("claims") or []
-        if row.get("status") in ("contradicted", "partly")
-    ]
+    claim_rows = [row for row in verdict.get("claims") or [] if row.get("status") in ("contradicted", "partly")]
+    claim_send_back = [f"Claim `{row.get('sentence', '')[:120]}`: {row.get('status')} ({row.get('source')})" for row in claim_rows]
     judgment_send_back = send_back if verdict.get("verdict") == "send-back" else []
     reason_ab_send_back = [floor.reason_ab_reason] if floor.reason_ab_decision == reason_ab.RUN else []
+    if reason_ab_send_back:
+        judgment_send_back = [item for item in judgment_send_back if not reason_ab.only_asks_for_the_ab(item)]
+    claim_send_back, carried = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, carried)
+    claim_send_back, judgment_send_back = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, judgment_send_back)
     all_send_back = floor_send_back + reason_ab_send_back + claim_send_back + carried + judgment_send_back
     stopped = why_the_author_stopped(floor)
     if all_send_back and stopped:
@@ -591,6 +592,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
         context += "\n\n" + author_replies.render_context(replies)
     author_statuses = replies.statuses if replies else {}
     context += "\n\n" + reason_ab.render_context(floor.reason_ab_decision, floor.reason_ab_reason, pull.get("reason_ab"))
+    context += "\n\n" + reason_ab.render_criteria(pull.get("body") or "")
     context += "\n\n" + product_gaps.render_context(pull.get("filed_gaps") or [])
 
     try:
@@ -1034,13 +1036,20 @@ def stops_by_round_count(author_login: str) -> bool:
 
 
 def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], head: str) -> int:
+    """The judge's send-back reviews on earlier commits since a person spoke, less each one that only asks again for the A/B."""
     last_person = last_person_spoke_at(reviews, comments)
-    return sum(
-        1 for review in reviews
-        if (review.get("body") or "").startswith(SEND_BACK_REVIEW_MARKER_PREFIX)
-        and not (review.get("body") or "").startswith(send_back_review_marker(head))
-        and (review.get("submitted_at") or "") > last_person
-    )
+    rounds, previous_asked_for_the_ab = 0, False
+    for review in reviews:
+        body = review.get("body") or ""
+        if not body.startswith(SEND_BACK_REVIEW_MARKER_PREFIX):
+            continue
+        asks_for_the_ab = [reason_ab.only_asks_for_the_ab(text) for _, text in earlier_asks.review_items(body)]
+        repeats_only_the_ab = previous_asked_for_the_ab and bool(asks_for_the_ab) and all(asks_for_the_ab)
+        previous_asked_for_the_ab = any(asks_for_the_ab)
+        if repeats_only_the_ab or body.startswith(send_back_review_marker(head)) or (review.get("submitted_at") or "") <= last_person:
+            continue
+        rounds += 1
+    return rounds
 
 
 def posts_send_back_review(verdict: dict, head: str, reviewed_heads: str) -> bool:
