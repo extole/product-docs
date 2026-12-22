@@ -15298,6 +15298,10 @@
           "$ref" : "#/components/schemas/BuiltTaskResponseBase"
         }, {
           "properties" : {
+            "drop_target_column" : {
+              "description" : "Whether the task drops the target column from the file after the script runs, so later tasks and the events do not have it.",
+              "type" : "boolean"
+            },
             "null_value_action" : {
               "description" : "What happens to a row whose script returns null: KEEP_ROW or DROP_ROW.",
               "enum" : [ "DROP_ROW", "KEEP_ROW" ],
@@ -15317,7 +15321,7 @@
           },
           "type" : "object"
         } ],
-        "required" : [ "component_ids", "enabled", "id", "job_id", "null_value_action", "order", "script", "target_column", "task_type" ],
+        "required" : [ "component_ids", "drop_target_column", "enabled", "id", "job_id", "null_value_action", "order", "script", "target_column", "task_type" ],
         "title" : "TRANSFORM_COLUMN_VALUES",
         "type" : "object"
       },
@@ -28651,6 +28655,70 @@
           }
         },
         "type" : "object"
+      },
+      "DropTargetColumnInTransformColumnValuesTaskRequest" : {
+        "description" : "Whether the task drops the target column from the file after the script runs, so later tasks and the events do not have it. When the file has no such column, the task adds none. The run fails when the file has no other column. null_value_action still applies to each row. A literal value or a buildtime expression resolved from component references when the task is saved. Defaults to false when omitted on create. Omit on update to keep the existing value. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "JobBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "description" : "Static drop target column",
+          "title" : "Static Value",
+          "type" : "boolean"
+        }, {
+          "description" : "Handlebars expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{dropTargetColumn}}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('dropTargetColumn');}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
+      },
+      "DropTargetColumnInTransformColumnValuesTaskResponse" : {
+        "description" : "Whether the task drops the target column from the file after the script runs, so later tasks and the events do not have it. A literal value or a buildtime expression resolved from component references when the task is saved. Buildtime expressions use [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "JobBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "description" : "Literal drop target column",
+          "title" : "Static Value",
+          "type" : "boolean"
+        }, {
+          "description" : "Handlebars expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{dropTargetColumn}}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [JobBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('dropTargetColumn');}",
+          "externalDocs" : {
+            "description" : "JobBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/jobs/built/JobBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
       },
       "Duration" : {
         "description" : "[RFC 5545](https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.6) duration string.",
@@ -51001,6 +51069,9 @@
           "$ref" : "#/components/schemas/TaskRequestBase"
         }, {
           "properties" : {
+            "drop_target_column" : {
+              "$ref" : "#/components/schemas/DropTargetColumnInTransformColumnValuesTaskRequest"
+            },
             "null_value_action" : {
               "$ref" : "#/components/schemas/NullValueActionInTransformColumnValuesTaskRequest"
             },
@@ -51026,6 +51097,9 @@
           "$ref" : "#/components/schemas/TaskResponseBase"
         }, {
           "properties" : {
+            "drop_target_column" : {
+              "$ref" : "#/components/schemas/DropTargetColumnInTransformColumnValuesTaskResponse"
+            },
             "null_value_action" : {
               "$ref" : "#/components/schemas/NullValueActionInTransformColumnValuesTaskResponse"
             },
@@ -51042,8 +51116,8 @@
           },
           "type" : "object"
         } ],
-        "description" : "Stored transform column values task definition. Fields `order`, `target_column`, `script`, `null_value_action`, and `enabled` are unevaluated and appear in buildtime-evaluatable form.",
-        "required" : [ "component_ids", "component_references", "enabled", "id", "null_value_action", "order", "parent_job_id", "script", "target_column", "task_type" ],
+        "description" : "Stored transform column values task definition. Fields `order`, `target_column`, `script`, `null_value_action`, `drop_target_column`, and `enabled` are unevaluated and appear in buildtime-evaluatable form.",
+        "required" : [ "component_ids", "component_references", "drop_target_column", "enabled", "id", "null_value_action", "order", "parent_job_id", "script", "target_column", "task_type" ],
         "title" : "TRANSFORM_COLUMN_VALUES",
         "type" : "object"
       },
