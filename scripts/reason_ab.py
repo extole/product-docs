@@ -42,7 +42,9 @@ F17_TOPIC = re.compile(r"\bF17\b|\bA/B\b|\breason-ab\b", re.IGNORECASE)
 F17_SENTENCE = re.compile(F17_TOPIC.pattern + r"|\bhead commit\b|\bmerge-floor\b|\bcount(?:s|ing)?\b|\bcould-not-run\b|\bposted\b",
                           re.IGNORECASE)
 SENTENCE_BREAK = re.compile(r"(?<=[.;!?])\s+")
-PULL_REQUEST_BODY_EDIT = re.compile(r"\b[Bb]ody\b|\bProof\b|\b(?:Replay|Claims|Placement)\b`?(?::| line)")
+PULL_REQUEST_BODY_EDIT = re.compile(
+    r"\bbody\b|(?-i:\bProof\b)|\bproof (?:section|line)\b|\bpull request description\b"
+    r"|\b(?:replay|claims|placement)\b`?(?::| line| field)", re.IGNORECASE)
 QUOTED_PAGE_TEXT_OR_PAGE = re.compile(r"\"[^\"\n]{20,}\"|“[^”\n]{20,}”|\.mdx\b")
 MAX_CRITERION_CHARACTERS = 600
 AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS = ("extole-garry[bot]", "extole-ada-lovelace[bot]")
