@@ -265,7 +265,71 @@ class WaitingForInputsTests(unittest.TestCase):
 
     def test_a_body_edit_runs_the_judge_again(self):
         workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text()
-        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited]", workflow)
+        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]", workflow)
+
+
+
+class LabelTests(unittest.TestCase):
+    def test_the_label_an_author_adds_for_an_unproven_conversation_fix_exists(self):
+        with mock.patch.object(pr_judge, "run") as call:
+            pr_judge.ensure_labels("extole/product-docs")
+        created = [arguments.args[0][3] for arguments in call.call_args_list]
+        self.assertIn("conversation-unproven", created)
+        self.assertNotIn("conversation-unproven", pr_judge.LABELS)
+
+    def test_the_judge_never_removes_the_conversation_unproven_label(self):
+        removed = []
+        pull = {"number": 7, "labels": [{"name": "conversation-unproven"}], "headRefOid": ""}
+        verdict = {"verdict": "merge-floor", "reasons": []}
+
+        def record(arguments, check=True):
+            if "--remove-label" in arguments:
+                removed.append(arguments[arguments.index("--remove-label") + 1])
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with mock.patch.object(pr_judge, "run", side_effect=record), \
+             mock.patch.object(pr_judge, "gh_json", return_value=[]), \
+             mock.patch.object(pr_judge, "post_status"):
+            pr_judge.apply("extole/product-docs", pull, verdict, "body", pr_safe.SafeClass(would_merge=False, reasons=[]))
+        self.assertIn("send-back", removed)
+        self.assertNotIn("conversation-unproven", removed)
+
+
+class DraftTests(unittest.TestCase):
+    """A dispatch can name a draft; the judge leaves it until it is marked ready."""
+
+    def judged(self, draft, dry_run):
+        args = SimpleNamespace(repo="extole/product-docs", dry_run=dry_run, root=".", skip_preview=True)
+        pull = {"number": 7, "isDraft": draft, "headRefOid": "a" * 40, "files": []}
+        floor = FloorResult()
+        with mock.patch.object(pr_judge, "pull_request", return_value=pull), \
+             mock.patch.object(pr_judge, "post_status") as status, \
+             mock.patch.object(pr_judge, "floor_of", return_value=floor), \
+             mock.patch.object(pr_judge, "render_context", return_value=("", False)), \
+             mock.patch.object(pr_judge, "classify", return_value={"verdict": "merge-floor"}), \
+             mock.patch.object(pr_judge, "run", return_value=SimpleNamespace(stdout="")), \
+             mock.patch.object(pr_safe, "classify", return_value="safe"), \
+             redirect_stdout(io.StringIO()):
+            return pr_judge.judge_one(args, "rubric", "standards", 7), status
+
+    def test_a_dispatch_on_a_draft_judges_nothing_and_posts_no_status(self):
+        judged, status = self.judged(draft=True, dry_run=False)
+        self.assertIsNone(judged)
+        status.assert_not_called()
+
+    def test_a_dry_run_still_judges_a_draft(self):
+        judged, _ = self.judged(draft=True, dry_run=True)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+
+    def test_a_ready_pull_request_is_judged(self):
+        judged, status = self.judged(draft=False, dry_run=False)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+        status.assert_called_once()
+
+    def test_a_skipped_draft_records_no_result(self):
+        results = []
+        pr_judge._record_judged(SimpleNamespace(dry_run=False), None, results, {})
+        self.assertEqual(results, [])
 
 
 if __name__ == "__main__":
