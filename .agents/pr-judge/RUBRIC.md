@@ -285,7 +285,7 @@ After the judge finishes with a commit, elza-bot answers it for the docs owner
 ([`.agents/pr-review/elza-bot.md`](../pr-review/elza-bot.md)). It answers the reserved question,
 decides the asks a stopped agent left open, and may approve a `merge-floor` change. It merges the one it
 approves when Ada or Garry opened it and no person has commented on it or reviewed it. It changes no
-verdict, and a comment from the docs owner keeps the merge for a person.
+verdict, and a comment or a review from a person keeps the merge for a person.
 
 A `send-back` is the verdict that removes the most work from a person. A defect that a machine can
 name and the author can fix never waits for the docs owner.
