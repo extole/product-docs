@@ -15,7 +15,8 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
 
 - **A person's pull request:** after every verdict, once per commit and verdict. A pull request
   that Mintlify's agent opens for a person counts as a person's.
-- **Ada's or Garry's pull request:** only when the judge reports that the agent has stopped.
+- **Ada's or Garry's pull request:** when the verdict is `merge-floor`, or when the judge reports that the
+  agent has stopped.
 - **Never:** a draft, a fork, another bot's pull request, a pull request the judge does not judge,
   or a commit the judge or the source check has not finished with.
 
@@ -35,6 +36,20 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
   over. It never approves a pull request that holds one of its own fixes, or a change to `.github/`, `scripts/`, `.agents/` or the standards. When a
   later commit fails one of these, the run dismisses the approval.
 
+## What it merges
+
+After it approves Ada's or Garry's pull request, it reads GitHub's merge state and does one thing:
+
+- **`CLEAN`:** it squash-merges the commit it reviewed. The merge publishes docs.extole.com.
+- **`BEHIND`:** it updates the branch from `main`. The judge and elza-bot read the new commit, and it
+  merges on that run.
+- **Any other state:** it merges nothing, and its comment names the state. A red `new findings` check
+  makes the state `UNSTABLE`.
+
+It leaves the merge to a person when anyone but a bot has commented on the pull request or reviewed it.
+To keep one pull request from merging, comment on it. To stop every merge, disable the **elza-bot**
+workflow in Actions.
+
 It reads pluribus, creative and showtime, cloned with the same token, and never quotes them, because this
 repository is public. A fix is pushed with the same token, so that account needs write access.
 
@@ -44,7 +59,7 @@ a person's comment.
 ## Run it by hand
 
 Run **elza-bot** from Actions with the id of a `pr-judge` run. Tick **dry_run** to print the
-comment and the threads in the log and post nothing.
+comment and the threads in the log. It posts and merges nothing.
 
 Locally, with `gh`, `claude` and the judge's `pr-judge-results.json` artifact:
 

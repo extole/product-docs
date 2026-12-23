@@ -48,7 +48,7 @@ only when no source can answer it. The reserved questions below list those cases
 
 | Verdict | Claim | What happens next |
 |---|---|---|
-| `merge-floor` | Every floor check passes. The judge settled every product claim from source at the scope the page states, except a sentence that only follows a contact route the standards list (R5). No reserved question applies | The docs owner approves it from a weekly digest. The one thing she reads in the digest is the `claims` list, for scope, because a source read can pass on a claim that is too wide (#107). Nothing merges without her until the owners decide otherwise (plan §11.2) |
+| `merge-floor` | Every floor check passes. The judge settled every product claim from source at the scope the page states, except a sentence that only follows a contact route the standards list (R5). No reserved question applies | elza-bot reviews it, and reads the `claims` list for scope, because a source read can pass on a claim that is too wide (#107). When it approves a pull request from Ada or Garry, it merges it, unless a person has commented on it or reviewed it. A person merges every other one |
 | `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. It repeats each earlier ask that is still open (see "Earlier asks"), and it carries only suggested wording the source check verified (see "Suggested wording"). Ada and Garry act on that marker on their own pull requests, and each stops after two such rounds until a person comments. When the author has stopped, the verdict is `needs-human` (step 7). Otherwise no person reads it first |
 | `needs-human` | A reserved question applies, and the comment states it in one sentence | The docs owner answers that question, not the whole diff |
 | `consolidate` | Another open pull request changes the same section, or the same fact on another page | Held. Both fold into one change, and the pull request that does not stay closes with a link |
@@ -283,8 +283,9 @@ comment lists every finding, not only the one that decided.
 
 After the judge finishes with a commit, elza-bot answers it for the docs owner
 ([`.agents/pr-review/elza-bot.md`](../pr-review/elza-bot.md)). It answers the reserved question,
-decides the asks a stopped agent left open, and may approve a `merge-floor` change. It changes no
-verdict, and the docs owner can overrule it with a comment.
+decides the asks a stopped agent left open, and may approve a `merge-floor` change. It merges the one it
+approves when Ada or Garry opened it and no person has commented on it or reviewed it. It changes no
+verdict, and a comment from the docs owner keeps the merge for a person.
 
 A `send-back` is the verdict that removes the most work from a person. A defect that a machine can
 name and the author can fix never waits for the docs owner.

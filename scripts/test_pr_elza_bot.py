@@ -1,10 +1,12 @@
-"""Tests for elza-bot: when it reviews, where a finding goes, and when it may approve."""
+"""Tests for elza-bot: when it reviews, where a finding goes, and when it may approve and merge."""
 
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -75,6 +77,10 @@ class WhenElzaBotReviewsTests(unittest.TestCase):
             self.assertIn("has not stopped", self.skipped({"verdict": "send-back"}, agent))
             self.assertIn("has not stopped", self.skipped({"verdict": "needs-human", "reserved": "R2"}, agent))
             self.assertIsNone(self.skipped({"verdict": "needs-human", "send_back_held_for_a_person": True}, agent))
+
+    def test_an_agents_pull_request_is_reviewed_at_merge_floor(self):
+        for login in ("app/extole-garry", "app/extole-ada-lovelace"):
+            self.assertIsNone(self.skipped({"verdict": "merge-floor"}, pull(login=login, is_bot=True)))
 
     def test_a_pull_request_from_mintlifys_agent_is_reviewed_like_a_persons(self):
         self.assertIsNone(self.skipped({"verdict": "send-back"}, pull(login="app/mintlify", is_bot=True), judge_status="failure"))
@@ -208,9 +214,50 @@ class ApprovalTests(unittest.TestCase):
         self.assertIn("did not ask", blockers(review(approve=False))[0])
 
 
+class MergeTests(unittest.TestCase):
+    def merge(self, *states):
+        """What merge_or_update says, and the commands it ran that change something."""
+        states, commands = list(states), []
+
+        def fake_run(arguments, input_text=None):
+            if arguments[:3] == ["gh", "pr", "view"]:
+                return json.dumps({"mergeStateStatus": states.pop(0)})
+            commands.append(arguments)
+            return ""
+
+        with mock.patch.object(elza_bot, "run", fake_run), mock.patch.object(elza_bot.time, "sleep"):
+            return elza_bot.merge_or_update("extole/product-docs", pull(login="app/extole-garry", is_bot=True)), commands
+
+    def test_only_an_agents_pull_request_that_no_person_spoke_on_is_merged(self):
+        for login in ("app/extole-garry", "app/extole-ada-lovelace"):
+            agent = pull(login=login, is_bot=True)
+            self.assertIsNone(elza_bot.why_a_person_merges(agent, ""))
+            self.assertIn("a person has commented", elza_bot.why_a_person_merges(agent, "2026-12-23T10:00:00Z"))
+        for login in ("ekthayer", "app/mintlify"):
+            self.assertIn("not Ada or Garry", elza_bot.why_a_person_merges(pull(login=login), ""))
+
+    def test_a_clean_pull_request_merges_at_the_reviewed_commit_without_bypassing_protection(self):
+        outcome, commands = self.merge("UNKNOWN", "CLEAN")
+        self.assertEqual(outcome, "Merged.")
+        self.assertEqual(commands, [["gh", "pr", "merge", "7", "--repo", "extole/product-docs", "--squash", "--match-head-commit", HEAD]])
+
+    def test_a_pull_request_behind_main_is_updated_and_not_merged(self):
+        outcome, commands = self.merge("BEHIND")
+        self.assertIn("Updated from `main`", outcome)
+        self.assertEqual(commands, [["gh", "api", "-X", "PUT", "repos/extole/product-docs/pulls/7/update-branch",
+                                     "-f", f"expected_head_sha={HEAD}"]])
+
+    def test_any_other_merge_state_is_left_to_a_person(self):
+        for state in ("BLOCKED", "DIRTY", "UNSTABLE"):
+            outcome, commands = self.merge(state)
+            self.assertIn(f"`{state}`", outcome)
+            self.assertEqual(commands, [])
+        self.assertIn("`UNKNOWN`", self.merge(*["UNKNOWN"] * elza_bot.MERGE_STATE_READS)[0])
+
+
 class CommentTests(unittest.TestCase):
-    def render(self, review_result, result, blocked, fixes=(), fix_commit=""):
-        return elza_bot.render_comment(review_result, result, pull(), ATTRIBUTION, "extole/product-docs", [], [], blocked, list(fixes), fix_commit)
+    def render(self, review_result, result, blocked, fixes=(), fix_commit="", merge_outcome=""):
+        return elza_bot.render_comment(review_result, result, pull(), ATTRIBUTION, "extole/product-docs", [], [], blocked, list(fixes), fix_commit, merge_outcome)
 
     def test_the_comment_lists_the_fixes_and_their_commit(self):
         body = self.render(review(findings=[finding()]), {"verdict": "send-back"}, ["elza-bot has findings on this commit"],
@@ -230,8 +277,8 @@ class CommentTests(unittest.TestCase):
         self.assertIn("Not approved: a question is handed to the docs owner.", body)
 
     def test_an_approval_says_why(self):
-        body = self.render(review(), {"verdict": "merge-floor"}, [])
-        self.assertIn("**Approved.** Each claim is verified at its scope.", body)
+        body = self.render(review(), {"verdict": "merge-floor"}, [], merge_outcome="Merged.")
+        self.assertIn("**Approved.** Each claim is verified at its scope. Merged.", body)
         self.assertNotIn("Answer to the judge", body)
 
 

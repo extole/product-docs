@@ -819,7 +819,7 @@ def comment_send_back(verdict: dict) -> list[str]:
 
 
 NEXT_STEP = {
-    "merge-floor": "The docs owner approves it from the weekly digest.",
+    "merge-floor": "elza-bot reviews it. When it approves a pull request from Ada or Garry that no person has spoken on, it merges it. A person merges the rest.",
     "send-back": "The author, `{author}`, makes the edits in the send-back review. No person needs to read this yet.",
     "needs-human": "The docs owner answers one question. Nobody needs to read the whole diff.",
     "consolidate": "Held. This and {related} fold into one pull request, and the older one closes with a link.",
@@ -827,7 +827,7 @@ NEXT_STEP = {
     "close": "This pull request closes. The reason is under **Why** in the details.",
 }
 PERSON_ACTION = {
-    "merge-floor": "Read the claims below for scope, then approve.",
+    "merge-floor": "Nothing if elza-bot merges it. Otherwise read the claims below for scope, then approve.",
     "send-back": "Nothing yet.",
     "consolidate": "Nothing yet.",
     "route-elsewhere": "Nothing yet.",
