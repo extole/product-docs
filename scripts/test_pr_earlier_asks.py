@@ -87,6 +87,48 @@ class FromReviewsTests(unittest.TestCase):
                          [("E1", RECONCILE_ASK, None), ("E2", TEMPLATE_ASK, None)])
 
 
+OLD_FLOOR_F17 = ("F17: The reason A/B result was posted before the head commit, so it graded other code. Run the reason A/B on the "
+                 "head commit `03539a01a9b4` and post the result. `merge-floor` needs a counting `improved`.")
+OLD_MODEL_F17 = ("Re-run the reason A/B on the head commit `6658dc9a25f1` and post the result as a comment on this pull request: the "
+                 "posted `partial-gain` result (2026-12-04T23:13Z) predates the head commit (2026-12-04T23:32Z), so it graded other "
+                 "code and does not count (F17). `merge-floor` needs a counting `improved` (3 of 3 runs, or 4 of 5, with no agreed pair lost).")
+
+
+class AbAsksAreNotCarriedTests(unittest.TestCase):
+    def test_an_f17_ask_of_an_older_review_is_not_carried_in_any_of_its_shapes(self):
+        items = [RECONCILE_ASK, f"E2: {OLD_FLOOR_F17}", f"E3: Still open from `{OLDEST_HEAD[:12]}`: {OLD_FLOOR_F17}", f"E4: {OLD_MODEL_F17}"]
+        earlier = earlier_asks.from_reviews([unlabelled_review(EARLIER_HEAD, items)], HEAD)
+        self.assertEqual([(ask.label, ask.text) for ask in earlier.asks], [("E1", RECONCILE_ASK)])
+
+
+CLAIMED = "Without one, the campaign whose journey has the higher priority records it."
+PARTLY_ROW = {"sentence": CLAIMED, "status": "partly", "source": "pluribus"}
+RESTATING_ASK = f"{PAGE}: \"{CLAIMED}\" Keep the recommendation and add that a targeting value decides first."
+
+
+class FoldIntoClaimLineTests(unittest.TestCase):
+    def verdict(self, send_back=(), carried=()):
+        proposed = {"verdict": "send-back", "claims": [PARTLY_ROW], "reasons": [], "send_back": list(send_back),
+                    "carried_send_back": list(carried)}
+        return apply_verdict_steps(proposed, FloorResult())
+
+    def test_an_ask_that_quotes_a_claim_line_is_folded_into_it_with_its_instruction(self):
+        verdict = self.verdict(send_back=[RESTATING_ASK, RECONCILE_ASK])
+        self.assertEqual(verdict["send_back"], [f"Claim `{CLAIMED}`: partly (pluribus) {RESTATING_ASK}", RECONCILE_ASK])
+        body = send_back_review_body(pull_adding(CLAIMED), verdict)
+        self.assertIn(f"- Claim `{CLAIMED}`: partly (pluribus) {PAGE}:", body)
+        self.assertIn(f"- E1: {RECONCILE_ASK}", body)
+        self.assertEqual(json.loads(earlier_asks.RECORD.search(body).group(1))["asks"], [{"label": "E1", "present": []}])
+
+    def test_a_carried_ask_that_quotes_a_claim_line_is_folded_without_its_prefix(self):
+        verdict = self.verdict(carried=[f"Still open from `{EARLIER_HEAD[:12]}`: {RESTATING_ASK}"])
+        self.assertEqual(verdict["send_back"], [f"Claim `{CLAIMED}`: partly (pluribus) {RESTATING_ASK}"])
+
+    def test_an_ask_on_a_verified_claim_stays_an_ask(self):
+        proposed = {"verdict": "send-back", "claims": [{**PARTLY_ROW, "status": "verified"}], "reasons": [], "send_back": [RESTATING_ASK]}
+        self.assertEqual(apply_verdict_steps(proposed, FloorResult())["send_back"], [RESTATING_ASK])
+
+
 class LabelledReviewTests(unittest.TestCase):
     def test_each_ask_is_labelled_and_claim_lines_are_not(self):
         body = review(EARLIER_HEAD, ["Claim `X`: partly (pluribus)", RECONCILE_ASK, DELETE_ASK], pull=pull_adding(CLOSING))["body"]
@@ -213,6 +255,13 @@ class ClassifyTests(unittest.TestCase):
             verdict = pr_judge.classify(pull, "rubric", "standards", FloorResult(), "extole/product-docs", ".")
         self.verdict_request = client.messages.stream.call_args.kwargs
         return verdict, client.messages.stream.call_count + client.messages.create.call_count
+
+    def test_the_model_reads_the_hypothesis_criteria(self):
+        body = "## Hypothesis\n\n```json\n{\"criteria\": [{\"id\": \"C1\", \"text\": \"The answer recommends journey priority.\"}]}\n```\n"
+        self.classify([], {**pull_adding(KEPT), "body": body}, {**MODEL_REPLY, "earlier_asks": []})
+        context = self.verdict_request["messages"][0]["content"]
+        self.assertIn("- C1: The answer recommends journey priority.", context)
+        self.assertIn("never to remove it, unless the whole claim is false", context)
 
     def test_the_verdict_reply_is_streamed_with_the_whole_output_limit(self):
         self.classify([], pull_adding(KEPT), {**MODEL_REPLY, "earlier_asks": []})
