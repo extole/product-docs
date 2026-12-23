@@ -13,7 +13,7 @@ A friend list is private profile data. A consumer access token that is anonymous
 
 The stats zone can require a verified consumer before it renders. When it does, the zone refuses a request from an advocate who has not verified and returns the `no_creative` error instead of the friend list. A dashboard that treats any error as "no referrals yet" then shows its empty state, such as "Your referrals will show up here".
 
-The advocate sees the friends after they verify and reload the dashboard. The referral itself needs no change.
+If the zone required verification, the advocate can reload the dashboard after verifying. The referral itself needs no change.
 
 ## Evidence That Settles It
 
@@ -23,14 +23,29 @@ For the time between the friend's activity and the moment the advocate looked at
 - A request that the zone served also records a step named for the zone's controller on the advocate's profile.
 - A request with no matching step at its time was refused.
 
-If every request has its step, the zone served the friend list, and the cause is in what the dashboard displays.
+If the zone served the request, check what the dashboard received. [List referrals from the authenticated consumer](/api-reference/profiles/list-referrals-from-the-authenticated-consumer) returns the advocate's referrals. Each referral identifies the friend by `person.id`. A referral alone doesn't tell you which milestones the friend reached.
 
 ## What to Do
 
 - **For the advocate**: verify through a route your campaign offers, such as an email verification link or your own login with a JWT. See [Verifying Consumers](/technical/operational-tasks/security-and-compliance/verifying-consumers).
 - **For the campaign**: when the stats request is refused, show a prompt to verify instead of the empty state. Work with your Extole Customer Success Manager to change the dashboard.
 
+## Record a Friend Milestone for the Advocate
+
+If a verified advocate sees a friend but the timeline is missing a milestone, check the advocate's recorded events first. For example, the friend's sign-up may already be recorded on the advocate's profile with the friend's ID. [List steps for the authenticated consumer](/api-reference/profiles/list-steps-for-the-authenticated-consumer) reads events on the signed-in advocate's profile. It doesn't read the friend's event history.
+
+To record future sign-ups for the referring advocate, use a Flow Builder campaign with **Publish Event Data** and **Triggered By**. The friend's sign-up must be attributed to an advocate. Work in the campaign draft.
+
+1. Under **Actions** on the friend's sign-up business event, add **Publish Event Data**. Set **Target Role** to **Advocate** so the published event is available to the advocate's business events.
+2. Under **Person Identification**, confirm that the selection is **Person Identified by Referral Relationship**. This sends the event to the advocate credited for that sign-up. The published event carries the friend's person ID in `cause_step_event_person_id`.
+3. For this new action, set **Data Publish Policy** to `NO_DATA` and leave **Additional Data** empty. This keeps the friend ID on the published event without copying the sign-up form fields.
+4. [Add a business event](/guides/flow-campaigns/how-to-add-a-new-business-event) on the advocate's journey. In **[Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by)**, select the event from the friend's **Publish Event Data** action. The receiving business event records the milestone on the advocate's profile when it runs.
+5. Under **Data** on the receiving business event, [add a data item](/technical/building-partner-integrations/integration-types/partner-events-map-to-business-events#configure-event-data) named `cause_step_event_person_id`. Keep the default expression that reads the same field from the triggering event. Set `scope` to `PRIVATE` and include `STEP` in `persistTypes` to keep the ID with each sign-up.
+6. In the verified advocate's session, filter the recorded events by `campaign_id` and the receiving event's `step_name`. Match the saved friend ID to `person.id` in the referral list for the same [container](/technical/integration-overview/sandboxes). Show the milestone only for that friend.
+
+With the action and receiving business event turned on, [test the draft in a campaign sandbox](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest) with two friends of the same advocate. Have only one friend sign up. On your server, [list the advocate's recorded events](/api-reference/persons/list-person-steps) and check that `data.cause_step_event_person_id.value` on the new event matches that friend's ID. Verify as the advocate and confirm that only that friend's timeline shows the sign-up.
+
 ## Related
 
-- [Add an Advocate Stats Dashboard](/guides/programs-and-campaigns/add-an-advocate-stats-dashboard)
+- [Add an Advocate Stats Dashboard](/guides/programs-and-campaigns/extole-experiences/add-an-advocate-stats-dashboard)
 - [Errors](/api-reference/getting-started/common-errors)
