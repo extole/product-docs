@@ -382,7 +382,9 @@ class AsksForTheAbTests(unittest.TestCase):
         self.assertTrue(reason_ab.only_asks_for_the_ab("Rerun the A/B so a replay tests the new head commit, and post it."))
         for ask in ("State in the Proof section how many A/B rounds ran.",
                     "Update the body's Replay line for the head commit once the A/B has been re-run.",
-                    "Update the `Replay:` line after the A/B."):
+                    "Update the `Replay:` line after the A/B.",
+                    "Add the number of A/B rounds to the proof section of the pull request description.",
+                    "Update the replay line after the A/B."):
             with self.subTest(ask):
                 self.assertFalse(reason_ab.only_asks_for_the_ab(ask))
 
