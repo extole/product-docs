@@ -380,6 +380,7 @@ class AsksForTheAbTests(unittest.TestCase):
 
     def test_an_ask_to_replay_the_head_is_only_the_ab_and_a_body_edit_is_not(self):
         self.assertTrue(reason_ab.only_asks_for_the_ab("Rerun the A/B so a replay tests the new head commit, and post it."))
+        self.assertTrue(reason_ab.only_asks_for_the_ab("Rerun the A/B on the head commit and post it as proof."))
         for ask in ("State in the Proof section how many A/B rounds ran.",
                     "Update the body's Replay line for the head commit once the A/B has been re-run.",
                     "Update the `Replay:` line after the A/B.",
