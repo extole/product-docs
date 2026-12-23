@@ -1,0 +1,62 @@
+---
+title: "Schedule Reward Emails for a Local Time Window"
+description: "Issue rewards immediately and delay only the email. Use a campaign controller schedule to target a daily send window, such as 9 to 11 a.m. Pacific time."
+---
+
+## Overview
+
+To delay a reward email until a specific time of day, schedule the email when Extole fulfills the reward. Leave reward processing unchanged. One campaign controller schedules an event and a second controller sends the email when that event occurs.
+
+This procedure applies to emails Extole sends. If your reward supplier sends the email, the supplier controls its timing. The schedule sets a target for the send. Processing and inbox delivery can take longer.
+
+## Schedule the Email After Fulfillment
+
+Work in a draft. If no component offers the send window you need, read [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis) before editing controllers. A component upgrade can overwrite those edits.
+
+1. Find the controller that sends the email when a reward is fulfilled. Keep its eligibility rules. If your campaign sends separate regular and makegood reward emails, follow these steps for each email with a distinct schedule name.
+2. [Create a schedule action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-schedule-action) on that controller. Set `schedule_name` to a name such as `reward_email_morning`. Set `delays` to the [runtime expression below](#calculate-the-delay-in-pacific-time). Leave `dates` empty. Use either delays or dates on one action. Extole can add a random delay to a scheduled date.
+3. Pass the values the email needs in the schedule action's `data`. For example, if the triggering event carries a reward, set `reward_id` to `javascript@runtime:context.getCauseEvent().getReward().getRewardId()`.
+4. [Create a second controller](/api-reference/feature-building-blocks/campaign-controllers/create-a-campaign-controller) for the same recipient. [Add an event trigger](/api-reference/feature-building-blocks/campaign-controllers-triggers/create-an-event-trigger) with `event_type` set to `SCHEDULED` and `event_names` set to a list containing the same schedule name.
+5. Add the same type of email action to the second controller. Keep the original email content and recipient. Read the values from the scheduled event. For example, use `javascript@runtime:context.getCauseEvent().getData().get('reward_id')` for the reward ID.
+6. Once the scheduled send is in place, disable the original immediate email action in the same draft. Keep the fulfillment controller and the schedule action enabled.
+
+## Calculate the Delay in Pacific Time
+
+A fixed delay of two hours sends an 8 a.m. event's email at 10 a.m. and a 9:30 a.m. event's email at 11:30 a.m. Instead, calculate one positive duration for each reward. Use `America/Los_Angeles` to follow Pacific daylight and standard time.
+
+For a 9–11 a.m. window, this example stops scheduling same-day sends at 10:55 a.m. to allow time for processing. It uses the later of the event time and the current time to choose the next send.
+
+| Pacific time | Target send time |
+| --- | --- |
+| Before 9 a.m. | 9 a.m. today |
+| 9 a.m. to just before 10:55 a.m. | One minute later |
+| 10:55 a.m. or later | 9 a.m. the next day |
+
+Send the following expression as the string value of `delays`. It returns a list with one duration measured from the event time. For example, an event at 8:30 a.m. processed right away returns `["PT30M"]`.
+
+```javascript
+javascript@runtime:(function () {
+  var event = java.time.Instant.parse(context.getCauseEvent().getEventTime());
+  var now = java.time.Instant.now();
+  var zone = java.time.ZoneId.of("America/Los_Angeles");
+  var local = (event.isAfter(now) ? event : now).atZone(zone);
+  var opening = local.withHour(9).withMinute(0).withSecond(0).withNano(0);
+  var cutoff = opening.withHour(10).withMinute(55);
+  var target = opening;
+  if (!local.isBefore(cutoff)) {
+    target = opening.plusDays(1);
+  } else if (!local.isBefore(opening)) {
+    target = local.plusMinutes(1);
+  }
+  return [java.time.Duration.between(event, target.toInstant()).toString()];
+})()
+```
+
+## Test the Send Window
+
+[Run a test journey through the draft](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#what-a-test-event-does) in a campaign sandbox with the `test` container. Confirm that your account has a test reward supplier. Use addresses you control and check where your webhooks send data. Test emails and webhooks still go out.
+
+1. Trigger a test reward before, during, and after the window for each email. Include a second reward for the same person before the first email goes out.
+2. Check that each reward is fulfilled without waiting for the window and that no immediate email goes out.
+3. Compare the scheduled event time with the table. Verify that the recipient gets one email per reward with the correct reward details.
+4. Clear any remaining test schedules. Publish only after each test passes. Publishing applies the whole draft to the live campaign.
