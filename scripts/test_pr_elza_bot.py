@@ -217,7 +217,7 @@ class ApprovalTests(unittest.TestCase):
 
 
 class MergeTests(unittest.TestCase):
-    def merge(self, *states, updates=0, refusals=0):
+    def merge(self, *states, updates=0, refusals=0, last_person=""):
         """What merge_or_update returns, and the commands it ran that change something."""
         states, commands = list(states), []
 
@@ -232,7 +232,8 @@ class MergeTests(unittest.TestCase):
                 raise RuntimeError("refused")
             return ""
 
-        with mock.patch.object(elza_bot, "run", fake_run), mock.patch.object(elza_bot.time, "sleep"), mock.patch("sys.stderr"):
+        with mock.patch.object(elza_bot, "run", fake_run), mock.patch.object(elza_bot.time, "sleep"), mock.patch("sys.stderr"), \
+                mock.patch.object(elza_bot, "last_person_on", side_effect=lambda *_: last_person if not states else ""):
             return *elza_bot.merge_or_update("extole/product-docs", pull(login="app/extole-garry", is_bot=True), updates), commands
 
     MERGE = ["gh", "pr", "merge", "7", "--repo", "extole/product-docs", "--squash", "--match-head-commit", HEAD]
@@ -255,6 +256,14 @@ class MergeTests(unittest.TestCase):
         self.assertIn("Updated from `main`", outcome)
         self.assertTrue(settled)
         self.assertEqual(commands, [self.UPDATE])
+
+    def test_a_comment_during_the_wait_or_the_retry_keeps_the_merge(self):
+        said = "2026-12-23T10:00:00Z"
+        outcome, _, commands = self.merge("UNKNOWN", "CLEAN", last_person=said)
+        self.assertIn("a person has commented", outcome)
+        self.assertEqual(commands, [])
+        self.assertEqual(self.merge("CLEAN", "CLEAN", refusals=1, last_person=said)[2], [self.MERGE])
+        self.assertEqual(self.merge("BEHIND", last_person=said)[2], [])
 
     def test_updates_stop_at_the_limit(self):
         outcome, settled, commands = self.merge("BEHIND", updates=elza_bot.MAXIMUM_BRANCH_UPDATES)
@@ -410,6 +419,14 @@ class ReviewOneTests(unittest.TestCase):
     def test_a_finding_dismisses_the_earlier_approval(self):
         changes = self.review(review_result=review(findings=[finding()]), reviews=[self.APPROVAL])
         self.assertTrue(any("/reviews/5/dismissals" in change for change in changes))
+
+    def test_a_fix_is_pushed_to_an_agents_branch_only_after_the_agent_stopped(self):
+        fixable = review(findings=[finding(suggestion="one\ntwo")])
+        with mock.patch.object(elza_bot, "push_fixes", return_value="c" * 40) as push:
+            self.review(review_result=fixable)
+            push.assert_not_called()
+            self.review(verdict="needs-human", result={"send_back_held_for_a_person": True}, review_result=fixable)
+            push.assert_called_once()
 
     def test_a_second_look_at_an_approved_commit_merges_without_approving_again(self):
         changes = self.review(reviews=[self.APPROVAL])

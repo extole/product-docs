@@ -289,6 +289,8 @@ def branch_updates(commits: list[dict], posting_account: str) -> int:
 def merge_or_update(repository: str, pull: dict, updates: int) -> tuple[str, bool]:
     """What happened, and whether it is settled. A later judge run on the same commit tries an unsettled one again."""
     number, head, base = pull["number"], pull["headRefOid"], pull["baseRefName"]
+    if not is_agent_author(pull):
+        return f"A person merges it, because {why_a_person_merges(pull, '')}.", True
     for _ in range(2):
         state = settled_merge_state(repository, number)
         if state == "MERGED":
@@ -297,6 +299,9 @@ def merge_or_update(repository: str, pull: dict, updates: int) -> tuple[str, boo
             return f"Not merged: `{base}` moved again after {updates} updates, so a person merges it.", True
         if state not in ("CLEAN", "BEHIND"):
             return f"Not merged: GitHub reports its merge state as `{state}`, so a person merges it.", False
+        left_to_a_person = why_a_person_merges(pull, last_person_on(repository, number))
+        if left_to_a_person:
+            return f"A person merges it, because {left_to_a_person}.", True
         try:
             if state == "CLEAN":
                 run(["gh", "pr", "merge", str(number), "--repo", repository, "--squash", "--match-head-commit", head])
@@ -520,7 +525,8 @@ def review_one(arguments: argparse.Namespace, result: dict, posting_account: str
 
     attribution = attribution_of(posting_account)
     commits = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/commits?per_page=100"]) or []
-    may_fix = may_push_fixes(pull.get("body") or "", commits, last_person_on(repository, number))
+    agent_may_push = is_agent_author(pull) and not result.get("send_back_held_for_a_person")
+    may_fix = not agent_may_push and may_push_fixes(pull.get("body") or "", commits, last_person_on(repository, number))
     fixes, posted, unposted = sort_findings(review, under_review, MAXIMUM_THREADS_PER_PULL_REQUEST - len(own_threads), may_fix)
     unresolved = sum(1 for thread in threads if not thread["isResolved"])
     changed_paths = run(["git", "diff", "--name-only", merge_base, head]).splitlines()
@@ -540,11 +546,7 @@ def review_one(arguments: argparse.Namespace, result: dict, posting_account: str
     fix_commit = post(repository, pull, post_threads, fixes, blockers, review["approve_reason"], attribution, posting_account)
     merge_outcome, settled = "", validate_conclusion not in ("", "pending")
     if not blockers:
-        left_to_a_person = why_a_person_merges(pull, last_person_on(repository, number))
-        if left_to_a_person:
-            merge_outcome = f"A person merges it, because {left_to_a_person}."
-        else:
-            merge_outcome, settled = merge_or_update(repository, pull, branch_updates(commits, posting_account))
+        merge_outcome, settled = merge_or_update(repository, pull, branch_updates(commits, posting_account))
     comment = render_comment(review, result, pull, attribution, repository, posted, unposted, blockers, fixes, fix_commit,
                              merge_outcome, settled)
     post_comment(repository, number, comment, (summary_comment or {}).get("id"))

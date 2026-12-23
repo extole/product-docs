@@ -29,6 +29,8 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
   deletion. The commit message starts with `elza-bot: `. It pushes at most 2 such rounds after a
   person last commented, the same bound as Ada's and Garry's send-back rounds, and only to `.mdx`
   pages.
+  An agent that is still working gets a review thread instead, so that two of them do not push to one
+  branch.
 - A review thread for each other finding, at most 15 on one pull request, the most severe first. Each run
   is shown the earlier threads and their replies, and raises none of them again.
 - An approving review, only when the verdict is `merge-floor`, the `docs judge verdict` status and
@@ -50,9 +52,10 @@ When GitHub refuses the merge or the state is not ready, a person merges it. If 
 that commit first, elza-bot tries again. elza-bot withdraws its approval of an agent's pull request when
 the judge finishes a run on a newer commit, or sends it back.
 
-It leaves the merge to a person when anyone but a bot has commented on the pull request or reviewed it.
-To keep one pull request from merging, comment on it. To stop every merge, disable the **elza-bot**
-workflow in Actions.
+It leaves the merge to a person when a person has commented on the pull request or reviewed it. It looks
+again just before it merges. A commit that a person pushes does not stop the merge, and neither does a
+comment from Ada's or elza-bot's account. To keep one pull request from merging, comment on it. To stop
+every merge, disable the **elza-bot** workflow in Actions.
 
 It reads pluribus, creative and showtime, cloned with the same token, and never quotes them, because this
 repository is public. A fix is pushed with the same token, so that account needs write access.
