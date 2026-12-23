@@ -187,7 +187,7 @@ def pull_request(repo, number):
     pull = gh_json([
         "pr", "view", str(number), "--repo", repo, "--json",
         "number,title,body,author,isDraft,state,headRefName,baseRefName,additions,deletions,"
-        "changedFiles,url,createdAt,headRepository,baseRefOid,headRefOid",
+        "changedFiles,url,createdAt,headRepository,baseRefOid,headRefOid,labels",
     ])
     files = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/files?per_page=100"])
     pull["files"] = files or []
@@ -195,6 +195,12 @@ def pull_request(repo, number):
     pull["source_check"] = source_check.from_comments(comments or [], pull.get("headRefOid") or "")
     pull["reason_ab"] = reason_ab.from_comments(
         comments or [], (pull.get("author") or {}).get("login", ""), head_commit_time(repo, pull["headRefOid"]),
+    )
+    if pull["reason_ab"] and pull["reason_ab"].companion:
+        pull["reason_ab"].companion.merged = companion_merged(pull["reason_ab"].companion)
+    pull["labels_a_person_added"] = labels_a_person_added(repo, pull)
+    pull["agent_conversation"] = reason_ab.conversation_named_by_its_agent(
+        comments or [], (pull.get("author") or {}).get("login", ""),
     )
     if pull["reason_ab"] and not reason_ab.posted_after_head(pull["reason_ab"]):
         commits = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/commits?per_page=100"]) or []
@@ -215,6 +221,52 @@ def pull_request(repo, number):
     pull["author_stops_by_round_count"] = stops_by_round_count((pull.get("author") or {}).get("login", ""))
     pull["author_paused"] = author_paused(comments or [], (pull.get("author") or {}).get("login", ""), last_person_spoke_at(reviews or [], comments or []))
     return pull
+
+
+def companion_merged(companion: reason_ab.Companion) -> bool | None:
+    """Whether the companion change both arms read has merged as they read it, or None when that cannot be told.
+
+    Both arms read a pull request's test merge, whose parent is the head they replayed. A pull request that
+    merged with a later head, or a branch that was squashed, needs a person to compare.
+    """
+    repository = companion.full_repository()
+    number = companion.pull_request_number()
+    if number is not None:
+        read = run(["gh", "api", f"repos/{repository}/pulls/{number}"], check=False)
+        if read.returncode != 0:
+            return None
+        pull = json.loads(read.stdout)
+        if not pull["merged_at"]:
+            return False
+        if pull["merge_commit_sha"].startswith(companion.commit):
+            return True
+        replayed = run(["gh", "api", f"repos/{repository}/commits/{companion.commit}", "--jq", ".parents[].sha"], check=False)
+        if replayed.returncode != 0:
+            return None
+        if pull["head"]["sha"] in replayed.stdout.split():
+            return True
+        return True if comparison(repository, pull["merge_commit_sha"], companion.commit) in ("ahead", "identical") else None
+    default = run(["gh", "api", f"repos/{repository}", "--jq", ".default_branch"], check=False)
+    if default.returncode != 0 or not default.stdout.strip():
+        return None
+    return True if comparison(repository, default.stdout.strip(), companion.commit) in ("behind", "identical") else None
+
+
+def comparison(repository: str, base: str, commit: str) -> str:
+    """Where `commit` stands against `base`: `ahead`, `behind`, `identical` or `diverged`; empty when unreadable."""
+    read = run(["gh", "api", f"repos/{repository}/compare/{base}...{commit}", "--jq", ".status"], check=False)
+    return read.stdout.strip() if read.returncode == 0 else ""
+
+
+def labels_a_person_added(repo: str, pull: dict) -> list[str]:
+    """The pull request's F17 label when a person added it last. The author it would excuse may be an agent."""
+    label = reason_ab.CONVERSATION_UNPROVEN_LABEL
+    if label not in [present["name"] for present in pull.get("labels") or []]:
+        return []
+    events = gh_json(["api", "--paginate", f"repos/{repo}/issues/{pull['number']}/events?per_page=100"]) or []
+    added_by = [event["actor"]["type"] for event in events
+                if event["event"] == "labeled" and event["label"]["name"] == label and event.get("actor")]
+    return [label] if added_by and added_by[-1] == "User" else []
 
 
 def head_commit_time(repo: str, head_sha: str) -> str:
@@ -470,13 +522,14 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
         return verdict
 
     floor_send_back = send_back_reasons(floor)
-    claim_send_back = [
-        f"Claim `{row.get('sentence', '')[:120]}`: {row.get('status')} ({row.get('source')})"
-        for row in verdict.get("claims") or []
-        if row.get("status") in ("contradicted", "partly")
-    ]
+    claim_rows = [row for row in verdict.get("claims") or [] if row.get("status") in ("contradicted", "partly")]
+    claim_send_back = [f"Claim `{row.get('sentence', '')[:120]}`: {row.get('status')} ({row.get('source')})" for row in claim_rows]
     judgment_send_back = send_back if verdict.get("verdict") == "send-back" else []
     reason_ab_send_back = [floor.reason_ab_reason] if floor.reason_ab_decision == reason_ab.RUN else []
+    if reason_ab_send_back:
+        judgment_send_back = [item for item in judgment_send_back if not reason_ab.only_asks_for_the_ab(item)]
+    claim_send_back, carried = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, carried)
+    claim_send_back, judgment_send_back = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, judgment_send_back)
     all_send_back = floor_send_back + reason_ab_send_back + claim_send_back + carried + judgment_send_back
     stopped = why_the_author_stopped(floor)
     if all_send_back and stopped:
@@ -591,6 +644,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
         context += "\n\n" + author_replies.render_context(replies)
     author_statuses = replies.statuses if replies else {}
     context += "\n\n" + reason_ab.render_context(floor.reason_ab_decision, floor.reason_ab_reason, pull.get("reason_ab"))
+    context += "\n\n" + reason_ab.render_criteria(pull.get("body") or "")
     context += "\n\n" + product_gaps.render_context(pull.get("filed_gaps") or [])
 
     try:
@@ -947,12 +1001,15 @@ LABELS = {
 }
 SHADOW_SAFE_LABEL = ("shadow-safe", "c2e0c6", "Safe class would auto-merge this (shadow; nothing merges)")
 VERSION_ONE_LABELS = ("minor", "needs-human-review")
+CONVERSATION_UNPROVEN_LABEL = (reason_ab.CONVERSATION_UNPROVEN_LABEL, "bfd4f2",
+                               "A plain correction a conversation replay did not prove; a person adds it")
 
 
 def ensure_labels(repo):
-    name, color, description = SHADOW_SAFE_LABEL
-    run(["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", description, "--force"],
-        check=False)
+    """Create the judge's labels, and the one a person adds that F17 reads. `apply` sets only the judge's own."""
+    for name, color, description in (SHADOW_SAFE_LABEL, CONVERSATION_UNPROVEN_LABEL):
+        run(["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", description, "--force"],
+            check=False)
     for name, (color, description) in LABELS.items():
         run([
             "gh", "label", "create", name, "--repo", repo, "--color", color,
@@ -1034,13 +1091,20 @@ def stops_by_round_count(author_login: str) -> bool:
 
 
 def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], head: str) -> int:
+    """The judge's send-back reviews on earlier commits since a person spoke, less each one that only asks again for the A/B."""
     last_person = last_person_spoke_at(reviews, comments)
-    return sum(
-        1 for review in reviews
-        if (review.get("body") or "").startswith(SEND_BACK_REVIEW_MARKER_PREFIX)
-        and not (review.get("body") or "").startswith(send_back_review_marker(head))
-        and (review.get("submitted_at") or "") > last_person
-    )
+    rounds, previous_asked_for_the_ab = 0, False
+    for review in reviews:
+        body = review.get("body") or ""
+        if not body.startswith(SEND_BACK_REVIEW_MARKER_PREFIX):
+            continue
+        asks_for_the_ab = [reason_ab.only_asks_for_the_ab(text) for _, text in earlier_asks.review_items(body)]
+        repeats_only_the_ab = previous_asked_for_the_ab and bool(asks_for_the_ab) and all(asks_for_the_ab)
+        previous_asked_for_the_ab = any(asks_for_the_ab)
+        if repeats_only_the_ab or body.startswith(send_back_review_marker(head)) or (review.get("submitted_at") or "") <= last_person:
+            continue
+        rounds += 1
+    return rounds
 
 
 def posts_send_back_review(verdict: dict, head: str, reviewed_heads: str) -> bool:
@@ -1123,7 +1187,15 @@ def floor_only_report(pull, floor: FloorResult) -> str:
 
 
 def judge_one(args, rubric, standards, number):
+    """Judge one pull request, or return None for a draft, which is judged once it is marked ready.
+
+    A dispatch can name a draft: the A/B post and the source check start the judge on the pull request
+    they posted to. A dry run still judges a draft, so its author can run the judge before marking it ready.
+    """
     pull = pull_request(args.repo, number)
+    if pull.get("isDraft") and not args.dry_run:
+        print(f"#{number} is a draft; the judge reads it once it is marked ready.")
+        return None
     if not args.dry_run and pull.get("headRefOid"):
         post_status(args.repo, pull["headRefOid"], "pending", "The judge is reading this commit.")
     root = Path(args.root)
@@ -1179,12 +1251,17 @@ def main():
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futures = {pool.submit(work, n): n for n in numbers}
             for future in as_completed(futures):
-                _record_result(args, *future.result(), results, spend)
+                _record_judged(args, future.result(), results, spend)
     else:
         for number in numbers:
-            _record_result(args, *judge_one(args, rubric, standards, number), results, spend)
+            _record_judged(args, judge_one(args, rubric, standards, number), results, spend)
 
     _write_summary(results, spend)
+
+
+def _record_judged(args, judged, results, spend):
+    if judged is not None:
+        _record_result(args, *judged, results, spend)
 
 
 def _record_result(args, pull, floor, verdict, safe, results, spend):
