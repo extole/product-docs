@@ -59,6 +59,24 @@ curl --request POST "$EXTOLE_API_HOST/v2/campaigns/$CAMPAIGN_ID/duplicate" \
   --data '{"name": "Spring Referral Program", "program_label": "your-program-label"}'
 ```
 
+### Find and Install an Extension
+
+Extensions use more than one component type — `extension`, `extension-v10.0`, and `extension-v10.1` — depending on the extension. Include all three in `having_any_types` when you list installed or installable extensions.
+
+To list extensions your account can install from libraries it subscribes to, call [List built components](/api-reference/components/list-built-components) with `version_state=PUBLISHED` and `include_subscribed=true` (ignoring rows whose `source_client_id` is your own account), or call [List duplicatable component summaries](/api-reference/components/list-duplicatable-component-summaries) with the same `having_any_types`:
+
+```bash
+curl --get "$EXTOLE_API_HOST/v1/components/built" \
+  --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
+  --data-urlencode "having_any_types=extension,extension-v10.0,extension-v10.1" \
+  --data-urlencode "version_state=PUBLISHED" \
+  --data-urlencode "include_subscribed=true"
+```
+
+To check whether an extension is granted to your account from a library your account hasn't subscribed to yet, pass `include_granted=true` instead of `include_subscribed=true` on the same request. Copying a component from a separate library requires an active subscription to that library, so an extension that appears only with `include_granted=true` can't be duplicated until your account subscribes. Contact Extole Support with your account name or ID and the extension name to add the subscription.
+
+Once the extension appears in your subscribed listing, send its `id` to [Duplicate a component](/api-reference/components/duplicate-a-component) without `target_campaign_id` to install it as its own extension in your account, then publish the new extension campaign with [Publish a campaign](/api-reference/campaigns/publish-a-campaign) (`"launch": true`).
+
 ## Find a Component That Fits a Socket
 
 A socket accepts components of certain types. To list only the components that fit a socket, add the component that holds the socket and the socket's name:
