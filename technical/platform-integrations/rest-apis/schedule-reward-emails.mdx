@@ -11,7 +11,7 @@ This procedure applies to emails Extole sends. If your reward supplier sends the
 
 ## Schedule the Email After Fulfillment
 
-Work in a draft. If no component offers the send window you need, read [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis) before editing controllers. A component upgrade can overwrite those edits.
+Work in a draft. If no component offers the send window you need, review the upgrade risks in [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis) before editing controllers.
 
 1. Find the controller that sends the email when a reward is fulfilled. Keep its eligibility rules. If your campaign sends separate regular and makegood reward emails, follow these steps for each email with a distinct schedule name.
 2. [Create a schedule action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-schedule-action) on that controller. Set `schedule_name` to a name such as `reward_email_morning`. Set `delays` to the [runtime expression below](#calculate-the-delay-in-pacific-time). Leave `dates` empty. Use either delays or dates on one action. Extole can add a random delay to a scheduled date.
@@ -22,7 +22,7 @@ Work in a draft. If no component offers the send window you need, read [Feature 
 
 ## Calculate the Delay in Pacific Time
 
-A fixed delay of two hours sends an 8 a.m. event's email at 10 a.m. and a 9:30 a.m. event's email at 11:30 a.m. Instead, calculate one positive duration for each reward. Use `America/Los_Angeles` to follow Pacific daylight and standard time.
+With a fixed delay of two hours, a reward fulfilled at 8 a.m. targets 10 a.m. A reward fulfilled at 9:30 a.m. targets 11:30 a.m. Instead, calculate one positive duration for each reward. Use `America/Los_Angeles` to follow Pacific daylight and standard time.
 
 For a 9–11 a.m. window, this example stops scheduling same-day sends at 10:55 a.m. to allow time for processing. It uses the later of the event time and the current time to choose the next send.
 
@@ -54,9 +54,9 @@ javascript@runtime:(function () {
 
 ## Test the Send Window
 
-[Run a test journey through the draft](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#what-a-test-event-does) in a campaign sandbox with the `test` container. Confirm that your account has a test reward supplier. Use addresses you control and check where your webhooks send data. Test emails and webhooks still go out.
+[Run a test journey through the draft](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#what-a-test-event-does) in a campaign sandbox with the `test` container. Confirm that your account has a test reward supplier. Use only email addresses and webhook destinations you control.
 
 1. Trigger a test reward before, during, and after the window for each email. Include a second reward for the same person before the first email goes out.
 2. Check that each reward is fulfilled without waiting for the window and that no immediate email goes out.
 3. Compare the scheduled event time with the table. Verify that the recipient gets one email per reward with the correct reward details.
-4. Clear any remaining test schedules. Publish only after each test passes. Publishing applies the whole draft to the live campaign.
+4. Wait for all test sends to finish. Publish only after each test passes. Publishing applies the whole draft to the live campaign.
