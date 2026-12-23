@@ -106,10 +106,11 @@ and then the PR waits for a person. So run the judge's checks yourself while the
 and mark the PR ready only when the body states their results.
 
 Tech's [`testing-a-conversation-fix`](../../../../../../.agents/skills/testing-a-conversation-fix/SKILL.md)
-skill owns the rounds: how many, what a round may change, and what to do when they run out. One
-round in this repository is steps 7 and 8 of the author's check, and then these three, on the
-draft's head commit. If a step makes you change a file, push and start the round again. The A/B
-costs the most, so it runs last. It also grades one commit: an edit to a page after the A/B makes the
+skill owns the baseline and the rounds: run its baseline before you write the page, put the fact on
+the page that owns it and make the pages its failing replays open state or link it, and follow it on how many rounds, what a round may change, and what to do
+when they run out. One round in this repository is steps 7 and 8 of the author's check, and then
+these three, on the draft's head commit. If a step makes you change a file, push and start the
+round again. The A/B costs the most, so it runs last. It also grades one commit: an edit to a page after the A/B makes the
 result stale, and the judge then asks for another run. So make every edit the judge or the source
 check would ask for before the A/B, not after it.
 
@@ -133,8 +134,12 @@ check would ask for before the A/B, not after it.
    previews, so it needs `MINTLIFY_API_KEY` and `MINTLIFY_PROJECT_ID`.
 
 When a round ends with the floor clear, no claim `contradicted` or `partly`, and the A/B at
-`improved`, post that run's result with `bin/e-reason-ab report <output directory> --post` from
-tech. Write the number of rounds and each round's outcome in the body's **Proof** section. Then
-mark the PR ready, and push nothing after it.
+`improved`, start tech's `docs-claim-verify` workflow for the draft with `pull_request=<number>` and
+`dry_run=false`. It posts the source check of that head on the PR, and the judge reads that result
+once the PR is ready; the judge run the workflow starts skips the draft. Then post the A/B run's
+result with `bin/e-reason-ab report <output directory> --post` from tech. Write the number of rounds
+and each round's outcome in the body's **Proof** section. Then mark the PR ready, and push nothing
+after it. A fix that is not proven is never marked ready: close
+the draft as the tech skill says.
 
 A merge of `main` that changes none of the PR's files keeps the posted result current.
