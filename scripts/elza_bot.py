@@ -46,6 +46,8 @@ VALIDATE_CHECK = pr_floor.REQUIRED_CHECK
 MAXIMUM_THREADS_PER_PULL_REQUEST = 15
 MERGE_STATE_READS = 6
 SECONDS_BETWEEN_MERGE_STATE_READS = 10
+MAXIMUM_BRANCH_UPDATES = 5
+TRUSTED_DISPATCH_BRANCH = "main"
 FIX_COMMIT_PREFIX = "elza-bot: "
 MAXIMUM_FIX_COMMITS_SINCE_A_PERSON = pr_judge.AGENT_SEND_BACK_ROUNDS
 SEVERITY_RANK = {"blocking": 0, "should-fix": 1, "consider": 2}
@@ -83,6 +85,21 @@ def is_agent_author(pull: dict) -> bool:
     return author_login(pull) in AGENT_AUTHORS
 
 
+def why_the_run_does_not_count(judge_run: dict, result: dict, head: str) -> str | None:
+    """A pull request can change the workflow that judges it, so a run counts only for the commit it judged."""
+    if judge_run["event"] == "pull_request":
+        judged = judge_run["head_sha"]
+    elif judge_run["event"] == "workflow_dispatch" and judge_run["head_branch"] == TRUSTED_DISPATCH_BRANCH:
+        judged = result.get("head")
+    else:
+        return f"the judge ran on `{judge_run['event']}` from `{judge_run['head_branch']}`, which elza-bot does not trust"
+    return None if judged == head else "the judge's run judged another commit"
+
+
+def author_has_not_stopped(pull: dict) -> str:
+    return f"the author, {author_login(pull)}, has not stopped"
+
+
 def why_not_reviewed(result: dict, pull: dict, judge_status: str, last_review: tuple[str, str] | None) -> str | None:
     if pull.get("state") != "OPEN" or pull.get("isDraft"):
         return "the pull request is closed or a draft"
@@ -94,7 +111,7 @@ def why_not_reviewed(result: dict, pull: dict, judge_status: str, last_review: t
         return "the judge has not finished with the head commit"
     if is_agent_author(pull):
         if result.get("verdict") != APPROVABLE_VERDICT and not result.get("send_back_held_for_a_person"):
-            return f"the author, {author_login(pull)}, has not stopped"
+            return author_has_not_stopped(pull)
     elif (pull.get("author") or {}).get("is_bot") and author_login(pull) not in BOT_AUTHORS_REVIEWED_LIKE_A_PERSON:
         return f"the author, {author_login(pull)}, is a bot that elza-bot does not review"
     if last_review == (pull["headRefOid"], result.get("verdict")):
@@ -242,33 +259,54 @@ def why_a_person_merges(pull: dict, last_person: str) -> str | None:
 
 
 def settled_merge_state(repository: str, number: int) -> str:
+    """GitHub works the state out again after an approval, and until then it can read UNKNOWN or BLOCKED."""
+    state = ""
     for attempt in range(MERGE_STATE_READS):
         if attempt:
             time.sleep(SECONDS_BETWEEN_MERGE_STATE_READS)
-        state = gh_json(["pr", "view", str(number), "--repo", repository, "--json", "mergeStateStatus"])["mergeStateStatus"]
-        if state != "UNKNOWN":
+        pull = gh_json(["pr", "view", str(number), "--repo", repository, "--json", "state,mergeStateStatus"])
+        if pull["state"] == "MERGED":
+            return "MERGED"
+        state = pull["mergeStateStatus"]
+        if state not in ("UNKNOWN", "BLOCKED"):
             return state
-    return "UNKNOWN"
+    return state
 
 
-def merge_or_update(repository: str, pull: dict) -> str:
+def branch_updates(commits: list[dict], posting_account: str) -> int:
+    return sum(1 for commit in commits if len(commit["parents"]) > 1 and (commit.get("author") or {}).get("login") == posting_account)
+
+
+def merge_or_update(repository: str, pull: dict, updates: int) -> tuple[str, bool]:
+    """What happened, and whether it is settled. A later judge run on the same commit tries an unsettled one again."""
     number, head, base = pull["number"], pull["headRefOid"], pull["baseRefName"]
-    state = settled_merge_state(repository, number)
-    if state == "CLEAN":
-        run(["gh", "pr", "merge", str(number), "--repo", repository, "--squash", "--match-head-commit", head])
-        return "Merged."
-    if state == "BEHIND":
-        run(["gh", "api", "-X", "PUT", f"repos/{repository}/pulls/{number}/update-branch", "-f", f"expected_head_sha={head}"])
-        return f"Updated from `{base}`. It merges once the judge and elza-bot pass the new commit."
-    return f"Not merged: GitHub reports its merge state as `{state}`, so a person merges it."
+    for _ in range(2):
+        state = settled_merge_state(repository, number)
+        if state == "MERGED":
+            return "Merged.", True
+        if state == "BEHIND" and updates >= MAXIMUM_BRANCH_UPDATES:
+            return f"Not merged: `{base}` moved again after {updates} updates, so a person merges it.", True
+        if state not in ("CLEAN", "BEHIND"):
+            return f"Not merged: GitHub reports its merge state as `{state}`, so a person merges it.", False
+        try:
+            if state == "CLEAN":
+                run(["gh", "pr", "merge", str(number), "--repo", repository, "--squash", "--match-head-commit", head])
+                return "Merged.", True
+            run(["gh", "api", "-X", "PUT", f"repos/{repository}/pulls/{number}/update-branch", "-f", f"expected_head_sha={head}"])
+            return f"Updated from `{base}`. It merges once the judge and elza-bot pass the new commit.", True
+        except RuntimeError as error:
+            print(f"#{number}: GitHub refused at merge state {state}: {error}", file=sys.stderr)
+    return "Not merged: GitHub refused twice, and the job log says why. A person merges it.", False
 
 
 def render_comment(review: dict, result: dict, pull: dict, attribution: str, repository: str, posted: list[dict],
-                   unposted: list[dict], blockers: list[str], fixes: list[dict], fix_commit: str, merge_outcome: str) -> str:
+                   unposted: list[dict], blockers: list[str], fixes: list[dict], fix_commit: str, merge_outcome: str, settled: bool) -> str:
     head = pull["headRefOid"]
     answer = review["judge_answer"]
-    lines = [MARKER, f"<!-- pr-review:reviewed:{head} verdict={result.get('verdict')} -->", attribution, "",
-             f"**elza-bot:** {review['summary']}", ""]
+    lines = [MARKER]
+    if settled:
+        lines.append(f"<!-- pr-review:reviewed:{head} verdict={result.get('verdict')} -->")
+    lines += [attribution, "", f"**elza-bot:** {review['summary']}", ""]
     if answer["status"] != "no-question":
         reserved = f" ({result['reserved']})" if result.get("reserved") else ""
         lines += [f"**Answer to the judge{reserved}:** {answer['text']}", ""]
@@ -285,12 +323,12 @@ def render_comment(review: dict, result: dict, pull: dict, attribution: str, rep
     notes = [heading(finding) for finding in unposted] + review["directions"]
     lines += [f"{index}. {note}\n" for index, note in enumerate(notes, start=1)]
     if blockers:
-        lines.append(f"Review threads posted: {len(posted)}. Not approved: {blockers[0]}.")
+        lines.append(f"Review threads posted: {len(posted)}. Not approved: {blockers[0]}. "
+                     f"A merge needs `{VALIDATE_CHECK}` and an approving review.")
     else:
         lines.append(f"**Approved.** {review['approve_reason']} {merge_outcome}")
     lines += ["", f"<sub>Reviewed {head[:8]} after the judge's `{result.get('verdict')}` verdict, following "
-              f"[`{INSTRUCTIONS}`](https://github.com/{repository}/blob/main/{INSTRUCTIONS}). "
-              f"A merge still needs `{VALIDATE_CHECK}` and an approving review.</sub>"]
+              f"[`{INSTRUCTIONS}`](https://github.com/{repository}/blob/main/{INSTRUCTIONS}).</sub>"]
     return "\n".join(lines) + "\n"
 
 
@@ -371,12 +409,30 @@ def validate_conclusion_of(repository: str, head: str) -> str:
     return (runs[0].get("conclusion") or "pending") if runs else ""
 
 
-def dismiss_earlier_approvals(repository: str, number: int, posting_account: str, reason: str) -> None:
+def dismiss_earlier_approvals(repository: str, number: int, posting_account: str, reason: str) -> int:
     reviews = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/reviews?per_page=100"]) or []
-    for review in reviews:
-        if review["state"] == "APPROVED" and (review.get("user") or {}).get("login") == posting_account:
-            run(["gh", "api", "-X", "PUT", f"repos/{repository}/pulls/{number}/reviews/{review['id']}/dismissals",
-                 "-f", f"message=elza-bot no longer approves: {reason}."])
+    approvals = [review for review in reviews
+                 if review["state"] == "APPROVED" and (review.get("user") or {}).get("login") == posting_account]
+    for approval in approvals:
+        run(["gh", "api", "-X", "PUT", f"repos/{repository}/pulls/{number}/reviews/{approval['id']}/dismissals",
+             "-f", f"message=elza-bot no longer approves: {reason}."])
+    return len(approvals)
+
+
+def withdraw_approval(repository: str, number: int, posting_account: str, verdict: str, comment_id: int | None) -> None:
+    reason = f"the judge's verdict is now `{verdict}`"
+    if dismiss_earlier_approvals(repository, number, posting_account, reason):
+        post_comment(repository, number, f"{MARKER}\n{attribution_of(posting_account)}\n\n**elza-bot** no longer approves: {reason}.\n", comment_id)
+
+
+def attribution_of(posting_account: str) -> str:
+    return f"{ATTRIBUTION_PREFIX}, on behalf of @{posting_account}. It applies the docs owner's review rules._"
+
+
+def last_person_on(repository: str, number: int) -> str:
+    reviews = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/reviews?per_page=100"]) or []
+    comments = gh_json(["api", "--paginate", f"repos/{repository}/issues/{number}/comments?per_page=100"]) or []
+    return pr_judge.last_person_spoke_at(reviews, comments)
 
 
 def post(repository: str, pull: dict, threads: list[dict], fixes: list[dict], blockers: list[str],
@@ -413,12 +469,18 @@ def review_one(arguments: argparse.Namespace, result: dict, posting_account: str
     pull = gh_json(["pr", "view", str(number), "--repo", repository, "--json",
                     "number,author,body,isDraft,state,isCrossRepository,headRefOid,headRefName,baseRefName"])
     head = pull["headRefOid"]
+    untrusted = why_the_run_does_not_count(gh_json(["api", f"repos/{repository}/actions/runs/{arguments.judge_run}"]), result, head)
+    if untrusted:
+        print(f"#{number}: not reviewed, because {untrusted}.")
+        return
     comments = gh_json(["api", "--paginate", f"repos/{repository}/issues/{number}/comments?per_page=100"]) or []
     summary_comment, last_review = last_review_of(comments)
     judge_status = judge_status_of(repository, head)
     skipped = why_not_reviewed(result, pull, judge_status, None if arguments.again else last_review)
     if skipped:
         print(f"#{number}: not reviewed, because {skipped}.")
+        if skipped == author_has_not_stopped(pull) and not arguments.dry_run:
+            withdraw_approval(repository, number, posting_account, result.get("verdict"), (summary_comment or {}).get("id"))
         return
 
     run(["git", "fetch", "--quiet", "origin", f"refs/pull/{number}/head", pull["baseRefName"]])
@@ -439,35 +501,35 @@ def review_one(arguments: argparse.Namespace, result: dict, posting_account: str
     run([arguments.runner, "--prompt-file", prompt_path, "--schema", SCHEMA, "--output", review_path])
     review = read_review(review_path)
 
-    attribution = f"{ATTRIBUTION_PREFIX}, on behalf of @{posting_account}. It applies the docs owner's review rules._"
+    attribution = attribution_of(posting_account)
     commits = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/commits?per_page=100"]) or []
-    reviews = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/reviews?per_page=100"]) or []
-    comments_after_review = gh_json(["api", "--paginate", f"repos/{repository}/issues/{number}/comments?per_page=100"]) or []
-    last_person = pr_judge.last_person_spoke_at(reviews, comments_after_review)
-    may_fix = may_push_fixes(pull.get("body") or "", commits, last_person)
+    may_fix = may_push_fixes(pull.get("body") or "", commits, last_person_on(repository, number))
     fixes, posted, unposted = sort_findings(review, under_review, MAXIMUM_THREADS_PER_PULL_REQUEST - len(own_threads), may_fix)
     unresolved = sum(1 for thread in threads if not thread["isResolved"])
     changed_paths = run(["git", "diff", "--name-only", merge_base, head]).splitlines()
-    blockers = approval_blockers(review, result, pull, judge_status, validate_conclusion_of(repository, head),
+    validate_conclusion = validate_conclusion_of(repository, head)
+    blockers = approval_blockers(review, result, pull, judge_status, validate_conclusion,
                                  unresolved, posting_account, changed_paths, bool(fixes or fix_commits(commits)))
-    left_to_a_person = why_a_person_merges(pull, last_person)
     post_threads = [thread_of(finding, attribution) for finding in posted]
     if arguments.dry_run:
-        print(render_comment(review, result, pull, attribution, repository, posted, unposted, blockers, fixes, "",
-                             f"A person merges it, because {left_to_a_person}." if left_to_a_person else "elza-bot would merge it, or update it from its base."))
+        left_to_a_person = why_a_person_merges(pull, last_person_on(repository, number))
+        would = f"A person merges it, because {left_to_a_person}." if left_to_a_person else "elza-bot would merge it, or update it from its base."
+        print(render_comment(review, result, pull, attribution, repository, posted, unposted, blockers, fixes, "", would, True))
         print(json.dumps({"threads": post_threads, "fixes": fixes}, indent=2))
         return
     if gh_json(["pr", "view", str(number), "--repo", repository, "--json", "headRefOid"])["headRefOid"] != head:
         print(f"#{number}: the head moved while elza-bot reviewed, so nothing is posted. The judge runs again on the new commit.")
         return
     fix_commit = post(repository, pull, post_threads, fixes, blockers, review["approve_reason"], attribution, posting_account)
-    if blockers:
-        merge_outcome = ""
-    elif left_to_a_person:
-        merge_outcome = f"A person merges it, because {left_to_a_person}."
-    else:
-        merge_outcome = merge_or_update(repository, pull)
-    comment = render_comment(review, result, pull, attribution, repository, posted, unposted, blockers, fixes, fix_commit, merge_outcome)
+    merge_outcome, settled = "", validate_conclusion not in ("", "pending")
+    if not blockers:
+        left_to_a_person = why_a_person_merges(pull, last_person_on(repository, number))
+        if left_to_a_person:
+            merge_outcome = f"A person merges it, because {left_to_a_person}."
+        else:
+            merge_outcome, settled = merge_or_update(repository, pull, branch_updates(commits, posting_account))
+    comment = render_comment(review, result, pull, attribution, repository, posted, unposted, blockers, fixes, fix_commit,
+                             merge_outcome, settled)
     post_comment(repository, number, comment, (summary_comment or {}).get("id"))
     print(f"#{number}: {'approved' if not blockers else 'reviewed'}, {len(posted)} threads, {len(fixes)} fixes pushed. {merge_outcome}")
 
@@ -476,6 +538,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--repo", required=True)
     parser.add_argument("--results", required=True, help="the judge's pr-judge-results.json")
+    parser.add_argument("--judge-run", required=True, help="the id of the judge's run that made the results")
     parser.add_argument("--pull-request", default="", help="review only this pull request of the results")
     parser.add_argument("--runner", default="scripts/elza-bot-runner")
     parser.add_argument("--again", action="store_true", help="review even when this commit and verdict were answered")

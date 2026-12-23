@@ -42,9 +42,12 @@ After it approves Ada's or Garry's pull request, it reads GitHub's merge state a
 
 - **`CLEAN`:** it squash-merges the commit it reviewed. The merge publishes docs.extole.com.
 - **`BEHIND`:** it updates the branch from `main`. The judge and elza-bot read the new commit, and it
-  merges on that run.
-- **Any other state:** it merges nothing, and its comment names the state. A red `new findings` check
-  makes the state `UNSTABLE`.
+  merges on that run. After 5 updates it leaves the merge to a person.
+- **Any other state:** it merges nothing, and its comment names the state. A red check that is not
+  required, such as `new findings`, makes the state `UNSTABLE`.
+
+When GitHub refuses the merge or the state is not ready, the next judge run on the same commit tries
+again. When the judge sends an approved pull request of theirs back, elza-bot withdraws its approval.
 
 It leaves the merge to a person when anyone but a bot has commented on the pull request or reviewed it.
 To keep one pull request from merging, comment on it. To stop every merge, disable the **elza-bot**
@@ -64,5 +67,5 @@ comment and the threads in the log. It posts and merges nothing.
 Locally, with `gh`, `claude` and the judge's `pr-judge-results.json` artifact:
 
 ```bash
-python3 scripts/elza_bot.py --repo extole/product-docs --results pr-judge-results.json --dry-run
+python3 scripts/elza_bot.py --repo extole/product-docs --results pr-judge-results.json --judge-run <run id> --dry-run
 ```

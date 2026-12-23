@@ -1279,6 +1279,7 @@ def _record_result(args, pull, floor, verdict, safe, results, spend):
         print(f"#{pull['number']}: {verdict['verdict']} -- {verdict.get('one_line', '')}")
     results.append({
         "number": pull["number"],
+        "head": pull["headRefOid"],
         "title": pull.get("title"),
         "author": (pull.get("author") or {}).get("login"),
         "url": pull.get("url"),
