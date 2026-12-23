@@ -46,8 +46,9 @@ After it approves Ada's or Garry's pull request, it reads GitHub's merge state a
 - **Any other state:** it merges nothing, and its comment names the state. A red check that is not
   required, such as `new findings`, makes the state `UNSTABLE`.
 
-When GitHub refuses the merge or the state is not ready, the next judge run on the same commit tries
-again. When the judge sends an approved pull request of theirs back, elza-bot withdraws its approval.
+When GitHub refuses the merge or the state is not ready, a person merges it. If the judge runs again on
+that commit first, elza-bot tries again. elza-bot withdraws its approval of an agent's pull request when a
+new commit arrives or the judge sends it back.
 
 It leaves the merge to a person when anyone but a bot has commented on the pull request or reviewed it.
 To keep one pull request from merging, comment on it. To stop every merge, disable the **elza-bot**

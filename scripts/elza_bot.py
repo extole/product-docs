@@ -35,7 +35,7 @@ INSTRUCTIONS = f".agents/pr-review/{LENS}.md"
 SCHEMA = f".agents/pr-review/{LENS}.schema.json"
 WORK_DIRECTORY = ".elza-bot"
 DOCS_OWNER = "ekthayer"
-AGENT_AUTHORS = reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS + ("extole-ada",)
+AGENT_AUTHORS = reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS + pr_judge.AGENT_USER_ACCOUNTS
 BOT_AUTHORS_REVIEWED_LIKE_A_PERSON = ("mintlify[bot]",)
 SOURCE_OWNER = "extole"
 SOURCE_REPOSITORIES = ("pluribus", "creative", "showtime")
@@ -86,8 +86,10 @@ def is_agent_author(pull: dict) -> bool:
 
 
 def why_the_run_does_not_count(judge_run: dict, result: dict, head: str) -> str | None:
-    """A pull request can change the workflow that judges it, so a run counts only for the commit it judged."""
+    """A pull request can change the workflow that judges it, so a run counts only for the pull request and commit it judged."""
     if judge_run["event"] == "pull_request":
+        if [judged_pull["number"] for judged_pull in judge_run["pull_requests"]] != [result["number"]]:
+            return "the judge's run does not belong to this pull request alone"
         judged = judge_run["head_sha"]
     elif judge_run["event"] == "workflow_dispatch" and judge_run["head_branch"] == TRUSTED_DISPATCH_BRANCH:
         judged = result.get("head")
@@ -105,6 +107,8 @@ def why_not_reviewed(result: dict, pull: dict, judge_status: str, last_review: t
         return "the pull request is closed or a draft"
     if pull.get("isCrossRepository"):
         return "the pull request comes from a fork"
+    if result.get("dry_run"):
+        return "the judge's run was a dry run"
     if result.get("skipped"):
         return "the judge does not judge this kind of pull request"
     if result.get("source_check_pending") or result.get("wording_pending") or judge_status in ("", "pending"):
@@ -264,7 +268,12 @@ def settled_merge_state(repository: str, number: int) -> str:
     for attempt in range(MERGE_STATE_READS):
         if attempt:
             time.sleep(SECONDS_BETWEEN_MERGE_STATE_READS)
-        pull = gh_json(["pr", "view", str(number), "--repo", repository, "--json", "state,mergeStateStatus"])
+        try:
+            pull = gh_json(["pr", "view", str(number), "--repo", repository, "--json", "state,mergeStateStatus"])
+        except RuntimeError as error:
+            print(f"#{number}: the merge state could not be read: {error}", file=sys.stderr)
+            state = "UNKNOWN"
+            continue
         if pull["state"] == "MERGED":
             return "MERGED"
         state = pull["mergeStateStatus"]
@@ -409,20 +418,22 @@ def validate_conclusion_of(repository: str, head: str) -> str:
     return (runs[0].get("conclusion") or "pending") if runs else ""
 
 
-def dismiss_earlier_approvals(repository: str, number: int, posting_account: str, reason: str) -> int:
+def approvals_by(repository: str, number: int, posting_account: str) -> list[dict]:
     reviews = gh_json(["api", "--paginate", f"repos/{repository}/pulls/{number}/reviews?per_page=100"]) or []
-    approvals = [review for review in reviews
-                 if review["state"] == "APPROVED" and (review.get("user") or {}).get("login") == posting_account]
+    return [review for review in reviews
+            if review["state"] == "APPROVED" and (review.get("user") or {}).get("login") == posting_account]
+
+
+def dismiss(repository: str, number: int, approvals: list[dict], reason: str) -> None:
     for approval in approvals:
         run(["gh", "api", "-X", "PUT", f"repos/{repository}/pulls/{number}/reviews/{approval['id']}/dismissals",
              "-f", f"message=elza-bot no longer approves: {reason}."])
-    return len(approvals)
 
 
-def withdraw_approval(repository: str, number: int, posting_account: str, verdict: str, comment_id: int | None) -> None:
-    reason = f"the judge's verdict is now `{verdict}`"
-    if dismiss_earlier_approvals(repository, number, posting_account, reason):
-        post_comment(repository, number, f"{MARKER}\n{attribution_of(posting_account)}\n\n**elza-bot** no longer approves: {reason}.\n", comment_id)
+def withdraw_approval(repository: str, number: int, posting_account: str, approvals: list[dict], reason: str,
+                      comment_id: int | None) -> None:
+    dismiss(repository, number, approvals, reason)
+    post_comment(repository, number, f"{MARKER}\n{attribution_of(posting_account)}\n\n**elza-bot** no longer approves: {reason}.\n", comment_id)
 
 
 def attribution_of(posting_account: str) -> str:
@@ -442,8 +453,8 @@ def post(repository: str, pull: dict, threads: list[dict], fixes: list[dict], bl
         payload = {"commit_id": head, "event": "COMMENT", "body": MARKER, "comments": threads}
         run(["gh", "api", f"repos/{repository}/pulls/{number}/reviews", "--input", "-"], json.dumps(payload))
     if blockers:
-        dismiss_earlier_approvals(repository, number, posting_account, blockers[0])
-    else:
+        dismiss(repository, number, approvals_by(repository, number, posting_account), blockers[0])
+    elif not any(approval["commit_id"] == head for approval in approvals_by(repository, number, posting_account)):
         payload = {"commit_id": head, "event": "APPROVE", "body": f"{MARKER}\n{attribution}\n\n{approve_reason}"}
         run(["gh", "api", f"repos/{repository}/pulls/{number}/reviews", "--input", "-"], json.dumps(payload))
     return push_fixes(repository, pull, fixes) if fixes else ""
@@ -477,10 +488,16 @@ def review_one(arguments: argparse.Namespace, result: dict, posting_account: str
     summary_comment, last_review = last_review_of(comments)
     judge_status = judge_status_of(repository, head)
     skipped = why_not_reviewed(result, pull, judge_status, None if arguments.again else last_review)
+    if is_agent_author(pull) and not arguments.dry_run:
+        approvals = approvals_by(repository, number, posting_account)
+        outdated = [approval for approval in approvals if approval["commit_id"] != head]
+        if skipped == author_has_not_stopped(pull) and approvals:
+            withdraw_approval(repository, number, posting_account, approvals, f"the judge's verdict is now `{result['verdict']}`",
+                              (summary_comment or {}).get("id"))
+        elif outdated:
+            dismiss(repository, number, outdated, "the pull request has a newer commit")
     if skipped:
         print(f"#{number}: not reviewed, because {skipped}.")
-        if skipped == author_has_not_stopped(pull) and not arguments.dry_run:
-            withdraw_approval(repository, number, posting_account, result.get("verdict"), (summary_comment or {}).get("id"))
         return
 
     run(["git", "fetch", "--quiet", "origin", f"refs/pull/{number}/head", pull["baseRefName"]])

@@ -224,7 +224,9 @@ class MergeTests(unittest.TestCase):
         def fake_run(arguments, input_text=None):
             if arguments[:3] == ["gh", "pr", "view"]:
                 state = states.pop(0)
-                return json.dumps({"state": "MERGED" if state == "MERGED" else "OPEN", "mergeStateStatus": state})
+                if state == "UNREADABLE":
+                    raise RuntimeError("no answer")
+                return json.dumps({"state": "MERGED" if state == "MERGED" else "OPEN", "mergeStateStatus": "UNKNOWN" if state == "MERGED" else state})
             commands.append(arguments)
             if len(commands) <= refusals:
                 raise RuntimeError("refused")
@@ -245,7 +247,7 @@ class MergeTests(unittest.TestCase):
             self.assertIn("not Ada or Garry", elza_bot.why_a_person_merges(pull(login=login), ""))
 
     def test_a_clean_pull_request_merges_at_the_reviewed_commit(self):
-        for before_the_approval_counts in ("UNKNOWN", "BLOCKED"):
+        for before_the_approval_counts in ("UNKNOWN", "BLOCKED", "UNREADABLE"):
             self.assertEqual(self.merge(before_the_approval_counts, "CLEAN"), ("Merged.", True, [self.MERGE]))
 
     def test_a_pull_request_behind_main_is_updated_and_not_merged(self):
@@ -293,11 +295,15 @@ class ReviewOneTests(unittest.TestCase):
     PULLS = "repos/extole/product-docs/pulls/7"
     PERSON_COMMENT = {"id": 1, "user": {"login": "ekthayer", "type": "User"}, "body": "Wait.", "created_at": "2026-12-23T10:00:00Z"}
 
+    OWN_RUN = {"event": "pull_request", "head_sha": HEAD, "head_branch": "ENG-1", "pull_requests": [{"number": 7}]}
+    APPROVAL = {"id": 5, "state": "APPROVED", "commit_id": HEAD, "user": {"login": "extole-github-actions"}, "body": elza_bot.MARKER}
+    OUTDATED_APPROVAL = {**APPROVAL, "commit_id": "b" * 40}
+
     def review(self, verdict="merge-floor", judge_run=None, comments=(), comments_after_review=None, reviews=(), review_result=None,
-               validate="success", dry_run=False, login="app/extole-garry", merge_state="CLEAN"):
+               validate="success", dry_run=False, login="app/extole-garry", merge_state="CLEAN", result=None, head_after_review=HEAD):
         """The calls that changed something, and the text of the last comment posted."""
         changes, comment_reads = [], []
-        judge_run = judge_run or {"event": "pull_request", "head_sha": HEAD, "head_branch": "ENG-1"}
+        judge_run = judge_run or self.OWN_RUN
         after = comments if comments_after_review is None else comments_after_review
 
         def fake_run(arguments, input_text=None):
@@ -307,7 +313,8 @@ class ReviewOneTests(unittest.TestCase):
             if arguments[0] == "runner":
                 return ""
             if arguments[:3] == ["gh", "pr", "view"]:
-                return json.dumps({**pull(login=login, is_bot=True, headRefName="ENG-1", body=""), "mergeStateStatus": merge_state})
+                read = {**pull(login=login, is_bot=True, headRefName="ENG-1", body=""), "mergeStateStatus": merge_state}
+                return json.dumps({**read, "headRefOid": head_after_review} if arguments[-1] == "headRefOid" else read)
             if "graphql" in arguments:
                 return json.dumps([{"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": []}}}}}])
             if arguments[:3] == ["gh", "pr", "merge"] or "PUT" in arguments or "PATCH" in arguments or "--input" in arguments or "-f" in arguments:
@@ -333,7 +340,7 @@ class ReviewOneTests(unittest.TestCase):
                 mock.patch.object(elza_bot, "WORK_DIRECTORY", directory), mock.patch.object(elza_bot, "fetch_source", return_value=[]), \
                 mock.patch.object(elza_bot, "read_review", return_value=review_result or review()), \
                 mock.patch.object(elza_bot.time, "sleep"), mock.patch("builtins.print"):
-            elza_bot.review_one(arguments, {"number": 7, "head": HEAD, "verdict": verdict}, "extole-github-actions")
+            elza_bot.review_one(arguments, {"number": 7, "head": HEAD, "verdict": verdict, **(result or {})}, "extole-github-actions")
         return changes
 
     def merges(self, changes):
@@ -363,10 +370,19 @@ class ReviewOneTests(unittest.TestCase):
         self.assertEqual(self.merges(changes), [])
 
     def test_a_dry_run_changes_nothing(self):
-        self.assertEqual(self.review(dry_run=True), [])
+        for verdict in ("merge-floor", "send-back"):
+            self.assertEqual(self.review(verdict=verdict, dry_run=True, reviews=[self.APPROVAL]), [])
+
+    def test_a_dry_run_of_the_judge_changes_nothing(self):
+        for verdict in ("merge-floor", "send-back"):
+            self.assertEqual(self.review(verdict=verdict, result={"dry_run": True}, reviews=[self.APPROVAL]), [])
+
+    def test_a_commit_pushed_during_the_review_changes_nothing(self):
+        self.assertEqual(self.review(head_after_review="b" * 40), [])
 
     def test_a_verdict_from_a_run_that_did_not_judge_this_commit_changes_nothing(self):
-        for judge_run in ({"event": "pull_request", "head_sha": "b" * 40, "head_branch": "ENG-1"},
+        for judge_run in ({**self.OWN_RUN, "head_sha": "b" * 40}, {**self.OWN_RUN, "pull_requests": []},
+                          {**self.OWN_RUN, "pull_requests": [{"number": 7}, {"number": 8}]},
                           {"event": "workflow_dispatch", "head_sha": HEAD, "head_branch": "ENG-1"},
                           {"event": "push", "head_sha": HEAD, "head_branch": "main"}):
             self.assertEqual(self.review(judge_run=judge_run), [])
@@ -378,12 +394,31 @@ class ReviewOneTests(unittest.TestCase):
         self.assertIsNotNone(elza_bot.why_the_run_does_not_count(started_on_main, {}, HEAD))
 
     def test_a_pull_request_sent_back_after_an_approval_loses_it(self):
-        approval = {"id": 5, "state": "APPROVED", "user": {"login": "extole-github-actions"}, "body": elza_bot.MARKER}
-        changes = self.review(verdict="send-back", reviews=[approval])
+        changes = self.review(verdict="send-back", reviews=[self.APPROVAL])
         self.assertIn("/reviews/5/dismissals", changes[0])
         self.assertIn("no longer approves: the judge's verdict is now `send-back`", changes[1])
         self.assertIsNone(elza_bot.REVIEWED.search(changes[1]))
         self.assertEqual(self.review(verdict="send-back"), [])
+
+    def test_an_approval_of_an_older_commit_goes_before_the_judge_finishes(self):
+        waiting = {"source_check_pending": True}
+        changes = self.review(result=waiting, reviews=[self.OUTDATED_APPROVAL])
+        self.assertEqual(len(changes), 1)
+        self.assertIn("/reviews/5/dismissals", changes[0])
+        self.assertEqual(self.review(result=waiting, reviews=[self.APPROVAL]), [])
+
+    def test_a_finding_dismisses_the_earlier_approval(self):
+        changes = self.review(review_result=review(findings=[finding()]), reviews=[self.APPROVAL])
+        self.assertTrue(any("/reviews/5/dismissals" in change for change in changes))
+
+    def test_a_second_look_at_an_approved_commit_merges_without_approving_again(self):
+        changes = self.review(reviews=[self.APPROVAL])
+        self.assertNotIn('"event": "APPROVE"', " ".join(changes))
+        self.assertEqual(len(self.merges(changes)), 1)
+
+    def test_adas_own_comment_does_not_count_as_a_persons(self):
+        from_ada = {**self.PERSON_COMMENT, "user": {"login": "extole-ada", "type": "User"}}
+        self.assertEqual(len(self.merges(self.review(login="app/extole-ada-lovelace", comments=[from_ada]))), 1)
 
     def test_only_a_settled_outcome_stops_the_next_look_at_the_commit(self):
         self.assertIsNotNone(elza_bot.REVIEWED.search(self.review()[-1]))

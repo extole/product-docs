@@ -1049,11 +1049,12 @@ def send_back_review_body(pull, verdict: dict) -> str:
 AGENT_SEND_BACK_ROUNDS = 2
 AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
 PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
+AGENT_USER_ACCOUNTS = ("extole-ada",)
 ELZA_BOT_MARKER = "<!-- pr-review:elza-bot -->"
 
 
 def is_a_person(account: dict | None) -> bool:
-    return (account or {}).get("type") == "User"
+    return (account or {}).get("type") == "User" and account.get("login") not in AGENT_USER_ACCOUNTS
 
 
 def is_from_elza_bot(post: dict) -> bool:
@@ -1280,6 +1281,7 @@ def _record_result(args, pull, floor, verdict, safe, results, spend):
     results.append({
         "number": pull["number"],
         "head": pull["headRefOid"],
+        "dry_run": args.dry_run,
         "title": pull.get("title"),
         "author": (pull.get("author") or {}).get("login"),
         "url": pull.get("url"),
