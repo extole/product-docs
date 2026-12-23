@@ -148,7 +148,8 @@ Set `approve` to true only when all of these hold:
 
 Say why in `approve_reason`, in one sentence. The script checks the rest: the `validate` check,
 the judge's status, open review threads and whether the head moved. A merge publishes
-docs.extole.com, so when in doubt, do not approve.
+docs.extole.com, so when in doubt, do not approve. Your approval of a pull request from Ada or Garry
+merges it at once when no person has spoken on it, so nobody reads it after you.
 
 ## Write
 
