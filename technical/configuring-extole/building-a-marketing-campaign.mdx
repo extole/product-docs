@@ -107,22 +107,22 @@ has the settings.
 | The program says | Put it in the campaign as |
 |---|---|
 | "Counts once for each order, account, or membership" | A unique event key on the business event's data, and the same key on each business event that it triggers. See [Count Each Record Once](#count-each-record-once). |
-| "An order of \$40 or more" | **Value is greater than** on **Has Taken Action**, set to 40. It includes the number you set. **Event Value Greater Than** passes only above its number. |
-| "Purchases add up to \$1,500" | **Has Taken Action** as a reward rule, with **Total value is greater than** set to 1500 and a **Recent Activity Window**. The total includes the event being evaluated and the number you set. |
+| "An order of \$35 or more" | **Value is greater than** on **Has Taken Action**, set to 35. It includes the number you set. **Event Value Greater Than** passes only above its number. |
+| "Purchases add up to \$800" | **Has Taken Action** as a reward rule, with **Total value is greater than** set to 800 and a **Recent Activity Window** or a **Calendar Period**. The total includes the event being evaluated and the number you set. |
 | "Only after the person did something else" | **Has Taken Action** as a trigger rule on the business event. See [Common Trigger Rules](/guides/flow-campaigns/common-trigger-rules). |
 | "In this order" | **Has Taken Action** on the earlier action, as a trigger rule on the later action's business event. It passes when the earlier action is on the profile, whatever its date, so it checks the order in which the events arrive. Test it with each case's events sent oldest first. |
 | "Count only what they do after joining" | **Has Taken Action** on the joining business event, as a trigger rule on the counted business event. An action before joining is then not recorded, so no count or total includes it. |
 | "At least 30 days after joining" | **Minimum Action Age** on that trigger rule. The earlier event counts only when it is at least that old. |
 | "Within 30 days" | **Recent Activity Window** on **Has Taken Action**. |
 | "Within a day of another action" | **Has Taken Action** on the other action, with a **Recent Activity Window** of hours, as a trigger rule on the later action's business event. A window counts hours back from the event, so it approximates a calendar day. |
-| "At least 150 days since the last one", where each one restarts the clock | A business event that the counted business event triggers, with **Has Taken Action** on the counted business event, a **Recent Activity Window** of 150 days, and **Exact Count** 1. The count includes the event that triggered it, so 1 means no other one in the window. |
-| "Between 150 and 240 days since the last one" | The rule above, and beside it **Has Taken Action** on the counted business event with a **Minimum Action Age** of 150 days and a **Recent Activity Window** of 240 days. |
+| "At least 120 days since the last one", where each one restarts the clock | A business event that the counted business event triggers, with **Has Taken Action** on the counted business event, a **Recent Activity Window** of 120 days, and **Exact Count** 1. The count includes the event that triggered it, so 1 means no other one in the window. |
+| "Between 120 and 200 days since the last one" | The rule above, and beside it **Has Taken Action** on the counted business event with a **Minimum Action Age** of 120 days and a **Recent Activity Window** of 200 days. |
 | "At least five times" | **Minimum Count** on **Has Taken Action**, as a reward rule. |
-| "Four times in a calendar month", quarter, or year | **Has Taken Action** with **Minimum Count** 4 and **Calendar Period** set to `MONTH`, `QUARTER`, or `YEAR`. It counts the actions in the same period as the event being evaluated, in your account's time zone. |
-| "No more than two rewards in a calendar month", or "once a quarter" | A business event that is recorded only when the person qualifies, and earns the reward. On the reward, **Has Taken Action** on that business event, with **Calendar Period** and **Exact Count** listing 1 and 2. The count includes the event being evaluated, so the third one in the month earns nothing. For "once", list 1. |
+| "Eight times in a calendar month", quarter, or year | **Has Taken Action** with **Minimum Count** 8 and **Calendar Period** set to `MONTH`, `QUARTER`, or `YEAR`. It counts the actions in the same period as the event being evaluated, in your account's time zone. |
+| "No more than three rewards in a calendar quarter", or "once a month" | A business event that is recorded only when the person qualifies, and earns the reward. On the reward, **Has Taken Action** on that business event, with **Calendar Period** and **Exact Count** listing 1, 2, and 3. The count includes the event being evaluated, so the fourth one in the quarter earns nothing. For "once", list 1. |
 | "On the third time" | A business event that the counted business event triggers, with **Has Taken Action** on the counted business event and **Exact Count** 3 as a trigger rule. The count includes the event that triggered it. Put the reward on the new business event. |
 | "Every three times", with no time limit | The same business event, with **Exact Count** listing 3 and each multiple of it, such as 3, 6, 9 and on up to the most a person could reach. |
-| "Every three times within two weeks, and each one counts once" | An expression, because an action that is too old for one set must stay available for the next. See [Write a Condition as an Expression](#write-a-condition-as-an-expression). |
+| "Each action counts toward one reward only", in a program that also has a time window | An expression, because the rule must know which actions an earlier reward used. See [Write a Condition as an Expression](#write-a-condition-as-an-expression). |
 | "Either of these" | A **Rule Group** with **All rules must match** turned off, and the rules inside it. |
 | "Unless they cancel" | **Has Not Taken Action**, with the business event that disqualifies the person. |
 | "Unless they cancel during the waiting period" | **Has Not Taken Action** as a reward rule, with a **Recent Activity Window** at least as long as the **Pending Period**. When the period ends, Extole runs the reward's rules again, so a cancellation during the period stops the reward. |
@@ -186,7 +186,7 @@ describes how keys work.
 
 A rule sees only the events Extole has recorded. A person whose activity came before your program has
 no earlier events on the profile, so a rule that needs earlier activity, such as "has bought
-before", fails for them, and a rule that needs a quiet period, such as "no purchase in the last 45
+before", fails for them, and a rule that needs a quiet period, such as "no visit in the last 75
 days", passes. A returning customer then looks new: a rule that leaves out a person's first purchase
 also leaves out a returning customer whose earlier purchases came before your program. To count that
 history, send the past events with their `event_time`, as
@@ -361,7 +361,8 @@ program and from the systems the client has:
   what the person did, what they earned, how they receive it, and what comes next, with its
   deadline.
 - **Give each step its message.** When one reward opens the way to the next, the first reward's
-  email invites the person to the next one.
+  email invites the person to the next one. When the next action has a deadline, or a date it opens
+  on, add a reminder timed to that date.
 - **Connect each call-to-action to its zone.** A call-to-action selects the zone's trigger event in
   **Triggered By**, declared on the **JavaScript SDK** or **Mobile SDK** extension like any other
   trigger event. [JavaScript SDK and Mobile SDK Extensions](/technical/platform-integrations/extensions/javascript-sdk-and-mobile-sdk-extensions)
