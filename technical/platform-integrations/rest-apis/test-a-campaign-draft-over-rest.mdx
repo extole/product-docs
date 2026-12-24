@@ -73,10 +73,10 @@ the same sandbox. The share link ties the two people, as it does on your live si
 
 To test a time window, give a server event an `event_time` in ISO 8601. Extole records the event
 at that time. Move the earlier events into the past and send the last one with the present time,
-as a live event arrives, instead of dating an event in the future. The **Recent Activity Window** and **Minimum Action Age** of **Has Taken Action**
-count back from the time of the event being evaluated, so a back-dated event lands inside or
-outside them as it would have on that date. **Reward Limit** counts rewards by when they were
-earned, which is when Extole processed the event.
+as a live event arrives, instead of dating an event in the future. The **Recent Activity Window**
+and **Minimum Action Age** of **Has Taken Action** count back from the time of the event being
+evaluated, so a back-dated event lands inside or outside them as it would have on that date.
+**Reward Limit** counts rewards by when they were earned, which is when Extole processed the event.
 
 A window counts back from the event and has no end, so it also counts a later-dated event that is
 already on the profile. Send the events of one test person one at a time, oldest first, and read
@@ -86,15 +86,15 @@ the next. Events sent together can be processed in any order.
 When a response is `429` with the code `too_many_requests`, Extole did not record that event. Wait,
 and send the same event again.
 
-To show that a 60-day window holds, test two people: one who opened an account 50 days ago and
-buys today, who earns the reward, and one who opened 70 days ago and buys today, who does not:
+To show that a 20-day window holds, test two people: one who asked for a demo 15 days ago and signs
+up today, who earns the reward, and one who asked 25 days ago and signs up today, who does not:
 
 ```bash
 curl -X POST "https://api.extole.io/v6/events" \
      -H "Authorization: Bearer <server access token>" \
      -H "Content-Type: application/json" \
-     -d '{"event_name": "account_opened",
-          "event_time": "<the time 50 days ago, such as 2026-09-10T17:00:00Z>",
+     -d '{"event_name": "demo_requested",
+          "event_time": "<the time 15 days ago, such as 2026-09-10T17:00:00Z>",
           "data": {"email": "<test person's email>",
                    "sandbox": "campaign-<campaign id>-production"}}'
 ```
@@ -103,12 +103,12 @@ curl -X POST "https://api.extole.io/v6/events" \
 
 A reminder's delay counts from the time of the event that starts it. To see a reminder without
 waiting for it and without changing the delay, back-date that event to a little more than the delay
-ago. For a reminder 14 days after a booking, send a booking dated 15 days ago, and the reminder is
-sent within a minute. Read only that first send: a back-dated event also schedules a second one, one
-delay after you sent the event, which an event that arrives when it happens does not.
+ago. For a reminder 14 days after a download, send a download dated 15 days ago, and the reminder
+is sent within a minute. Read only that first send: a back-dated event also schedules a second one,
+one delay after you sent the event, which an event that arrives when it happens does not.
 
-To test the stop, date the booking a few minutes less than the delay ago, send the action that should
-stop the reminder, and read the person's steps after the delay ends.
+To test the stop, date the download a few minutes less than the delay ago, send the action that
+should stop the reminder, and read the person's steps after the delay ends.
 
 ### See How Extole Processed an Event
 
