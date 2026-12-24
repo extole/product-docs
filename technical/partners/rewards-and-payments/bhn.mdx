@@ -102,9 +102,9 @@ The shared order response handler parses the BHN JSON. On HTTP 4xx or `responseB
 
 The status request uses `context.createLegacyRequestBuilderWithDefaults()`, sets method `GET`, headers `merchantId` and `requestId` (`"S" + rewardId + "_" + attemptCount`), and URL `{webhookUrl}?requestId={rewardId}&clientProgramNumber={clientProgramNumber}`.
 
-The status response handler treats `orderStatus` values `Complete`, `Funding Posted`, and `Shipped` as completed: `createFulfillRewardCommandEventBuilder().withSuccess(true).withPartnerRewardId(orderNumber)`. `Cancelled` fails the reward on the first status check that returns it. `responseBody.errors` fails the reward immediately. Any other `orderStatus` — including `Declined`, `Error`, `Failure`, the funding-hold statuses, `In Process`, and `Successfully Sent To Processor` — or HTTP 5xx returns `"RETRY"` until the last attempt in the retry schedule, and that last attempt fails the reward.
+The status response handler treats `orderStatus` values `Complete`, `Funding Posted`, and `Shipped` as completed: `createFulfillRewardCommandEventBuilder().withSuccess(true).withPartnerRewardId(orderNumber)`. In a new BHN installation, Extole fails the reward as soon as a status check returns `Cancelled`.
 
-An installed BHN integration keeps the handlers it was installed with. An installation made before `Cancelled` failed on sight retries it like the other statuses in the next table.
+For other statuses without `responseBody.errors`, the handler returns `"RETRY"` until the last scheduled check. If the order still has one of those statuses on that check, Extole fails the reward. If the response includes `responseBody.errors`, Extole follows the same retry schedule for HTTP 5xx or a first error code of `user.invalid`, `service.is.not.available`, or `internal.server.error`. Otherwise, the error fails the reward immediately.
 
 #### Map BHN Order Statuses
 
@@ -115,8 +115,8 @@ The status webhook reads `orderStatus` from BHN's [Order Status Reference](https
 | `Complete` | Fulfilled | BHN's own final status for a successfully delivered order. |
 | `Shipped` | Fulfilled | BHN has been notified the card shipped. Real-time eGift and Virtual products never ship. |
 | `Funding Posted` | Fulfilled | The maintained integration closes the reward here rather than waiting for `Complete`. |
-| `Cancelled` | Failed | The order is cancelled. The maintained handler fails the reward on the first status check that returns it. |
-| `Declined`, `Error`, `Failure` | Retry, then fail | The maintained handler does not fail these on first sight. It returns `"RETRY"` until the last attempt in the schedule, and that last attempt fails the reward. |
+| `Cancelled` | Failed | Extole stops checking the order immediately. If your integration still retries `Cancelled`, a new BHN installation includes the updated status check. |
+| `Declined`, `Error`, `Failure` | Retry, then fail | Extole retries the status check and fails the reward if BHN still returns one of these statuses on the last scheduled check. |
 | `Funding Hold`, `Settlement Error`, `Not All Records Funded`, `Not All Records Reversed`, `Not All Records Processed` | Retry, then fail | Same: retry until exhausted, then fail. These usually mean the funding account needs attention. |
 | `In Process`, `Successfully Sent To Processor` | Still processing | Keep checking until the retry schedule is exhausted, then fail. |
 
