@@ -354,6 +354,15 @@ day to earn a reward. Save the value to the person's profile, and name it in the
 handlebars@runtime:{[recipient.parameters.visits_left]} more visits to go
 ```
 
+For a date, `getEventTime()` returns the time of the event as ISO 8601 text, not as a date object, so
+it has no methods that add days. Turn it into a number, add the time, and turn it back into text. This
+`valueExpression` returns the day 75 days after the event, in your account's time zone, such as
+`September 10, 2026`:
+
+```javascript
+javascript@runtime:String(context.getGlobalServices().getDateService().toClientTimezone(new Date(Date.parse(context.getCauseEvent().getEventTime()) + 75 * 24 * 60 * 60 * 1000).toISOString(), 'MMMM d, yyyy'))
+```
+
 To count, let the business event that you count trigger a second one, and put the data item and the
 email on the second. Give the second one the same unique event key, so that a repeated event does not
 send the email again. The profile then holds the event being counted, as
