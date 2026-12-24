@@ -23,13 +23,13 @@ Work in a draft. If no component offers the send window you need, review the upg
 
 ### Schedule a Test Send
 
-Start with a five-minute delay so you can check the email before waiting for the daily window. Find the controller that sends the email when a reward is fulfilled. Keep its eligibility rules. If the campaign has regular and makegood reward emails, use a distinct schedule name for each.
+Start with a five-minute delay so you can check the email before waiting for the daily window. Find the controller that sends the email when a reward is fulfilled. Keep its eligibility rules. Give each email its own schedule name prefix. For example, use `reward_email_` for regular rewards and `makegood_email_` for makegood rewards.
 
-[Create a schedule action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-schedule-action) on the fulfillment controller. Pass the values the email needs in `data`. This example takes the reward ID from a reward event.
+[Create a schedule action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-schedule-action) on the fulfillment controller. Pass the values the email needs in `data`. This example takes the reward ID from a reward event and appends it to the schedule name. A person can have only one pending send per schedule name, so each reward needs a distinct name.
 
 ```json
 {
-  "schedule_name": "reward_email_morning",
+  "schedule_name": "javascript@runtime:'reward_email_' + context.getCauseEvent().getReward().getRewardId()",
   "delays": ["PT5M"],
   "force": false,
   "data": {
@@ -38,17 +38,14 @@ Start with a five-minute delay so you can check the email before waiting for the
 }
 ```
 
-Keep `force` set to `false` so a later reward doesn't replace a pending send with the same schedule name for that person.
-
 ### Send the Email on the Scheduled Event
 
-[Create a second controller](/api-reference/feature-building-blocks/campaign-controllers/create-a-campaign-controller) for the same recipient. [Add an event trigger](/api-reference/feature-building-blocks/campaign-controllers-triggers/create-an-event-trigger) that matches the schedule name.
+[Create a second controller](/api-reference/feature-building-blocks/campaign-controllers/create-a-campaign-controller) for the same recipient. [Add an expression trigger](/api-reference/feature-building-blocks/campaign-controllers-triggers/create-an-expression-trigger) that matches the scheduled event by prefix and reward ID. Use the same prefix in the trigger and the schedule action.
 
 ```json
 {
   "trigger_phase": "MATCHING",
-  "event_type": "SCHEDULED",
-  "event_names": ["reward_email_morning"]
+  "expression": "javascript@runtime:context.getCauseEvent().getType() === 'LEGACY_CONSUMER_EVENT' && context.getCauseEvent().getEventType() === 'SCHEDULED' && context.getCauseEvent().getScheduleName() === 'reward_email_' + context.getCauseEvent().getData().get('reward_id')"
 }
 ```
 
