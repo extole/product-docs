@@ -20,7 +20,7 @@ If your business registers online but completes conversion events outside of 
 In My Extole, navigate to [**Tech Center** > **SFTP Servers**](https://my.extole.com/tech-center/sftp) and click **+ New Extole Server**. **Extole hosted Server** is selected at the top of the form. You will see a number of fields to fill out to describe the server.
 
 <Frame caption="The **Create New Server** form for an Extole hosted server.">
-  <img src="/images/extole/sftp-extole-hosted-server-form.png" alt="Create New Server page with Extole hosted Server selected, showing the Name, Username, Login Key, and Enable File Processing fields" />
+  <img src="/images/extole/sftp-extole-hosted-server-form.png" alt="Create New Server page with Extole hosted Server selected, showing the Name, Username, and Login Key fields" />
 </Frame>
 
 **Name**: How you'd like to reference the server in your My Extole account.
@@ -33,6 +33,8 @@ In My Extole, navigate to [**Tech Center** > **SFTP Servers**](https://my.extole
 
 Some clients may have user names in our previous format "c123456..." which is still supported.  
 </Warning>
+
+**Enable File Processing**: Only Extole staff see this switch, so it is not on the form you fill out. A new server has file processing turned off. While it is off, Extole marks each file you upload to the `events`, `conversions`, `optouts`, `approvals`, or `audiences` folder `ignored` and does not process it, unless a job on your account is set up to pick up that file. To have it turned on, email Extole Support at [support@extole.com](mailto:support@extole.com) with the server's name.
 
 ### Add a Login Key
 
@@ -140,6 +142,28 @@ For the full steps in each direction, see [PGP Encryption for SFTP Files](/techn
 [//]: # "How do I test my SFTP client?"
 
 Using your own SFTP program, follow its instructions to configure your private key.
+
+Connect to `sftp.extole.io` on port 22 with your server's **Username** and your private key.
+
+#### Verify Extole's Host Key
+
+The first time your SFTP client connects, it shows the server's host key fingerprint and asks whether to trust it. Compare it with Extole's host key before you accept:
+
+| Field | Value |
+|---|---|
+| Key type | RSA, 2048-bit |
+| SHA-256 fingerprint | `SHA256:M6x4OUpAH5C2vKX3FYgEhbDFkzBF1FbM7ujjsnRcU/I` |
+| MD5 fingerprint | `7f:9e:c1:47:43:eb:15:57:e3:17:34:98:83:1b:05:38` |
+
+This is the only host key the server offers. If you connect to `sftp.extole.com`, the server returns the same key. Most clients show the SHA-256 form; some older clients show the MD5 form.
+
+To read the fingerprint yourself before you connect, run:
+
+```bash
+ssh-keyscan -t rsa sftp.extole.io | ssh-keygen -lf -
+```
+
+If the fingerprint doesn't match, don't connect, and email [support@extole.com](mailto:support@extole.com).
 
 [//]: ___
 
