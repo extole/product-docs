@@ -191,7 +191,10 @@ the same request:
    `reward_supplier_type` `CUSTOM_REWARD`, a `type` of `ACCOUNT_CREDIT` or `LOYALTY_POINTS`, a
    `face_value_type`, and a `face_value`.
    [How to Reward with Account Credits](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-account-credits)
-   describes custom rewards.
+   describes custom rewards. For a percentage of the order, send `face_value_algorithm_type`
+   `CASH_BACK` in place of `face_value`, with `cash_back_percentage` as a fraction, so that `0.03` is
+   3%, and `cash_back_min` and `cash_back_max` as amounts. A maximum of `0` makes every reward 0. The
+   business event that earns the reward needs its value, a data item with `keyType` `VALUE`.
 2. Copy `reward_core` into the role's `rewards` socket, with `rewardSupplierId` set to the
    supplier's `id`, `triggerEvent` set to the component id of the business event that earns the
    reward, and `rewardBehavior` set to `FIRST_ACTION`, `EVERY_ACTION`, or `EVERY_UNIQUE_ACTION`.
@@ -217,6 +220,11 @@ says which experiences a program needs. Each is a component that you copy into i
 | A call-to-action on a zone | A call-to-action from Extole's promotions library, such as `banner`, `overlay`, or `call_to_action` | `promotion_viewed` | `onsitePromotions` |
 | A promotion email | `generic_promotion_email` | `promotion_viewed` | `emailPromotions` |
 | A reward email | `reward_email` | The reward's `reward_issuer` | `sendActions` |
+| A progress message | `advocate_generic_email` | The business event that records the progress | `actions` |
+| A reminder a set time after an action | `generic_reminder_email` | The business event that starts the wait | `actions` |
+
+On a reminder, set `delayPeriod` to a list of durations from the business event, such as `["PT48H"]`,
+one for each email, and `businessEvent` to the component id of the business event that stops it.
 
 For a call-to-action:
 
@@ -233,13 +241,25 @@ For a call-to-action:
    socket of `promotion_clicked`, and set its `promoteDestinationUrl` to that page.
 
 Set each email's `subject`, `heading`, `subheading`, and `message` for the program, in each language
-key the source has. The sender and company details come from the account's **My Account** settings.
-When the account has none, set `companyName`, `companyUrl`, and `mailingAddress` on each email, and
-`rewardRedemptionButtonText` and `rewardRedemptionButtonDestination` on a reward email whose button
-opens a page of yours. When a reward email has no page to open, set `isShowRedemptionButton` to
-`false`, and when the reward has no code, set `isShowCouponCode` to `false`.
+key the source has. On a reward email, `rewardRedemptionButtonText` and
+`rewardRedemptionButtonDestination` set the button. When the button has no page to open, set
+`isShowRedemptionButton` to `false`, and when the reward has no code, set `isShowCouponCode` to
+`false`.
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#check-a-draft-without-a-browser)
 covers how to check each one.
+
+### Set the Company Details on the Account
+
+The sender, the footer, and the links of every email come from the account's
+[My Account](/guides/programs-and-campaigns/campaign-creation-and-editing/my-account-settings)
+settings. When an email shows "Your Company", the account has not set them:
+
+1. Find the campaign that holds them: [List campaigns](/api-reference/campaigns/list-campaigns)
+   returns it with the name `global` and the type `CONFIGURATION`.
+2. On its root component, set `companyName`, `companyUrl`, and `mailingAddress`, in each language key
+   they have. `emailFrom` holds the sender's address.
+3. Publish that campaign once. Every email that has no value of its own then shows the new details,
+   in every campaign of the account.
 
 ## Remove the Components You Do Not Use
 
