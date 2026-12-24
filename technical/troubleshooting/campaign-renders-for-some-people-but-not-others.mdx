@@ -1,34 +1,58 @@
 ---
 title: "Campaign Renders for Some People but Not Others"
-description: "Two campaigns in one program that share a journey name exclude each other, because targeting allows one live journey per program and keys that rule on the journey name."
+description: "On V3 targeting, a campaign may not start a journey for a person who already has a journey with the same name from another campaign in the program. V4 targeting doesn't exclude the other campaign."
 ---
 
-# Overview
+## Overview
 
-An integration or extension campaign renders for some people and not for others, with no pattern you can see, and you have several live campaigns in one program. It looks like an A/B test or an audience filter. It is usually neither.
+An integration or extension campaign renders for some people and not for others, with no pattern you can see, and you have several live campaigns in one program. It looks like an A/B test or an audience filter. On V3 targeting, it's usually neither.
 
-## The Distinction That Matters
+<Info>
+Extole has two targeting versions. V4 targeting, described on
+[Targeting](/guides/platform-overview/targeting), is the default for new accounts. The version is
+set per account, and other accounts can use V3 targeting. Your CSM can tell you which version your account uses.
+This page describes a V3 targeting rule. V4 targeting has no such rule.
+</Info>
 
-Targeting allows **one live journey per program**, so that variants of the same experience cannot both be selected for one person. That rule is keyed on the **journey name**, not only on the program label.
+## How V3 Targeting Chooses Between Campaigns in One Program
 
-So two campaigns that are genuinely distinct integrations, but that share a program label **and** a journey name, are treated as the same journey. A person who already picked up that journey from the first campaign is not a candidate for the second, and the second one never renders for them.
+On V3 targeting, a campaign might not start a journey for a person who already has a journey with the **same journey name** from another campaign in the same program. That other campaign must be live. For the friend journey, a paused campaign counts too.
 
-This is why it looks intermittent. It fails only for the people who already have the sibling journey; everyone else renders normally. It is also why an apparently identical account is unaffected — if its two campaigns use distinct journey names, the rule never collides.
+The rule applies only when all of these are true:
+
+- The existing journey was entered under the program's label, or under a label that forwards to it.
+- The existing journey is in the same container as the request.
+- The person has no journey in the second campaign with the same journey name and journey key, in the same container as the request. A person who already has such a journey isn't affected.
+- The request doesn't name the second campaign with `journey.campaign_id`. See [Targeting](/guides/platform-overview/targeting).
+
+The rule has other exceptions too. For example, it doesn't apply when a referral or an event names the second campaign.
+
+This is why it looks intermittent. It affects only the people who already have the sibling journey; everyone else renders normally. It's also why a similar account is unaffected: if its two campaigns use distinct journey names, the rule never applies.
+
+A campaign preview or campaign sandbox runs only the campaign it names, and by default this rule doesn't apply there. It still applies there when the request names a program with `journey.label`. To see what your customers see, test in a production sandbox. See [Sandboxes](/technical/integration-overview/sandboxes).
+
+## On V4 Targeting
+
+V4 targeting doesn't exclude a campaign because the person has a journey from another campaign in the program. It ranks the campaigns instead, as [Targeting](/guides/platform-overview/targeting) describes. If the higher-ranked campaign doesn't accept the person, the next one can. If two campaigns still rank the same, Extole picks one of them.
+
+If a campaign doesn't render for some people on V4 targeting, start with the [Quick Troubleshooting Guide](/guides/notifications-and-troubleshooting/troubleshooting/quick-troubleshooting-guide).
 
 ## Evidence That Settles It
 
-- The person for whom the campaign did not render already has a journey from the same program.
-- The two campaigns share both a program label and a journey name.
-- An account running the same shape of setup with **distinct** journey names does not have the problem.
+- The person for whom the campaign didn't render has a journey from another live campaign in the same program, or a friend journey from a paused one.
+- That journey has the same journey name as the campaign that didn't render.
+- The person has no journey with the same journey name and journey key, in the same container, in the campaign that didn't render.
+- An account running the same shape of setup with **distinct** journey names doesn't have the problem.
 
 ## What to Do
 
-Two campaigns in one program that share a journey name can't both be selected for one person. If both campaigns need to reach the same people, contact your Extole team. Include the link to each campaign and their program label.
+If two live campaigns in one program on V3 targeting share a journey name and both need to reach the same people, ask Extole Chat, and include the link to each campaign and their program label. If a reply doesn't solve the problem, click **File a support ticket** on that reply.
 
 ## Not an A/B Test Problem
 
-If a campaign is excluded because a journey from its program is already present, the cause is the journey rule. Audience membership, target filters and A/B allocation are all working as configured; changing them does not help and makes the setup harder to reason about.
+If a campaign is excluded on V3 targeting because a journey from its program is already present, the cause is the journey rule. Audience membership, target filters and A/B allocation are all working as configured; changing them doesn't help and makes the setup harder to reason about.
 
 ## Related
 
 - [Quick Troubleshooting Guide](/guides/notifications-and-troubleshooting/troubleshooting/quick-troubleshooting-guide)
+- [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience)
