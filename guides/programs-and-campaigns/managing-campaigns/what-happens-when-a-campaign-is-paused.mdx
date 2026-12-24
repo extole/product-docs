@@ -1,9 +1,9 @@
 ---
 title: "What Happens When a Campaign Is Paused"
-description: "Pausing a campaign stops new promotion, but existing share links still convert and reward. Learn how pausing behaves, which of the campaign's emails stop sending, and how to handle creative vs. reward changes."
+description: "Pausing a campaign stops new promotion, but existing share links still convert and reward. Learn how pausing behaves, which of the campaign's emails stop sending, and how to move friends who haven't ordered to a new campaign."
 ---
 
-# Overview
+## Overview
 
 Pausing a campaign pauses its promotion: no new advocates or shares are generated for that campaign.
 
@@ -21,7 +21,7 @@ Lindsey returns the next day to share with Matt. Lindsey now sees the \$20 campa
 
 Pausing a campaign also pauses the emails it sends to advocates. An invite, promotion, reminder, or announcement email that belongs to a paused campaign does not send, even when the event that normally triggers it arrives. Nothing fails and nothing is queued — the campaign is not in a state that email is allowed to send in, so the send is skipped.
 
-Emails to friends keep sending, for the same reason friends keep converting: a friend who already has the offer stays on the paused campaign until their journey finishes.
+Emails to friends, such as reminders, usually keep sending, for the same reason friends keep converting: they are set to run in both Live and Paused.
 
 Tracking continues either way. Triggered, delivered, and opened events still record for messages the campaign already sent, so reporting on a paused campaign stays complete.
 
@@ -29,9 +29,16 @@ Each email carries its own list of the campaign states it is allowed to send in,
 
 ## A Paused Campaign Is Still a Targeting Candidate
 
-Pausing changes which campaign wins a zone request. It does not take the campaign out of the running.
+Pausing does not always take a campaign out of the running for zone requests.
 
-When a page asks Extole for a zone, Extole offers that request to every campaign that publishes the zone, live campaigns first and paused ones after. If no live campaign qualifies for that visitor — because its journey is restricted to an audience the visitor isn't in, for example — a paused campaign can serve the zone instead. The visitor sees the paused campaign's creative, the event is reported against the paused campaign, and the visitor starts a journey on it.
+When a page asks Extole for a zone, a paused campaign that publishes the zone can still be offered the request, as long as the zone's content block serves on paused campaigns and the request isn't pinned to a different campaign. When a paused campaign serves the zone, the visitor sees its creative and the event is reported against it.
+
+How a paused campaign ranks against live ones depends on your account's targeting version.
+
+- **V3 targeting:** A paused campaign that a hint points to, or that the visitor already has a journey on, can serve the zone even when a live campaign qualifies. [How Extole picks which program answers a zone](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience#how-extole-picks-which-program-answers-a-zone) gives the full order.
+- **[V4 targeting](/guides/platform-overview/targeting):** a campaign's state doesn't affect its rank, so a paused campaign can serve the zone even when a live campaign also qualifies.
+
+On V3 targeting, when the visitor enters a new journey, live campaigns are tried before paused ones that match the same hint, whatever their journey priority. A paused campaign then serves the zone only when no live campaign qualifies for that visitor — because its journey is restricted to an audience the visitor isn't in, for example.
 
 This is most visible on zones that load on every page view, such as embedded stats, because those fire whether or not the visitor is signed in or eligible.
 
@@ -41,8 +48,40 @@ A page can pin a zone request to a single campaign, by sending `target=campaign_
 
 To take a campaign out of zone targeting altogether, **stop** it. Stopped campaigns are not offered any zone request.
 
+## Move Signed-Up Friends to a New Campaign
+
+On V4 targeting, you can send friends who signed up but haven't ordered to the new campaign, while friends who already ordered finish that order on the paused one. To do this, change which campaign states the paused campaign's business events run in.
+
+For example, Jordan signs up on the \$10 campaign and doesn't order. Priya signs up and orders. You then pause the \$10 campaign and launch a \$20 campaign. Jordan's first order goes to the \$20 campaign if he meets the rules of its friend journey. Priya's order still qualifies on the \$10 campaign, and she gets its reward. If Priya orders again, that order goes to the \$20 campaign if she meets the rules of its friend journey.
+
+### How It Works
+
+Each business event and reward has its own list of campaign states it runs in: any of Live, Paused, and Ended. A friend's business events usually run in Live and Paused, so a paused campaign keeps taking its friends' orders. If a business event runs only in Live, the campaign stops taking that event when you pause it.
+
+Where the event goes next depends on your account's targeting version. V4 is the default for new accounts.
+
+If you're unsure which version your account uses, open **Ask Extole AI** in My Extole and ask whether your account uses V3 or V4 targeting. If the reply doesn't confirm the version, click **File a support ticket** on that reply. If your account doesn't have **Ask Extole AI**, email [support@extole.com](mailto:support@extole.com) to ask.
+
+- **V4 targeting:** A live campaign in the same program that has the same business event can take it. The friend starts a journey on that campaign if they meet its rules. When both campaigns run an event, [journey priority beats the most recent journey](/guides/platform-overview/targeting#2-journey-priority-beats-recent-journey).
+- **V3 targeting:** If Extole matches the event by program label, the friend usually stays on the paused campaign. To let a live campaign in the same program take the event, end the old campaign instead of pausing it. This restriction doesn't apply if the event names another campaign directly or matches through a referrer's journey.
+
+### Change the States on V4 Targeting
+
+Set the states before you pause the old campaign. They change nothing while it's live.
+
+1. Open the old campaign in Flow Builder.
+2. Open the signup business event, such as **Signed Up**. In the business event's panel, click **Filter settings** and turn on **Show Expert**. Under **Enabled On States**, leave only **Live** selected. Repeat for the order business event, such as **Order Placed**, and any business events between signup and order.
+3. Leave each business event after the order, such as **Qualified**, **Activated**, or **Decline**, in Live and Paused. Leave the rewards as they are.
+4. Publish the old campaign.
+5. Launch the new campaign in the same program, and confirm that it shows **Live**. It needs its own signup and order business events, and a friend journey with the same priority as the old campaign's.
+6. Pause the old campaign. If you chose **Go Live as a Burst** for the new campaign, the old one is already paused.
+7. Test with two friends from the old campaign. The first order of a friend who only signed up belongs on the new campaign, and so does each event after it. The next event of a friend who already ordered, such as **Qualified**, belongs on the old one.
+
+The old campaign's emails to friends have their own list of states, so its reminders to friends who haven't ordered can keep sending.
+
 ## How to Handle Changes
 
 - For creative changes that are not reward changes, burst your new campaign and **end** the old one. This moves everyone onto the new campaign immediately. See [How to Run a Burst](/guides/programs-and-campaigns/managing-campaigns/how-to-run-a-burst).
 - For reward changes, use an overlap period by pausing the old campaign. See [Pausing, Ending, and Scheduling Campaigns](/guides/programs-and-campaigns/managing-campaigns/pausing-ending-and-scheduling-campaigns).
-- Either way, leave the old campaign paused or ended until the pending period on its rewards has passed. A reward that is still in its pending period when its campaign is stopped is not evaluated or issued, and nothing alerts you.
+- To move only the friends who haven't ordered yet, on V4 targeting, follow [Move Signed-Up Friends to a New Campaign](#move-signed-up-friends-to-a-new-campaign).
+- In every case, leave the old campaign paused or ended until the pending period on its rewards has passed. A reward that is still in its pending period when its campaign is stopped is not evaluated or issued, and nothing alerts you.
