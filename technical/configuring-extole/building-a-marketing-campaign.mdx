@@ -198,28 +198,34 @@ shows steps 3 to 5 in Flow Builder.
 
 Some programs reward a set of actions inside a window, and use each action once: "three orders of
 \$40 or more delivered within 14 days earn a \$10 credit, each order counts toward one credit, and
-a person earns no more than two credits in a calendar month". **Exact Count** on **Has Taken
-Action** splits the person's whole history into fixed sets, so an order that missed its window
-still uses up its place in a set. Put the sets on an **Expression Reward Rule** instead. Its
-expression reads the person's orders in date order and forms each set from the orders that are not
-yet used.
+a person earns no more than two credits in a calendar month".
+
+On **Has Taken Action**, setting **Exact Count** to 3, 6, 9 and so on with no **Recent Activity
+Window** groups matching orders into fixed sets of three. If a second rule checks the 14-day
+window, a set that spans more than 14 days still uses up its orders.
+
+Use an **Expression Reward Rule** to keep unused orders available for a later set. In this example,
+the rule reads the person's orders of \$40 or more from their profile, oldest delivery first.
+It passes only if the current order completes a set with two unused orders from the past 14 days
+and the person has earned fewer than two credits in the month of delivery.
 
 1. Add a business event for the counted action, such as `order_delivered`, with a unique event key
    on the order ID. Your systems send one event for each delivered order, with the order amount as
    the business event's value and the delivery time as `event_time`.
 2. Earn the reward on that business event, with **Reward Behavior** set to **Every Action**, so the
    rules run on each order.
-3. On the reward, add an **Expression Reward Rule**, and set its expression to the sample below,
-   with your own business event name and numbers.
+3. On the reward, add an **Expression Reward Rule**. Set its expression (`customExpression`) to
+   the sample below with your own business event name and numbers.
 4. Remove any **Has Taken Action** and **Reward Limit** that count the same orders or rewards. The
    expression already holds the set, the window and the monthly limit.
 
-The expression walks the orders from oldest to newest. Each order joins the open orders that fall
-within the window before it. When the open orders reach a full set, that set earns, unless the
-calendar month of the order that completes it already has its limit of rewards. An earning set uses
-its orders, and no later set counts them. A set that the monthly limit stops uses no orders, so
-they can still complete a set in the next month. The expression passes only on the order that
-completes an earning set. Set the constants at the top:
+The expression reads the person's business events with `context.getPerson().getSteps()`. It uses
+each order's value and event date to form sets. To check whether the current order completes an
+earning set, it compares the root event ID of the last order in the set with
+`context.getCauseEvent().getRootEventId()`.
+
+An earning set uses its orders once. A set that the monthly limit stops uses no orders, so
+they can still complete a set in the next month. Set the constants at the top:
 
 | Constant | What it sets |
 |---|---|
@@ -312,7 +318,8 @@ Test each case with back-dated events, sent oldest first:
 
 - Three orders inside the window earn, and an order below the minimum does not count.
 - Orders on 1 October, 20 October, and 10, 11 and 12 November earn once, on 12 November. With
-  **Exact Count**, the first three would use up a set, and these five orders would earn nothing.
+  the two trigger rules for fixed sets of three, the first three orders would use up a set,
+  and these five orders would earn nothing.
 - Six orders inside the window earn twice, and no order counts in both sets.
 - A third set in a month that already has two earns nothing, and an order on the first of the next
   month that completes a set with those orders earns.
