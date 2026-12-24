@@ -5,7 +5,7 @@ description: "Find out why targeting picked a different program for an advocate'
 
 ## Overview
 
-An advocate shares from one program's page, app or checkout, but another program gets the share. If the share request carries no campaign ID or program label, Extole can choose a campaign from the advocate's existing journeys. A journey can have a later update than the last step you see on the advocate's profile.
+An advocate shares from one program's page, app or checkout, but another program gets the share. If the share request carries no campaign ID or program label, Extole can choose a campaign from the advocate's existing journeys. When a zone request updates a journey, the update can be slightly later than the event you see on the advocate's profile.
 
 <Note>
 For a friend credited to another program, see [Why a Referral Is Credited to the Wrong Program](/technical/troubleshooting/why-a-referral-is-credited-to-the-wrong-program). For a CTA that opens another program's share experience, see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience).
@@ -17,7 +17,7 @@ If no other information on the share request identifies a campaign, the journey 
 
 **V3 targeting** checks campaigns in order of journey priority, highest first. Within a priority, Extole checks the person's existing journeys in two groups, most recently updated first in each group.
 
-1. Journeys whose name matches the share step's journey name. For a share step with the journey name `advocate`, these are the advocate journeys.
+1. Journeys whose name matches the share event's journey name. For a share event with the journey name `advocate`, these are the advocate journeys.
 2. Journeys with other names, if the first group yields no match.
 
 The check stops at the first journey whose campaign qualifies for the share. If two eligible advocate journeys have the same priority, the one updated more recently comes first.
@@ -26,13 +26,15 @@ The check stops at the first journey whose campaign qualifies for the share. If 
 
 ## What Updates a Journey
 
-When targeting selects a campaign for a share or a zone request, Extole updates the corresponding journey unless the step is a duplicate. The steps `referred` and `was_referred` also skip the journey update.
+When targeting selects a campaign for a share or a zone request, Extole updates the corresponding journey unless the event is a duplicate. The events `referred` and `was_referred` don't update the journey.
 
-A step's date records when the event happened. A journey's updated date records when Extole updated the journey. A request for a zone can move that date forward without a visible step at that exact time. You can use the journey match to explain the selection even when the profile shows no step at the time of the update.
+When a zone request updates a journey, Extole also records an event on the person's profile. The event carries the time of the request. The journey's updated date records when Extole processed the update.
+
+When Extole updates the data on a journey directly, the updated date can change without a new event in **Show Steps**. You can use the journey match to explain the selection even if no event has that exact timestamp.
 
 ## Read the Order Extole Used
 
-To check a past share, run **Event By Event Id** with the event ID from the share step's JSON. See [Follow One Person](/technical/troubleshooting/debug-an-inbound-integration#a-persons-steps-follow-one-person) for where to find it.
+To check a past share, run **Event By Event Id** with the event ID from the share event's JSON in **Show Steps**. See [Follow One Person](/technical/troubleshooting/debug-an-inbound-integration#a-persons-steps-follow-one-person) for where to find it.
 
 1. Check the share event's targeting record for a campaign ID or program label on the request.
 2. For a V3 journey check, find the list of journeys in the log messages. Each list shows up to five journeys in order, without dates. Check which program's advocate journey came first.
@@ -43,7 +45,7 @@ To explain why the share went to a different program from the advocate's last ac
 - **The selected journey's updated date** from the match in the share event's log messages.
 - **The person's last recorded event in the other program** from their activity.
 
-If the selected program's advocate journey was first and its update came after the last event in the other program, the journey was already newer than that visible activity when Extole checked it. To compare the two journeys by recency, use both journeys' updated dates at the time of the share. Either journey can have updates after its last visible step.
+If the selected program's advocate journey was first and its update came after the last event in the other program, the journey was already newer than that visible activity when Extole checked it. To compare the two journeys by recency, use both journeys' updated dates at the time of the share.
 
 [List person journeys](/api-reference/persons/list-person-journeys) returns the person's current journeys most recently updated first, with each journey's updated date. Later updates can change that order.
 
