@@ -320,9 +320,11 @@ the task.
 
 ## Page structure
 
-- **Overview first.** Open most pages with `# Overview` — what it is and why it matters
-  (262 of 461 pages do). Often lead with a one-sentence definition mirroring the
-  frontmatter `description`.
+- **The title is the only level-1 heading.** Mintlify renders the frontmatter `title` as the
+  page's `h1`, so body sections start at `##` and go down one level at a time. A `#` in the
+  body shows at the same size as the title.
+- **Overview first.** Open most pages with `## Overview` — what it is and why it matters.
+  Often lead with a one-sentence definition mirroring the frontmatter `description`.
 - **Real headings.** Use `##` and `###`, never bold-line pseudo-headings, so Mintlify
   builds the on-page table of contents. Some existing pages use bold lines; don't copy that.
 - **Typical shape:** Overview → concept sections → a how-to or decision section → an
@@ -336,7 +338,7 @@ change the shape only when rewriting the page is the task.
 
 1. **Frontmatter.** `title` is the partner's name alone. `description` says what moves
    between the two systems.
-2. **`## Overview`**, not the `# Overview` above. What moves in which direction, and what
+2. **`## Overview`**. What moves in which direction, and what
    stays in the partner's product. One or two paragraphs.
 3. **`## Prerequisites`.** A `Requirement | Description` table: the partner plan or role,
    the Extole access token or key, and who must approve a permission.
