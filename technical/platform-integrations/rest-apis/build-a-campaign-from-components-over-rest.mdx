@@ -124,13 +124,24 @@ For the promotion and the invitation, copy these sources:
 | Part of the flow | Source | Parent | Socket | What arrives with it |
 |---|---|---|---|---|
 | The promotion is viewed and clicked | `promotion_viewed` and `promotion_clicked` | A journey of your own | `businessEvents` | The two business events |
-| The invitation is shared | `template_share_journey`, shown as **Share** | The first person's role | `journeys` | `shared`, the share link, the share and welcome emails, the quality rules for sharing, and a targeting scenario that lets everyone in the US and Canada share |
+| The invitation is shared | `template_share_journey`, shown as **Share** | The first person's role | `journeys` | `shared`, the share link, four emails, the quality rules for sharing, and a targeting scenario that lets everyone in the US and Canada share |
 | The invitation is clicked | The `new_customer` journey | The second person's role | `journeys` | `share_clicked` and its landing destination |
 
-The share journey's emails arrive with Extole's standard referral copy, which is written for a
-store: the share email offers the friend a reward off a purchase. Set the subject, the heading, and
-the message on each email to replace it. The emails read your company's name from the account, as
-[Set the Company Details on the Account](#set-the-company-details-on-the-account) describes.
+`promotion_viewed` and `promotion_clicked` have no **Triggered By**. The call-to-action selects the
+zone instead.
+
+The share journey brings four emails:
+
+- `share_email`, the invitation to the friend.
+- `share_email_reminder`, which writes to the friend again after 7, 21, and 40 days.
+- `welcome_email`, to the person who shares.
+- `advocate_stats_email`, which sends that person their results, first after 30 days.
+
+They arrive with Extole's standard referral copy, which is written for a store: the invitation and
+its reminder offer the friend a reward off a purchase. Set the subject, the heading, and the message
+on each email that the program needs, and delete the others. The emails read your company's name from
+the account, as [Set the Company Details on the Account](#set-the-company-details-on-the-account)
+describes.
 
 Set `sequence` on every journey, in the order of your flow across the roles, because a copy keeps
 the number of its source. `sequence` on a business event orders the events of a journey, and on a
@@ -173,12 +184,12 @@ the same request:
 |---|---|---|---|
 | A field your systems send | `business_event_data`, with the field's name as the copy's `name` | `data` on a business event | |
 | A unique event key | `event_id`, with the name of the field that holds the key, such as `membership_id`, as the copy's `name` | `data` on the business event, and on each business event that it triggers | |
-| The value that rules compare and add | `business_event_data` | `data` on a business event | `keyType`: `VALUE` |
+| The value that rules compare and add | `business_event_data` | `data` on a business event | `keyType`: `VALUE`. A named event for a purchase, such as `purchased`, arrives with one, named `value`, which reads `cart_value`. To read another field, set `valueExpression` on it. Do not add a second. |
 | **Has Taken Action**, before the event is recorded | `has_taken_action` | `triggerRules` on a business event | `businessEvent`: the counted event's component id, `countMin`, `countMatches`, `recentActivityWindow`, `calendarPeriod`, `minimumActionAge`, `valueGreaterThan`, `totalValueGreaterThan` |
 | **Has Taken Action**, before the reward is earned | `has_taken_action` | `rewardRules` on a reward | The same settings, without `minimumActionAge` |
 | **Custom Expression Rule** and **Expression Reward Rule** | `custom_expression_rule` and `expression_reward_rule` | `triggerRules` and `rewardRules` | `customExpression` |
 | **Reward Limit** | `reward_limit` | `rewardRules` | `rewardName`: the `name` of the reward's component, `countMax`, `recentActivityWindow`, `startingMonth`, `scope` |
-| **Annual Reward Value Limit** | arrives with `reward_core` | `rewardRules` | `totalValueLessThan`, `startingMonth`, `startingDay`, `scope`: `CLIENT` adds the person's rewards from every program in the account |
+| **Annual Reward Value Limit** | arrives with `reward_core` | `rewardRules` | `totalValueLessThan`, `startingMonth`, `startingDay`, `scope`: `CLIENT` adds the person's rewards of the same value type from every program in the account |
 | **Has Not Taken Action** | `has_not_taken_action` | `triggerRules` or `rewardRules` | `businessEvent`, `recentActivityWindow` |
 | **Pending Period** | `pending_period` | `rewardRules` | `delay` |
 | **Rule Group** | `rule_group` | `triggerRules` or `rewardRules` | `allRulesMustMatch`. Its rules go in its own `rules` socket. |
@@ -316,8 +327,8 @@ children. Deleting the root component archives the campaign.
 ## Read the Campaign Back and Test It
 
 [Get a built campaign](/api-reference/campaigns/get-a-built-campaign) returns the campaign with
-every setting evaluated. Read it to confirm that each business event has its trigger and each
-reward its rules and supplier.
+every setting evaluated. Read it to confirm that each business event with a **Triggered By** has its
+trigger, and that each reward has its rules and its supplier.
 
 The campaign stays a draft until you publish it.
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
