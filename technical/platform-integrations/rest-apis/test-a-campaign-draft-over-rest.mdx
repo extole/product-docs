@@ -83,6 +83,9 @@ already on the profile. Send the events of one test person one at a time, oldest
 the person's steps until the last event's business event or reward evaluation shows before you send
 the next. Events sent together can be processed in any order.
 
+When a response is `429` with the code `too_many_requests`, Extole did not record that event. Wait,
+and send the same event again.
+
 To show that a 60-day window holds, test two people: one who opened an account 50 days ago and
 buys today, who earns the reward, and one who opened 70 days ago and buys today, who does not:
 
@@ -95,6 +98,17 @@ curl -X POST "https://api.extole.io/v6/events" \
           "data": {"email": "<test person's email>",
                    "sandbox": "campaign-<campaign id>-production"}}'
 ```
+
+### Test a Reminder
+
+A reminder's delay counts from the time of the event that starts it. To see a reminder without
+waiting for it and without changing the delay, back-date that event to a little more than the delay
+ago. For a reminder 14 days after a booking, send a booking dated 15 days ago, and the reminder is
+sent within a minute. Read only that first send: a back-dated event also schedules a second one, one
+delay after you sent the event, which an event that arrives when it happens does not.
+
+To test the stop, date the booking a few minutes less than the delay ago, send the action that should
+stop the reminder, and read the person's steps after the delay ends.
 
 ### See How Extole Processed an Event
 

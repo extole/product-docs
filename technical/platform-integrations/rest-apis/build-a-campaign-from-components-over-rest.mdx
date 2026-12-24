@@ -74,12 +74,19 @@ curl --request POST "$EXTOLE_API_HOST/v2/components/$SOURCE_COMPONENT_ID/duplica
   one request. A setting that you leave out keeps the source's value.
 - **`values`** takes the keys that the source's setting has. Most settings have `default`. A setting
   with text for each language, such as an email's `subject`, has language keys, such as `en`.
+  `triggerEvent` takes a list of objects, as in the request above. A setting that names one
+  component, such as `businessEvent` or `targetRole`, takes the component's id as text.
 - **`components`** changes the settings of children that arrive with the copy. Its keys are paths
   from the copy, such as `.rewardRules/annual_reward_value_limit`, and each value has its own
   `settings`.
 
 The response is the copy, and its `id` is the parent for the components that go inside it. When a
-request fails, nothing is copied, so correct the request and send it again.
+request fails, nothing is copied, so correct the request and send it again. The error
+`component_build_failed` with the message "The copy is not valid" does not name the setting. Look
+first at each setting that names another component: its value has the wrong form, or a child that
+arrives with the copy names a component that your campaign does not have. For example, a landing
+page arrives with a child whose `embeddedComponentId` names the experience it shows. Set that child
+under `components`.
 
 To see the settings a source has, call
 [List component settings](/api-reference/components/list-component-settings) with the
@@ -104,12 +111,13 @@ name, keep the row whose `source_client_short_name` is `extole-components-v10`.
 
 A copy brings the children of its source. A named business event arrives with its `event_id` data
 item, `reward_core` arrives with its reward rules, and **Publish Event Data** arrives with a person
-identification. To see what a source brings, pass its id to
-[List components](/api-reference/components/list-components) as `parent_component_id`.
+identification. To see what a source brings, pass the `campaign_id` of its row to
+[Get a built campaign](/api-reference/campaigns/get-a-built-campaign). A child's
+`component_references` holds its parent's id, and `installed_into_socket` names the socket.
 
-A write that returns `component_concurrent_update` or `campaign_concurrent_update` reached the campaign while another write to it
-was still in progress. Send the same call again after a few seconds. Send the writes to one
-campaign one after another, not in parallel.
+A write that returns `component_concurrent_update` or `campaign_concurrent_update` reached the
+campaign while another write to it was still in progress. Send the same call again after a few
+seconds. Send the writes to one campaign one after another, not in parallel.
 
 For the promotion and the invitation, copy these sources:
 
@@ -248,6 +256,11 @@ says which experiences a program needs. Each is a component that you copy into i
 
 On a reminder, set `delayPeriod` to a list of durations from the business event, such as `["PT48H"]`,
 one for each email, and `businessEvent` to the component id of the business event that stops it.
+Give each reminder in the campaign its own `scheduleName`. The stop counts that business event at any
+time before the email, in any program. In a program that a person can complete more than once, a
+person who completed it before gets no reminder the next time.
+[How to Send an Email After a Delay](/guides/flow-campaigns/how-to-send-an-email-after-a-delay)
+describes the schedule.
 
 For a call-to-action:
 
