@@ -37,7 +37,7 @@ curl -X POST "https://<your program domain>/api/v6/events" \
      -H "Content-Type: application/json" \
      -H "X-Extole-Sandbox: campaign_preview-<campaign id>-FRIEND" \
      -d '{"event_name": "signed_up",
-          "data": {"email": "friend@example.com", "shareable_code": "<advocate code>"}}'
+          "data": {"email": "<test person's email>", "shareable_code": "<advocate code>"}}'
 ```
 
 ### Server Events
@@ -51,7 +51,7 @@ curl -X POST "https://api.extole.io/v6/events" \
      -H "Authorization: Bearer <server access token>" \
      -H "Content-Type: application/json" \
      -d '{"event_name": "converted",
-          "data": {"email": "friend@example.com",
+          "data": {"email": "<test person's email>",
                    "partner_conversion_id": "<order id>",
                    "sandbox": "campaign-<campaign id>-test"}}'
 ```
@@ -69,7 +69,8 @@ the same sandbox. The share link ties the two people, as it does on your live si
 ### Send an Event That Took Place Earlier
 
 To test a time window, give a server event an `event_time` in ISO 8601. Extole records the event
-at that time. The **Recent Activity Window** and **Minimum Action Age** of **Has Taken Action**
+at that time. Move the earlier events into the past and send the last one with the present time,
+as a live event arrives, instead of dating an event in the future. The **Recent Activity Window** and **Minimum Action Age** of **Has Taken Action**
 count back from the time of the event being evaluated, so a back-dated event lands inside or
 outside them as it would have on that date. **Reward Limit** counts rewards by when they were
 earned, which is when Extole processed the event.
@@ -124,6 +125,9 @@ event is processed in full:
   sandbox of the event that caused it. Extole then evaluates the second person's reward in that
   container, so send every event of one test to the same container.
 - Emails and webhooks run as they do for a live event. Use test email addresses that you control.
+  Do not use `example.com`: it is on the list behind the
+  [Blocked Email Domains](/guides/rewards-management/rules-configuration/configuring-the-rules-of-your-program#blocked-email-domains)
+  rule, so a test person with that address can be refused a reward.
   See [Exclude Test Data from Analytics](/technical/operational-tasks/program-testing/exclude-test-data-from-analytics)
   for how test containers are reported.
 - An event can start schedules, such as a reward's pending period or a reminder email, which run
@@ -138,6 +142,10 @@ event is processed in full:
 
 To check a test, read each test person's events and rewards. A person's steps show the container
 each event was recorded in.
+
+To show that a reward at a count holds when events arrive together, as they do from a file, send
+one test person's first event, then send the rest at the same moment, one more than the count
+needs. The person has the reward the number of times the program allows.
 
 To show that a repeated event counts once, send one test event again with the same data. The person
 then has one of each business event that it starts, those that other business events trigger
@@ -181,7 +189,8 @@ can check each experience of a draft:
   the app type, returns `200` with an empty body, so check the content type and the length, not
   the status.
 
-The zone name of an email is its `zoneName` setting. The zone name of a call-to-action is the
+[List client domains](/api-reference/domains/list-client-domains) returns your program domains, each
+in `domain`. The zone name of an email is its `zoneName` setting. The zone name of a call-to-action is the
 trigger event it selects. Each request records an input event in the `test` container.
 
 ```bash

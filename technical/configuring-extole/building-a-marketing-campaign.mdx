@@ -119,9 +119,9 @@ has the settings.
 | "Between 120 and 200 days since the last one" | The rule above, and beside it **Has Taken Action** on the counted business event with a **Minimum Action Age** of 120 days and a **Recent Activity Window** of 200 days. |
 | "At least five times" | **Minimum Count** on **Has Taken Action**, as a reward rule. |
 | "Eight times in a calendar month", quarter, or year | **Has Taken Action** with **Minimum Count** 8 and **Calendar Period** set to `MONTH`, `QUARTER`, or `YEAR`. It counts the actions in the same period as the event being evaluated, in your account's time zone. |
-| "No more than three rewards in a calendar quarter", or "once a month" | A business event that is recorded only when the person qualifies, and earns the reward. On the reward, **Has Taken Action** on that business event, with **Calendar Period** and **Exact Count** listing 1, 2, and 3. The count includes the event being evaluated, so the fourth one in the quarter earns nothing. For "once", list 1. |
-| "On the third time" | A business event that the counted business event triggers, with **Has Taken Action** on the counted business event and **Exact Count** 3 as a trigger rule. The count includes the event that triggered it. Put the reward on the new business event. |
-| "Every three times", with no time limit | The same business event, with **Exact Count** listing 3 and each multiple of it, such as 3, 6, 9 and on up to the most a person could reach. |
+| "On the third time" | **Has Taken Action** as a reward rule, with **Minimum Count** 3, on a reward that is earned once. See [Pay Once at a Count](#pay-once-at-a-count). |
+| "Once a month" for reaching a goal, or once in a calendar quarter or year | The same rule with a **Calendar Period**, on a reward that is earned once in each period. See [Pay Once at a Count](#pay-once-at-a-count). |
+| "Every three times", or "no more than three rewards in a calendar quarter" | An expression that finds the position of the event among the person's events. See [Pay Once at a Count](#pay-once-at-a-count). |
 | "Each action counts toward one reward only", in a program that also has a time window | An expression, because the rule must know which actions an earlier reward used. See [Write a Condition as an Expression](#write-a-condition-as-an-expression). |
 | "Either of these" | A **Rule Group** with **All rules must match** turned off, and the rules inside it. |
 | "Unless they cancel" | **Has Not Taken Action**, with the business event that disqualifies the person. |
@@ -144,6 +144,25 @@ is `VALUE`, such as the order amount. The library's transacted business event,
 `cart_value` from the event that triggered it. The data item's `keyType` is an advanced setting:
 turn on **Show Advanced** to see it. [Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#unique-event-keys)
 describes key types.
+
+### Pay Once at a Count
+
+A person's events can arrive together, such as from a nightly file or after a system reconnects. A
+rule that runs for the third event can then find five events on the profile. **Exact Count** 3
+passes only when the count is 3 at that moment, so this person earns nothing. Use **Minimum Count**
+3, which passes for the third event and each later one, and let the reward decide how often it is
+earned:
+
+| The reward is earned | Set on the reward |
+|---|---|
+| Once for each person, for their own actions | **Reward Behavior** **First Action**, the default. |
+| Once for each person, for what other people do | **Reward Behavior** **Every Action**, and a **Reward Limit** with **Maximum Count** 1 and the reward's name in **Applicable Reward Name**. |
+| Once in each calendar month, quarter, or year | **Reward Behavior** **Every Unique Action**, with **Unique Reward Data Parameter** set to a data item on the business event that holds the period, such as `2026-12`. |
+| Every third time, or for the first three in a period | **Reward Behavior** **Every Action**, and an **Expression Reward Rule** that counts the events up to the current one and compares its position. |
+
+[Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#pay-once-in-each-calendar-period)
+has the data item and the expression. Use **Exact Count** 1 to require that no other event is in the
+window.
 
 ### Choose a Window or a Calendar Period
 
@@ -219,17 +238,16 @@ depends on the condition:
 - **On a business event**, the event being evaluated is not on the profile yet. Put the rule on a
   second business event that the counted business event triggers, and the profile holds it.
 
-This expression passes when a person has visited three distinct locations in 30 days:
+This expression passes for every third class that a person attends. It finds the position of the
+current event among the person's events, so it holds when events arrive together:
 
 ```javascript
 javascript@runtime:(function () {
-    var COUNTED_EVENT = 'location_visited';
-    var FIELD = 'location_id';
-    var DISTINCT_VALUES = 3;
-    var WINDOW_DAYS = 30;
+    var COUNTED_EVENT = 'class_attended';
+    var EVERY = 3;
 
     var thisEvent = String(context.getCauseEvent().getRootEventId());
-    var visits = Java.from(context.getPerson().getSteps()).filter(function (step) {
+    var counted = Java.from(context.getPerson().getSteps()).filter(function (step) {
         return String(step.getStepName()) === COUNTED_EVENT
             && String(step.getQuality()) === 'HIGH'
             && String(step.getCampaignId()) === String(context.getCampaignId())
@@ -237,22 +255,28 @@ javascript@runtime:(function () {
     }).map(function (step) {
         return {
             event: String(step.getRootEventId()),
-            time: Date.parse(String(step.getEventDate()).replace(/(\.\d{3})\d+/, '$1')),
-            value: String(step.getData().get(FIELD))
+            time: Date.parse(String(step.getEventDate()).replace(/(\.\d{3})\d+/, '$1'))
         };
     });
 
-    var current = visits.filter(function (visit) { return visit.event === thisEvent; })[0];
+    var current = counted.filter(function (item) { return item.event === thisEvent; })[0];
     if (!current) { return false; }
-    var earliest = current.time - WINDOW_DAYS * 24 * 60 * 60 * 1000;
-    var values = {};
-    visits.forEach(function (visit) {
-        if (visit.time >= earliest && visit.time <= current.time) { values[visit.value] = true; }
-    });
-    context.log('Distinct values in the window: ' + Object.keys(values).length);
-    return Object.keys(values).length >= DISTINCT_VALUES;
+    var position = counted.filter(function (item) {
+        return item.time < current.time || (item.time === current.time && item.event <= current.event);
+    }).length;
+    context.log('Position of this event: ' + position);
+    return position % EVERY === 0;
 })()
 ```
+
+Change the parts for other conditions:
+
+- **The first three in a period**: count only the events in the period of the current one, and return
+  `position <= 3`.
+- **A number of distinct values**: add the field to each item, collect the values of the events in the
+  window, and compare how many differ.
+- **A total**: add the values up to the current event, and compare the total before it with the total
+  after it, so that only the event that crosses the amount passes.
 
 Each item in `getSteps()` is one recorded business event:
 
@@ -310,13 +334,13 @@ By**. A campaign does not publish while a **Triggered By** it needs is empty.
 
 Choose the route for each event, in this order:
 
-| The event comes from | Route | Declared on |
-|---|---|---|
-| A platform with a packaged integration, such as Shopify | The integration | The integration, which declares its own trigger events |
-| Your backend, server to server | The Event API | The **Event API** extension, under **Integration Events** |
-| A tag on your website, or a zone your website requests | The JavaScript SDK | The **JavaScript SDK** extension |
-| Your iOS or Android app | The Mobile SDK | The **Mobile SDK** extension, under the app's platform |
-| A recurring file | File Integration | The job's **Create Events** in **File Integration** |
+| The event comes from | Route | Why | Declared on |
+|---|---|---|---|
+| A platform with a packaged integration, such as Shopify | The integration | It already sends the platform's events with their fields, so your team writes no code. | The integration, which declares its own trigger events |
+| Your backend, server to server | The Event API | The system that confirms the action sends it, whichever channel the person used, and can send it again after a failure. | The **Event API** extension, under **Integration Events** |
+| A tag on your website, or a zone your website requests | The JavaScript SDK | The browser holds the invitation that the person arrived with, so it suits a visit, a click, and a signup form. | The **JavaScript SDK** extension |
+| Your iOS or Android app | The Mobile SDK | It does the same for an action that a person takes in the app. | The **Mobile SDK** extension, under the app's platform |
+| A recurring file | File Integration | It suits a system that exports records and cannot call an API. The program runs on the file's schedule. | The job's **Create Events** in **File Integration** |
 
 [How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) covers each
 route, and [Integrating with Extole](/technical/integration-overview/integrating-with-extole)
@@ -363,6 +387,11 @@ program and from the systems the client has:
   and each limit: the minimum, the dates or the number of days, and the cap. A reward email says
   what the person did, what they earned, how they receive it, and what comes next, with its
   deadline.
+- **Name the people.** An invitation names the person who sent it, and a reward for someone else's
+  action says whose action earned it, such as "a friend you invited". The stock copy of the share
+  email and the reward email holds a field for a first name. Keep the field when you rewrite the
+  copy, with the words to show when the profile has no name, and have your systems send
+  `first_name`.
 - **Give each step its message.** When one reward opens the way to the next, the first reward's
   email invites the person to the next one. When a reward takes more than one action, a progress
   message says what is left and by when. When the next action has a deadline, or a date it opens on,

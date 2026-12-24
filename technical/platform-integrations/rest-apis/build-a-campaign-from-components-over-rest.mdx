@@ -198,10 +198,28 @@ the same request:
 2. Copy `reward_core` into the role's `rewards` socket, with `rewardSupplierId` set to the
    supplier's `id`, `triggerEvent` set to the component id of the business event that earns the
    reward, and `rewardBehavior` set to `FIRST_ACTION`, `EVERY_ACTION`, or `EVERY_UNIQUE_ACTION`.
+   `EVERY_UNIQUE_ACTION` also takes `uniqueRewardDataParameter`, the name of a data item on that
+   business event.
 3. Set or remove the reward rules that arrive with the copy: **Annual Reward Value Limit** and
    **Business Event Quality**.
 4. Copy `reward_issuer`, **Reward Emails**, into the reward's `rewardIssuer` socket, then copy
    `reward_email` into that copy's `sendActions` socket.
+
+### Pay Once in Each Calendar Period
+
+For a reward that a person earns once a month at a count, as
+[Pay Once at a Count](/technical/configuring-extole/building-a-marketing-campaign#pay-once-at-a-count)
+describes, add a `business_event_data` item to the business event that earns the reward. Name it,
+such as `reward_month`, and set its `valueExpression` to the month of the event in your account's
+time zone, which returns text such as `2026-12`:
+
+```javascript
+javascript@runtime:String(context.getGlobalServices().getDateService().toClientTimezone(context.getCauseEvent().getEventTime())).substring(0, 7)
+```
+
+On the reward, set `rewardBehavior` to `EVERY_UNIQUE_ACTION` and `uniqueRewardDataParameter` to
+`reward_month`. Then copy `has_taken_action` into its `rewardRules`, with `countMin` and
+`calendarPeriod` `MONTH`. For a calendar year, keep the first 4 characters.
 
 ### Use a Placeholder Supplier Until Fulfillment Is Connected
 
@@ -245,6 +263,16 @@ key the source has. On a reward email, `rewardRedemptionButtonText` and
 `rewardRedemptionButtonDestination` set the button. When the button has no page to open, set
 `isShowRedemptionButton` to `false`, and when the reward has no code, set `isShowCouponCode` to
 `false`.
+
+To show a first name, start the text with `handlebars@runtime:` and use the field that the source's
+own copy uses: `advocate.firstName` in a share email, for the person who shares, and
+`participant.firstName` in a reward email, for the person who earned it. Give the words to show when
+the profile has no first name:
+
+```text
+handlebars@runtime:{[# advocate.firstName]}{[advocate.firstName]}{[/ advocate.firstName]}{[^ advocate.firstName]}A friend{[/ advocate.firstName]} invited you
+```
+
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#check-a-draft-without-a-browser)
 covers how to check each one.
 
