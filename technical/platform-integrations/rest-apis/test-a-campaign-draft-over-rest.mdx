@@ -81,8 +81,8 @@ at that time. Move the earlier events into the past and send the last one with t
 as a live event arrives, instead of dating an event in the future. The **Recent Activity Window**
 and **Minimum Action Age** of **Has Taken Action** count back from the time of the event being
 evaluated, so a back-dated event lands inside or outside them as it would have on that date. To test
-a **Calendar Period**, date the last event in the past too: two actions a few days apart, on each
-side of the end of a month, do not count together.
+a **Calendar Period**, date the last event in the past too, so that the events fall on each side of the
+end of a period.
 **Reward Limit** counts rewards by when they were earned, which is when Extole processed the event.
 
 A window counts back from the event and has no end, so it also counts a later-dated event that is
@@ -93,15 +93,16 @@ the next. Events sent together can be processed in any order.
 When a response is `429` with the code `too_many_requests`, Extole did not record that event. Wait,
 and send the same event again.
 
-To show that a 20-day window holds, test two people: one who asked for a demo 15 days ago and signs
-up today, who earns the reward, and one who asked 25 days ago and signs up today, who does not:
+To show that a window holds, test two people whose events differ only in the first date. For a
+window of 20 days, one takes the first action 19 days ago and the last one today, and earns the
+reward. The other takes the first action 21 days ago, and does not:
 
 ```bash
 curl -X POST "https://api.extole.io/v6/events" \
      -H "Authorization: Bearer <server access token>" \
      -H "Content-Type: application/json" \
-     -d '{"event_name": "demo_requested",
-          "event_time": "<the time 15 days ago, such as 2026-09-10T17:00:00Z>",
+     -d '{"event_name": "<the first action>",
+          "event_time": "<the time 19 days ago, such as 2026-09-10T17:00:00Z>",
           "data": {"email": "<test person's email>",
                    "sandbox": "campaign-<campaign id>-production"}}'
 ```
@@ -110,11 +111,11 @@ curl -X POST "https://api.extole.io/v6/events" \
 
 A reminder's delay counts from the time of the event that starts it. To see a reminder without
 waiting for it and without changing the delay, back-date that event to a little more than the delay
-ago. For a reminder 14 days after a download, send a download dated 15 days ago, and the reminder
-is sent within a minute. Read only that first send: a back-dated event also schedules a second one,
-one delay after you sent the event, which an event that arrives when it happens does not.
+ago, such as 15 days for a delay of 14 days. The reminder is sent within a minute. Read only that
+first send: a back-dated event also schedules a second one, one delay after you sent the event,
+which an event that arrives when it happens does not.
 
-To test the stop, date the download a few minutes less than the delay ago, send the action that
+To test the stop, date the first event a few minutes less than the delay ago, send the action that
 should stop the reminder, and read the person's steps after the delay ends.
 
 ### When an Accepted Event Records No Steps
@@ -175,7 +176,7 @@ each event was recorded in.
 
 To show that a reward at a count or a total holds when events arrive together, as they do from a
 file, send one test person's first event. Then send the others at the same moment, so that the
-person has one event more than the goal needs, such as four events for a count of three. Give each
+person has one event more than the goal needs. Give each
 event its own value for the unique event key. The person then has the reward the number of times
 the program allows.
 

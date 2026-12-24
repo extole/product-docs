@@ -57,8 +57,8 @@ curl --request POST "$EXTOLE_API_HOST/v2/components/$SOURCE_COMPONENT_ID/duplica
     "target_component_path": "'"$JOURNEY_COMPONENT_ID"'",
     "target_socket_name": "businessEvents",
     "overrides": {
-      "name": "location_visited",
-      "display_name": "Location Visited",
+      "name": "order_placed",
+      "display_name": "Order Placed",
       "settings": [
         {"name": "sequence", "values": {"default": "2"}},
         {"name": "triggerEvent", "values": {"default": [{"component.id": "'"$TRIGGER_EVENT_COMPONENT_ID"'"}]}}
@@ -124,7 +124,7 @@ A write that returns `component_concurrent_update` or `campaign_concurrent_updat
 campaign while another write to it was still in progress. Send the same call again after a few
 seconds. Send the writes to one campaign one after another, not in parallel.
 
-For the promotion and the invitation, copy these sources:
+Copy these sources for the promotion, and for the invitation when one person invites another:
 
 | Part of the flow | Source | Parent | Socket | What arrives with it |
 |---|---|---|---|---|
@@ -188,7 +188,7 @@ the same request:
 | Component | Source | Socket | Settings |
 |---|---|---|---|
 | A field your systems send | `business_event_data`, with the field's name as the copy's `name` | `data` on a business event | |
-| A unique event key | `event_id`, with the name of the field that holds the key, such as `membership_id`, as the copy's `name` | `data` on the business event, and on each business event that it triggers | |
+| A unique event key | `event_id`, with the name of the field that holds the key, such as `order_id`, as the copy's `name` | `data` on the business event, and on each business event that it triggers | |
 | The value that rules compare and add | `business_event_data` | `data` on a business event | `keyType`: `VALUE`. A named event for a purchase, such as `purchased`, arrives with one, named `value`, which reads `cart_value`. To read another field, set `valueExpression` on it. Do not add a second. |
 | **Has Taken Action**, before the event is recorded | `has_taken_action` | `triggerRules` on a business event | `businessEvent`: the counted event's component id, `countMin`, `countMatches`, `recentActivityWindow`, `calendarPeriod`, `minimumActionAge`, `valueGreaterThan`, `totalValueGreaterThan` |
 | **Has Taken Action**, before the reward is earned | `has_taken_action` | `rewardRules` on a reward | The same settings, without `minimumActionAge` |
@@ -202,7 +202,8 @@ the same request:
 | **Publish Event Data** | `internal_event_publisher` | `actions` on a business event | `targetRole`: the component id of the role that receives the event. Its `personIdentification` socket arrives with `person_identified_by_referral_relationship`. To use another, delete that one and copy `person_identified_by_identity_key`, `person_identified_by_alternate_person_key`, or `person_identified_by_extole_person_id`. |
 
 - A duration, such as a window or a delay, is an ISO 8601 duration: `PT720H` is 30 days.
-- `countMatches` is a list of numbers, such as `[3]` or `[3, 6, 9]`.
+- `countMatches` is a list of numbers. `[1]` requires that no other event is in the window. For a
+  reward at a count, use `countMin`.
 - A data item reads the field that has its own name, from your event or from the business event that
   starts this one. To carry a field along the flow, add a data item with the same name to each
   business event.
@@ -215,13 +216,13 @@ the same request:
 ## Give Each Reward a Supplier, a Delivery, and an Email
 
 1. Call [Create a reward supplier](/api-reference/reward-suppliers/create-a-reward-supplier). For
-   a reward that your own systems deliver, such as an account credit or a free month, send
+   a reward that your own systems deliver, such as an account credit or points, send
    `reward_supplier_type` `CUSTOM_REWARD`, a `type` of `ACCOUNT_CREDIT` or `LOYALTY_POINTS`, a
    `face_value_type`, and a `face_value`.
    [How to Reward with Account Credits](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-account-credits)
-   describes custom rewards. For a percentage of the order, send `face_value_algorithm_type`
-   `CASH_BACK` in place of `face_value`, with `cash_back_percentage` as a fraction, so that `0.03` is
-   3%, and `cash_back_min` and `cash_back_max` as amounts. A maximum of `0` makes every reward 0. The
+   describes custom rewards. For a percentage of an amount, send `face_value_algorithm_type`
+   `CASH_BACK` in place of `face_value`, with `cash_back_percentage` as a fraction, so that `0.10` is
+   10%, and `cash_back_min` and `cash_back_max` as amounts. A maximum of `0` makes every reward 0. The
    business event that earns the reward needs its value, a data item with `keyType` `VALUE`. Send the
    amount as `cart_value`, and add a data item with that name to the business event, because
    **Annual Reward Value Limit** reads the amount of a percentage reward from `cart_value`.
@@ -237,19 +238,20 @@ the same request:
 
 ### Pay Once in Each Calendar Period
 
-For a reward that a person earns once a month at a count, as
+For a reward that a person can earn once in each month, quarter, or year, as
 [Pay Once at a Count](/technical/configuring-extole/building-a-marketing-campaign#pay-once-at-a-count)
 describes, add a `business_event_data` item to the business event that earns the reward. Name it,
-such as `reward_month`, and set its `valueExpression` to the month of the event in your account's
-time zone, which returns text such as `2026-12`:
+such as `reward_period`, and set its `valueExpression` to the period of the event in your account's
+time zone. This one returns the month, as text such as `2026-12`. For a year, keep the first 4
+characters. For a quarter, return the year and the quarter that the month is in:
 
 ```javascript
 javascript@runtime:String(context.getGlobalServices().getDateService().toClientTimezone(context.getCauseEvent().getEventTime())).substring(0, 7)
 ```
 
 On the reward, set `rewardBehavior` to `EVERY_UNIQUE_ACTION` and `uniqueRewardDataParameter` to
-`reward_month`. Then copy `has_taken_action` into its `rewardRules`, with `countMin` and
-`calendarPeriod` `MONTH`. For a calendar year, keep the first 4 characters.
+`reward_period`. When the reward also needs a count, copy `has_taken_action` into its `rewardRules`,
+with `countMin` and the same period in `calendarPeriod`.
 
 ### Use a Placeholder Supplier Until Fulfillment Is Connected
 
@@ -336,11 +338,11 @@ handlebars@runtime:Your friend{[# advocate.firstName]} {[advocate.firstName]}{[/
 
 ### Show a Number or Date for Each Person in an Email
 
-An email can show a value that differs for each person, such as how many visits are left or the last
-day to earn a reward. Save the value to the person's profile, and name it in the text:
+An email can show a value that differs for each person, such as how much is left to do or the last
+day to do it. Save the value to the person's profile, and name it in the text:
 
 1. On the business event that sends the email, copy `business_event_data` into `data`. Name it for
-   the value, such as `visits_left`. Set:
+   the value, such as `amount_left`. Set:
    - `valueExpression` to an expression that returns the value as the text to show.
    - `persistTypes` to `["DEFAULT", "PROFILE"]`, which saves it on the event and on the profile.
    - `scope` to `PRIVATE`, the default, when the value is only for this person. The email that Extole
@@ -351,16 +353,22 @@ day to earn a reward. Save the value to the person's profile, and name it in the
 2. In the email's `subject`, `heading`, or `message`, read it from the person's `parameters`:
 
 ```text
-handlebars@runtime:{[recipient.parameters.visits_left]} more visits to go
+handlebars@runtime:You have {[recipient.parameters.amount_left]} to go
 ```
 
 For a date, `getEventTime()` returns the time of the event as ISO 8601 text, not as a date object, so
 it has no methods that add days. Turn it into a number, add the time, and turn it back into text. This
-`valueExpression` returns the day 75 days after the event, in your account's time zone, such as
-`September 10, 2026`:
+`valueExpression` returns the day that is `DAYS` days after the event, in your account's time zone,
+such as `September 10, 2026`:
 
 ```javascript
-javascript@runtime:String(context.getGlobalServices().getDateService().toClientTimezone(new Date(Date.parse(context.getCauseEvent().getEventTime()) + 75 * 24 * 60 * 60 * 1000).toISOString(), 'MMMM d, yyyy'))
+javascript@runtime:(function () {
+    var DAYS = 75;
+
+    var end = Date.parse(context.getCauseEvent().getEventTime()) + DAYS * 24 * 60 * 60 * 1000;
+    return String(context.getGlobalServices().getDateService()
+        .toClientTimezone(new Date(end).toISOString(), 'MMMM d, yyyy'));
+})()
 ```
 
 To count, let the business event that you count trigger a second one, and put the data item and the
