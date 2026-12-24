@@ -90,9 +90,10 @@ Every template that runs a program adds these parts, and your campaign needs the
 | Reward | The business event that earns it, a reward supplier, and a reward email | [How to Add a New Reward](/guides/flow-campaigns/how-to-add-a-new-reward) |
 | Reward | Reward rules for each condition on the reward | [How to Set Up Reward Rules](/guides/flow-campaigns/how-to-set-up-reward-rules) |
 
-A new reward arrives with two reward rules: **Annual Reward Value Limit**, set to a total of 2,000
-in a tax year that starts on January 1, and Business Event Quality, which passes when the earning
-event's quality is high. A copied journey arrives with its own rules too: the Share journey brings
+A new reward arrives with reward rules of its own. A **Reward** that you add in Flow Builder brings
+several, including a **Reward Limit**. The `reward_core` source that you copy over REST brings two:
+**Annual Reward Value Limit**, set to a total of 2,000 in a tax year that starts on January 1, and
+Business Event Quality, which passes when the earning event's quality is high. A copied journey arrives with its own rules too: the Share journey brings
 a limit on share emails, a limit on mass sharing, self-referral prevention, and a country list on
 its targeting. Keep each rule your program needs, set it, and remove the others.
 
@@ -119,17 +120,15 @@ has the settings.
 | "Between 120 and 200 days since the last one" | The rule above, and beside it **Has Taken Action** on the counted business event with a **Minimum Action Age** of 120 days and a **Recent Activity Window** of 200 days. |
 | "At least five times" | **Minimum Count** on **Has Taken Action**, as a reward rule. |
 | "Eight times in a calendar month", quarter, or year | **Has Taken Action** with **Minimum Count** 8 and **Calendar Period** set to `MONTH`, `QUARTER`, or `YEAR`. It counts the actions in the same period as the event being evaluated, in your account's time zone. |
-| "On the third time" | **Has Taken Action** as a reward rule, with **Minimum Count** 3, on a reward that is earned once. See [Pay Once at a Count](#pay-once-at-a-count). |
-| "Once a month" for reaching a goal, or once in a calendar quarter or year | The same rule with a **Calendar Period**, on a reward that is earned once in each period. See [Pay Once at a Count](#pay-once-at-a-count). |
-| "Every three times", or "no more than three rewards in a calendar quarter" | An expression that finds the position of the event among the person's events. See [Pay Once at a Count](#pay-once-at-a-count). |
+| "On the third time", "once a month" for reaching a goal, "every three times", or "no more than three rewards in a calendar quarter" | **Minimum Count**, with a reward that is earned once, or once in each period, or an expression. See [Pay Once at a Count](#pay-once-at-a-count). |
 | "Each action counts toward one reward only", in a program that also has a time window | An expression, because the rule must know which actions an earlier reward used. See [Write a Condition as an Expression](#write-a-condition-as-an-expression). |
 | "Either of these" | A **Rule Group** with **All rules must match** turned off, and the rules inside it. |
 | "Unless they cancel" | **Has Not Taken Action**, with the business event that disqualifies the person. |
 | "Unless they cancel during the waiting period" | **Has Not Taken Action** as a reward rule, with a **Recent Activity Window** at least as long as the **Pending Period**. When the period ends, Extole runs the reward's rules again, so a cancellation during the period stops the reward. |
 | "When someone they brought in does something" | **Publish Event Data** on the other person's business event. |
-| "Once" | **Reward Behavior** **First Action**, the default. It keys the reward to the person, so each person earns it once at most, and a reward for what another person does is earned once for each such person. |
+| "Once" | **Reward Behavior** **First Action**, the default. It keys the reward to the person, so each person earns it once at most. When **Publish Event Data** starts the reward itself, the key is the person who acted, so the reward is earned once for each of them. |
 | "More than once", such as "once every six months" or "each time" | **Reward Behavior** **Every Action**, so that each event can earn it, and **Reward Limit** with **Maximum Count** and **Recent Activity Window** to cap it. A campaign with more than one reward sets **Applicable Reward Name** on each limit, so that each limit counts its own reward. |
-| "No more than \$2,000 a year" | **Annual Reward Value Limit**, with the month and day the year starts. |
+| "No more than \$2,000 a year" | **Annual Reward Value Limit**, with the month and day the year starts. It adds the person's rewards from every program in the account. Set its **Scope** to count one program or one campaign. |
 | "3% of the order" | A reward supplier that calculates its value from the value of the business event that earns the reward. The percentage, the smallest amount, and the largest amount are settings of the supplier. See [Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#give-each-reward-a-supplier-a-delivery-and-an-email). |
 | "Unless they return it" | A `returned` business event of its own, a **Pending Period** as long as your return window, and **Has Not Taken Action** on `returned` as a reward rule. It stops the reward for any return the person makes in the window, not for one order. After a reward is earned, the campaign does not take it back or reduce it, and a return does not make a negative reward. Send the return to the system that holds the credit, and take the credit back there. |
 | "Once for each order or group" | **Reward Behavior** set to **Every Unique Action**, with **Unique Reward Data Parameter** set to the field that names the order or group. |
@@ -147,11 +146,12 @@ describes key types.
 
 ### Pay Once at a Count
 
-A person's events can arrive together, such as from a nightly file or after a system reconnects. A
-rule that runs for the third event can then find five events on the profile. **Exact Count** 3
-passes only when the count is 3 at that moment, so this person earns nothing. Use **Minimum Count**
-3, which passes for the third event and each later one, and let the reward decide how often it is
-earned:
+A person's events can arrive together, such as from a nightly file or after a system reconnects.
+Extole can record all of them before it evaluates the reward for each one, so every evaluation sees
+the same total. **Exact Count** 3 then passes for none of the events when the total is four or more,
+and for more than one of them when the total is three. The person earns nothing, or earns the reward
+more than once. Use **Minimum Count** 3, which passes for the third event and each later one, and let the
+reward decide how often it is earned:
 
 | The reward is earned | Set on the reward |
 |---|---|
@@ -160,9 +160,9 @@ earned:
 | Once in each calendar month, quarter, or year | **Reward Behavior** **Every Unique Action**, with **Unique Reward Data Parameter** set to a data item on the business event that holds the period, such as `2026-12`. |
 | Every third time, or for the first three in a period | **Reward Behavior** **Every Action**, and an **Expression Reward Rule** that counts the events up to the current one and compares its position. |
 
-[Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#pay-once-in-each-calendar-period)
-has the data item and the expression. Use **Exact Count** 1 to require that no other event is in the
-window.
+[Pay Once in Each Calendar Period](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#pay-once-in-each-calendar-period)
+has the data item, and [Write a Condition as an Expression](#write-a-condition-as-an-expression) has
+the expression. Use **Exact Count** 1 to require that no other event is in the window.
 
 ### Choose a Window or a Calendar Period
 
@@ -230,7 +230,7 @@ systems still send plain events. The expression reads the business events on the
 and returns `true` when the condition holds.
 
 Two rules hold an expression: **Expression Reward Rule** on a reward, and **Custom Expression Rule**
-among the trigger rules of a business event. Use the one on the reward unless another business event
+among the trigger rules of a business event, where **Show Expert** shows the expression. Use the one on the reward unless another business event
 depends on the condition:
 
 - **On a reward**, the profile already holds the business event that earns the reward. Set
@@ -323,7 +323,8 @@ invited the actor. To send the event to a person named in the event data, replac
 | **Person Identified by Extole Person ID** | The person with the Extole person ID in the event data. |
 
 [How to Set Up Bonus Rewards on a Specific Referral Count](/guides/flow-campaigns/how-to-set-up-bonus-rewards-on-a-specific-referral-count-2nd-3rd-5th-etc)
-shows steps 3 to 5 in Flow Builder.
+shows steps 3 to 5 in Flow Builder. For the count, use **Minimum Count**, as
+[Pay Once at a Count](#pay-once-at-a-count) describes.
 
 ## Connect Your Systems
 
@@ -377,7 +378,7 @@ program and from the systems the client has:
 | An invitation from one person to another | The share experience, the share link, and the share email | The first person's share journey |
 | A page for the invited person | The landing experience | The second person's `share_clicked` business event |
 | A message for each reward | A reward email | The reward's issuer |
-| A progress message, when a reward takes more than one action | An **Advocate Generic Email**, which works for any role and sends when its business event is recorded | A business event recorded at the point you choose, such as with **Exact Count** one below the goal. For different actions, use the business event of each action. |
+| A progress message, when a reward takes more than one action | An **Advocate Generic Email**, which works for any role and sends when its business event is recorded | A business event recorded at the point you choose, such as with **Exact Count** one below the goal. A person whose events arrive together can pass that count without the message, so make no reward depend on it. For different actions, use the business event of each action. |
 | A reminder a set time after an action, unless the person does something first | A **Generic Reminder Email**, as [How to Send an Email After a Delay](/guides/flow-campaigns/how-to-send-an-email-after-a-delay) describes | The business event that starts the wait |
 
 - **Write the program's own words.** A copied experience keeps its source's text, such as a
@@ -421,10 +422,8 @@ Before you publish, test the draft with test people:
 - For each window, count, threshold, and exclusion, a test person whose events fall just outside it
   and earn nothing. Back-date events with `event_time` to put them where the window needs them.
 
-Send the test events to the campaign sandbox in the `production` container,
-`campaign-<campaign id>-production`. The draft stays unpublished, and each reward comes from its own
-supplier, so the test person holds the reward's value and receives its reward email. In the `test`
-container, every reward comes from the account's test reward supplier instead.
+Send the test events to `campaign-<campaign id>-production`. The draft stays unpublished, and each
+reward comes from its own supplier.
 
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
 covers how to send the events and read the result.

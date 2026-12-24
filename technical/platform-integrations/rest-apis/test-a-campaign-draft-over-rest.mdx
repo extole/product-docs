@@ -20,9 +20,12 @@ the two campaign sandboxes differ.
 
 Use the campaign preview sandbox to check that each part of a journey runs and renders. Use the
 campaign sandbox to check who enters a journey and what the quality rules stop, and send the same
-events to a production sandbox to compare the draft with the published version. To test a draft's
-rewards with the suppliers they name, use the campaign sandbox with the `production` container:
-`campaign-<campaign id>-production`.
+events to a production sandbox to compare the draft with the published version.
+
+To test a draft's rewards, use the campaign sandbox with the `production` container,
+`campaign-<campaign id>-production`. The draft stays unpublished, and each reward comes from the
+supplier it names, with its value. With the `test` container, every reward comes from your account's
+test reward supplier, whose value can be 0.
 
 ## Send an Event to a Sandbox
 
@@ -53,7 +56,7 @@ curl -X POST "https://api.extole.io/v6/events" \
      -d '{"event_name": "converted",
           "data": {"email": "<test person's email>",
                    "partner_conversion_id": "<order id>",
-                   "sandbox": "campaign-<campaign id>-test"}}'
+                   "sandbox": "campaign-<campaign id>-production"}}'
 ```
 
 A consumer event can carry `sandbox` in its data too. Extole ignores a value that does not match a
@@ -88,7 +91,7 @@ curl -X POST "https://api.extole.io/v6/events" \
      -H "Authorization: Bearer <server access token>" \
      -H "Content-Type: application/json" \
      -d '{"event_name": "account_opened",
-          "event_time": "2026-09-10T17:00:00Z",
+          "event_time": "<the time 50 days ago, such as 2026-09-10T17:00:00Z>",
           "data": {"email": "<test person's email>",
                    "sandbox": "campaign-<campaign id>-production"}}'
 ```
@@ -119,8 +122,7 @@ event is processed in full:
   no test reward supplier, the reward is not issued. A rule that counts a person's earlier rewards
   counts only rewards in the same container.
 - In the `production` container, a reward comes from the supplier that the campaign's reward
-  names, with its value. To test a draft's reward, its value, and its reward email, send the events
-  to the campaign sandbox `campaign-<campaign id>-production`. The draft stays unpublished.
+  names, with its value.
 - When one person's event publishes an event to another person, the published event keeps the
   sandbox of the event that caused it. Extole then evaluates the second person's reward in that
   container, so send every event of one test to the same container.
