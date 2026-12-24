@@ -83,6 +83,65 @@ class VerdictStatusTests(unittest.TestCase):
 PULL = {"number": 7, "title": "A change"}
 
 
+class ContradictedNeedsHumanStatusTests(unittest.TestCase):
+    def needs_human(self, *claims):
+        return {"verdict": "needs-human", "claims": [{"sentence": sentence, "status": status} for sentence, status in claims]}
+
+    def test_a_contradicted_sentence_turns_needs_human_red(self):
+        state, description = verdict_status(self.needs_human(("Go to Partners > HubSpot.", "contradicted")))
+
+        self.assertEqual(state, "failure")
+        self.assertLessEqual(len(description), 140)
+
+    def test_partly_alone_stays_green(self):
+        self.assertEqual(verdict_status(self.needs_human(("A sentence.", "partly")))[0], "success")
+
+    def test_a_withheld_contradicted_claim_stays_green(self):
+        verdict = self.needs_human((pr_judge.source_check.WITHHELD, "contradicted"))
+
+        self.assertEqual(verdict_status(verdict)[0], "success")
+
+    def test_a_judge_that_could_not_run_is_still_an_error(self):
+        verdict = self.needs_human(("A sentence.", "contradicted"))
+        verdict["failed_closed"] = True
+
+        self.assertEqual(verdict_status(verdict)[0], "error")
+
+    def test_a_pending_source_check_is_still_pending(self):
+        verdict = self.needs_human(("A sentence.", "contradicted"))
+        verdict["source_check_pending"] = True
+
+        self.assertEqual(verdict_status(verdict)[0], "pending")
+
+
+class SkippedVerdictTests(unittest.TestCase):
+    def pull(self, login, *paths):
+        return {"author": {"login": login}, "files": [{"filename": path} for path in paths]}
+
+    def test_a_dependabot_cli_bump_is_not_judged(self):
+        verdict = pr_judge.skipped_verdict(self.pull("app/dependabot", "package.json"))
+
+        self.assertTrue(verdict["skipped"])
+        self.assertEqual(verdict_status(verdict),
+                         ("success", "Not judged: Mintlify CLI version bump only — "
+                                     "`validate` builds the site at the new version."))
+
+    def test_a_person_changing_package_json_is_judged(self):
+        self.assertIsNone(pr_judge.skipped_verdict(self.pull("ekthayer", "package.json")))
+
+    def test_dependabot_touching_anything_else_is_judged(self):
+        self.assertIsNone(pr_judge.skipped_verdict(
+            self.pull("app/dependabot", "package.json", ".github/workflows/validate.yml")))
+
+    def test_generated_bundles_are_still_not_judged(self):
+        verdict = pr_judge.skipped_verdict(self.pull("extole-github-ci", "api-reference/management.json"))
+
+        self.assertTrue(verdict["skipped"])
+
+    def test_a_pull_request_with_no_files_is_judged(self):
+        self.assertIsNone(pr_judge.skipped_verdict(self.pull("app/dependabot")))
+
+
 class FloorOnlyReportTest(unittest.TestCase):
     def test_says_when_no_floor_check_blocks_merge_floor(self):
         report = floor_only_report(PULL, FloorResult())
@@ -206,7 +265,71 @@ class WaitingForInputsTests(unittest.TestCase):
 
     def test_a_body_edit_runs_the_judge_again(self):
         workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text()
-        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited]", workflow)
+        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]", workflow)
+
+
+
+class LabelTests(unittest.TestCase):
+    def test_the_label_an_author_adds_for_an_unproven_conversation_fix_exists(self):
+        with mock.patch.object(pr_judge, "run") as call:
+            pr_judge.ensure_labels("extole/product-docs")
+        created = [arguments.args[0][3] for arguments in call.call_args_list]
+        self.assertIn("conversation-unproven", created)
+        self.assertNotIn("conversation-unproven", pr_judge.LABELS)
+
+    def test_the_judge_never_removes_the_conversation_unproven_label(self):
+        removed = []
+        pull = {"number": 7, "labels": [{"name": "conversation-unproven"}], "headRefOid": ""}
+        verdict = {"verdict": "merge-floor", "reasons": []}
+
+        def record(arguments, check=True):
+            if "--remove-label" in arguments:
+                removed.append(arguments[arguments.index("--remove-label") + 1])
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with mock.patch.object(pr_judge, "run", side_effect=record), \
+             mock.patch.object(pr_judge, "gh_json", return_value=[]), \
+             mock.patch.object(pr_judge, "post_status"):
+            pr_judge.apply("extole/product-docs", pull, verdict, "body", pr_safe.SafeClass(would_merge=False, reasons=[]))
+        self.assertIn("send-back", removed)
+        self.assertNotIn("conversation-unproven", removed)
+
+
+class DraftTests(unittest.TestCase):
+    """A dispatch can name a draft; the judge leaves it until it is marked ready."""
+
+    def judged(self, draft, dry_run):
+        args = SimpleNamespace(repo="extole/product-docs", dry_run=dry_run, root=".", skip_preview=True)
+        pull = {"number": 7, "isDraft": draft, "headRefOid": "a" * 40, "files": []}
+        floor = FloorResult()
+        with mock.patch.object(pr_judge, "pull_request", return_value=pull), \
+             mock.patch.object(pr_judge, "post_status") as status, \
+             mock.patch.object(pr_judge, "floor_of", return_value=floor), \
+             mock.patch.object(pr_judge, "render_context", return_value=("", False)), \
+             mock.patch.object(pr_judge, "classify", return_value={"verdict": "merge-floor"}), \
+             mock.patch.object(pr_judge, "run", return_value=SimpleNamespace(stdout="")), \
+             mock.patch.object(pr_safe, "classify", return_value="safe"), \
+             redirect_stdout(io.StringIO()):
+            return pr_judge.judge_one(args, "rubric", "standards", 7), status
+
+    def test_a_dispatch_on_a_draft_judges_nothing_and_posts_no_status(self):
+        judged, status = self.judged(draft=True, dry_run=False)
+        self.assertIsNone(judged)
+        status.assert_not_called()
+
+    def test_a_dry_run_still_judges_a_draft(self):
+        judged, _ = self.judged(draft=True, dry_run=True)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+
+    def test_a_ready_pull_request_is_judged(self):
+        judged, status = self.judged(draft=False, dry_run=False)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+        status.assert_called_once()
+
+    def test_a_skipped_draft_records_no_result(self):
+        results = []
+        pr_judge._record_judged(SimpleNamespace(dry_run=False), None, results, {})
+        self.assertEqual(results, [])
 
 
 if __name__ == "__main__":
