@@ -9,7 +9,15 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from pr_judge import unparsed_reply
+import io
+from contextlib import redirect_stdout
+from unittest import mock
+
+import pr_judge
+import pr_safe
+import reason_ab
+from pr_floor import FloorResult
+from pr_judge import apply_verdict_steps, floor_only_report, verdict_status, unparsed_reply
 
 
 def response(stop_reason, output_tokens):
@@ -43,6 +51,285 @@ class UnparsedReplyTest(unittest.TestCase):
         verdict = unparsed_reply(response("refusal", 0), "")
 
         self.assertEqual(verdict["reasons"][1], "(empty response)")
+
+
+class VerdictStatusTests(unittest.TestCase):
+    def test_send_back_is_a_failure(self):
+        self.assertEqual(verdict_status({"verdict": "send-back"})[0], "failure")
+
+    def test_every_holding_verdict_is_a_failure(self):
+        for label in ("consolidate", "close", "route-elsewhere"):
+            self.assertEqual(verdict_status({"verdict": label})[0], "failure", label)
+
+    def test_merge_floor_and_needs_human_are_success(self):
+        self.assertEqual(verdict_status({"verdict": "merge-floor"})[0], "success")
+        self.assertEqual(verdict_status({"verdict": "needs-human"})[0], "success")
+
+    def test_waiting_for_the_source_check_stays_pending_whatever_the_verdict(self):
+        state, description = verdict_status({"verdict": "send-back", "source_check_pending": True})
+        self.assertEqual(state, "pending")
+        self.assertIn("source check", description)
+
+    def test_a_judge_that_could_not_run_is_an_error(self):
+        self.assertEqual(verdict_status({"verdict": "needs-human", "failed_closed": True})[0], "error")
+
+    def test_every_description_fits_a_commit_status(self):
+        for verdict in ({"verdict": label} for label in
+                        ("merge-floor", "send-back", "needs-human", "consolidate", "close", "route-elsewhere")):
+            self.assertLessEqual(len(verdict_status(verdict)[1]), 140)
+
+
+
+PULL = {"number": 7, "title": "A change"}
+
+
+class ContradictedNeedsHumanStatusTests(unittest.TestCase):
+    def needs_human(self, *claims):
+        return {"verdict": "needs-human", "claims": [{"sentence": sentence, "status": status} for sentence, status in claims]}
+
+    def test_a_contradicted_sentence_turns_needs_human_red(self):
+        state, description = verdict_status(self.needs_human(("Go to Partners > HubSpot.", "contradicted")))
+
+        self.assertEqual(state, "failure")
+        self.assertLessEqual(len(description), 140)
+
+    def test_partly_alone_stays_green(self):
+        self.assertEqual(verdict_status(self.needs_human(("A sentence.", "partly")))[0], "success")
+
+    def test_a_withheld_contradicted_claim_stays_green(self):
+        verdict = self.needs_human((pr_judge.source_check.WITHHELD, "contradicted"))
+
+        self.assertEqual(verdict_status(verdict)[0], "success")
+
+    def test_a_judge_that_could_not_run_is_still_an_error(self):
+        verdict = self.needs_human(("A sentence.", "contradicted"))
+        verdict["failed_closed"] = True
+
+        self.assertEqual(verdict_status(verdict)[0], "error")
+
+    def test_a_pending_source_check_is_still_pending(self):
+        verdict = self.needs_human(("A sentence.", "contradicted"))
+        verdict["source_check_pending"] = True
+
+        self.assertEqual(verdict_status(verdict)[0], "pending")
+
+
+class SkippedVerdictTests(unittest.TestCase):
+    def pull(self, login, *paths):
+        return {"author": {"login": login}, "files": [{"filename": path} for path in paths]}
+
+    def test_a_dependabot_cli_bump_is_not_judged(self):
+        verdict = pr_judge.skipped_verdict(self.pull("app/dependabot", "package.json"))
+
+        self.assertTrue(verdict["skipped"])
+        self.assertEqual(verdict_status(verdict),
+                         ("success", "Not judged: Mintlify CLI version bump only — "
+                                     "`validate` builds the site at the new version."))
+
+    def test_a_person_changing_package_json_is_judged(self):
+        self.assertIsNone(pr_judge.skipped_verdict(self.pull("ekthayer", "package.json")))
+
+    def test_dependabot_touching_anything_else_is_judged(self):
+        self.assertIsNone(pr_judge.skipped_verdict(
+            self.pull("app/dependabot", "package.json", ".github/workflows/validate.yml")))
+
+    def test_generated_bundles_are_still_not_judged(self):
+        verdict = pr_judge.skipped_verdict(self.pull("extole-github-ci", "api-reference/management.json"))
+
+        self.assertTrue(verdict["skipped"])
+
+    def test_a_pull_request_with_no_files_is_judged(self):
+        self.assertIsNone(pr_judge.skipped_verdict(self.pull("app/dependabot")))
+
+
+class FloorOnlyReportTest(unittest.TestCase):
+    def test_says_when_no_floor_check_blocks_merge_floor(self):
+        report = floor_only_report(PULL, FloorResult())
+        self.assertTrue(report.startswith("#7 A change"))
+        self.assertIn("No floor check blocks `merge-floor`", report)
+
+    def test_lists_each_floor_finding_that_sends_the_change_back(self):
+        report = floor_only_report(PULL, FloorResult(internal_terms=["ticket-key ENG-1 in guides/a.mdx"]))
+        self.assertIn("The floor forces `send-back`", report)
+        self.assertIn("- F4: ticket-key ENG-1 in guides/a.mdx", report)
+
+    def test_names_the_reason_ab_question_once_when_a_person_must_decide(self):
+        floor = FloorResult(reason_ab_decision=reason_ab.HOLD, reason_ab_reason="F17: The result is `no-gain`.")
+        report = floor_only_report(PULL, floor)
+        self.assertIn("The floor forces `needs-human`", report)
+        self.assertEqual(report.count("The result is `no-gain`."), 2)
+        self.assertEqual(report.count("- "), 1)
+
+    def test_the_flag_calls_no_model_and_changes_nothing_on_the_pull_request(self):
+        refuse = mock.Mock(side_effect=AssertionError("--floor-only must not reach the model, a label or a status"))
+        output = io.StringIO()
+        with mock.patch.object(sys, "argv", ["pr_judge.py", "--pr", "7", "--floor-only"]), \
+                mock.patch.object(pr_judge, "pull_request", return_value=PULL), \
+                mock.patch.object(pr_judge, "compute_floor", return_value=FloorResult()), \
+                mock.patch.object(pr_judge, "classify", refuse), \
+                mock.patch.object(pr_judge, "apply", refuse), \
+                mock.patch.object(pr_judge, "post_status", refuse), \
+                mock.patch.object(pr_judge, "ensure_labels", refuse), \
+                redirect_stdout(output):
+            pr_judge.main()
+        self.assertIn("No floor check blocks `merge-floor`", output.getvalue())
+
+
+GARRY_LOGIN = "app/extole-garry"
+PAUSED = {"user": {"login": "extole-garry[bot]", "type": "Bot"}, "body": "I am not starting another round.\n\n<!-- garry:pr-review-paused -->",
+          "created_at": "2026-12-01T23:45:56Z"}
+CARRIED = "Still open from `4fcc32560b3f`: salesforce-marketing-cloud-opt-ins.mdx: narrow the SFMC sentence."
+R5_QUESTION = "R5: Can the page state that Extole Support will set the integration to listen for `opted_in`?"
+
+
+def rendered(verdict, floor=None):
+    pull = {"number": 309, "author": {"login": GARRY_LOGIN}}
+    return pr_judge.render(pull, verdict, floor or FloorResult(), pr_safe.SafeClass(would_merge=False, reasons=["too long"]))
+
+
+class AuthorStoppedTests(unittest.TestCase):
+    def proposed(self, **extra):
+        return {"verdict": "needs-human", "reserved": "R5", "human_question": R5_QUESTION, "claims": [], "reasons": [],
+                "send_back": [], "carried_send_back": [CARRIED], **extra}
+
+    def test_the_paused_marker_counts_only_from_the_author_after_the_last_person(self):
+        person = {"user": {"login": "josmolets", "type": "User"}, "created_at": "2026-12-02T09:00:00Z"}
+        self.assertTrue(pr_judge.author_paused([PAUSED], GARRY_LOGIN, ""))
+        self.assertFalse(pr_judge.author_paused([PAUSED], GARRY_LOGIN, pr_judge.last_person_spoke_at([], [person])))
+        self.assertFalse(pr_judge.author_paused([PAUSED], "josmolets", ""))
+
+    def test_a_send_back_to_an_author_that_paused_is_a_question_for_a_person(self):
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(author_paused=True))
+        body = rendered(verdict)
+        self.assertEqual(verdict["verdict"], "needs-human")
+        self.assertIn("The author's agent has stopped: it posted that it paused", verdict["human_question"])
+        self.assertIn(f"To send back after a person decides: {CARRIED}", verdict["reasons"])
+        self.assertIn(f"Reserved question R5 also applies: {R5_QUESTION}", verdict["reasons"])
+        self.assertNotIn("No person needs to read this yet", body)
+
+    def test_the_review_still_carries_the_asks_for_when_a_person_restarts_the_author(self):
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(author_paused=True))
+        pr_judge.settle_wording(verdict, {"number": 309, "files": []}, None)
+        self.assertTrue(pr_judge.posts_send_back_review(verdict, "a" * 40, ""))
+        self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body({"number": 309, "headRefOid": "a" * 40}, verdict))
+
+    def test_garry_stops_only_on_his_pause_and_a_person_never_stops_by_round_count(self):
+        self.assertFalse(pr_judge.stops_by_round_count("app/extole-garry"))
+        self.assertFalse(pr_judge.stops_by_round_count("josmolets"))
+        self.assertTrue(pr_judge.stops_by_round_count("app/extole-ada-lovelace"))
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=3, author_stops_by_round_count=False))
+        self.assertEqual(verdict["verdict"], "send-back")
+
+    def test_two_send_back_rounds_without_a_person_stop_the_author(self):
+        self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=1))["verdict"], "send-back")
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=2))
+        self.assertEqual(verdict["verdict"], "needs-human")
+        self.assertIn("it has had 2 send-back rounds since a person last commented", verdict["human_question"])
+
+
+class ReservedQuestionOnSendBackTests(unittest.TestCase):
+    def test_a_send_back_that_also_carries_a_reserved_question_names_it(self):
+        verdict = apply_verdict_steps({"verdict": "needs-human", "reserved": "R5", "human_question": R5_QUESTION, "claims": [],
+                                       "reasons": [], "send_back": [], "carried_send_back": [CARRIED]}, FloorResult())
+        top = rendered(verdict).split("<details>", 1)[0]
+        self.assertEqual(verdict["verdict"], "send-back")
+        self.assertIn(f"**A person needs to:** Answer this: {R5_QUESTION}", top)
+        self.assertIn("The docs owner also answers one question.", top)
+        self.assertNotIn("No person needs to read this yet", top)
+
+    def test_a_send_back_with_no_reserved_question_needs_nobody_yet(self):
+        verdict = apply_verdict_steps({"verdict": "send-back", "claims": [], "reasons": [], "send_back": ["Fix the link."]}, FloorResult())
+        self.assertIn("**A person needs to:** Nothing yet.", rendered(verdict))
+
+
+class WaitingForInputsTests(unittest.TestCase):
+    PREVIEW_500 = FloorResult(preview_unreachable=True, tool_failures=["F12 preview extole-eng-35837.mintlify.site: HTTP Error 500"])
+    SAFE = pr_safe.SafeClass(would_merge=False, reasons=["too long"])
+
+    def test_a_preview_failure_before_the_source_check_posts_waits_instead_of_deciding(self):
+        verdict = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, self.PREVIEW_500)
+        verdict["source_check_pending"] = True
+        body = pr_judge.render({"number": 309, "headRefOid": "839e66f192ea343eebfd15937250a12bfdb1cae6"}, verdict, self.PREVIEW_500, self.SAFE)
+        self.assertIn("### Docs PR judge (v2): waiting for the source check", body)
+        self.assertIn("The source check has not posted for `839e66f192ea` yet, so the judge has not decided.", body)
+        self.assertNotIn("needs-human", body)
+        self.assertEqual(pr_judge.wanted_labels(verdict, self.SAFE), set())
+        self.assertEqual(verdict_status(verdict)[0], "pending")
+
+    def test_once_the_source_check_has_posted_the_judge_decides(self):
+        verdict = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, self.PREVIEW_500)
+        verdict["source_check_pending"] = False
+        body = pr_judge.render({"number": 309}, verdict, self.PREVIEW_500, self.SAFE)
+        self.assertIn("### Docs PR judge (v2): `needs-human`", body)
+        self.assertEqual(pr_judge.wanted_labels(verdict, self.SAFE), {"needs-human"})
+
+    def test_a_body_edit_runs_the_judge_again(self):
+        workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text()
+        self.assertIn("types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]", workflow)
+
+
+
+class LabelTests(unittest.TestCase):
+    def test_the_label_an_author_adds_for_an_unproven_conversation_fix_exists(self):
+        with mock.patch.object(pr_judge, "run") as call:
+            pr_judge.ensure_labels("extole/product-docs")
+        created = [arguments.args[0][3] for arguments in call.call_args_list]
+        self.assertIn("conversation-unproven", created)
+        self.assertNotIn("conversation-unproven", pr_judge.LABELS)
+
+    def test_the_judge_never_removes_the_conversation_unproven_label(self):
+        removed = []
+        pull = {"number": 7, "labels": [{"name": "conversation-unproven"}], "headRefOid": ""}
+        verdict = {"verdict": "merge-floor", "reasons": []}
+
+        def record(arguments, check=True):
+            if "--remove-label" in arguments:
+                removed.append(arguments[arguments.index("--remove-label") + 1])
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with mock.patch.object(pr_judge, "run", side_effect=record), \
+             mock.patch.object(pr_judge, "gh_json", return_value=[]), \
+             mock.patch.object(pr_judge, "post_status"):
+            pr_judge.apply("extole/product-docs", pull, verdict, "body", pr_safe.SafeClass(would_merge=False, reasons=[]))
+        self.assertIn("send-back", removed)
+        self.assertNotIn("conversation-unproven", removed)
+
+
+class DraftTests(unittest.TestCase):
+    """A dispatch can name a draft; the judge leaves it until it is marked ready."""
+
+    def judged(self, draft, dry_run):
+        args = SimpleNamespace(repo="extole/product-docs", dry_run=dry_run, root=".", skip_preview=True)
+        pull = {"number": 7, "isDraft": draft, "headRefOid": "a" * 40, "files": []}
+        floor = FloorResult()
+        with mock.patch.object(pr_judge, "pull_request", return_value=pull), \
+             mock.patch.object(pr_judge, "post_status") as status, \
+             mock.patch.object(pr_judge, "floor_of", return_value=floor), \
+             mock.patch.object(pr_judge, "render_context", return_value=("", False)), \
+             mock.patch.object(pr_judge, "classify", return_value={"verdict": "merge-floor"}), \
+             mock.patch.object(pr_judge, "run", return_value=SimpleNamespace(stdout="")), \
+             mock.patch.object(pr_safe, "classify", return_value="safe"), \
+             redirect_stdout(io.StringIO()):
+            return pr_judge.judge_one(args, "rubric", "standards", 7), status
+
+    def test_a_dispatch_on_a_draft_judges_nothing_and_posts_no_status(self):
+        judged, status = self.judged(draft=True, dry_run=False)
+        self.assertIsNone(judged)
+        status.assert_not_called()
+
+    def test_a_dry_run_still_judges_a_draft(self):
+        judged, _ = self.judged(draft=True, dry_run=True)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+
+    def test_a_ready_pull_request_is_judged(self):
+        judged, status = self.judged(draft=False, dry_run=False)
+        self.assertEqual(judged[2], {"verdict": "merge-floor"})
+        status.assert_called_once()
+
+    def test_a_skipped_draft_records_no_result(self):
+        results = []
+        pr_judge._record_judged(SimpleNamespace(dry_run=False), None, results, {})
+        self.assertEqual(results, [])
 
 
 if __name__ == "__main__":

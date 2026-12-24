@@ -21,6 +21,8 @@ Since you can send any number of events into your Extole programs and see those 
 
 Each metric in your program has its own card at the top of the dashboard. When a program has more metrics than fit on one row, the cards continue onto a second row. A card shows the metric's total for the date range you picked, a small trend line, and, for most metrics, the rate that goes with it. Hover over a rate to see how it's calculated.
 
+The cards follow the order of your program's flow steps, sorted by each step's `sequence`. A step's metrics sit together, in the order they're defined on that step. When two steps share the same `sequence`, their cards follow step name order.
+
 Use the menus in the top left to change the date range and whether the trend is plotted by day, week, month, or quarter.
 
 **All Time** on a program or campaign dashboard can start later than your Client Launched Date. [Where Does All Time Start on a Program or Campaign Dashboard?](/guides/dashboards-and-reporting/extole-dashboards-and-metrics/using-my-timeline-dates#where-does-all-time-start-on-a-program-or-campaign-dashboard) explains how the dashboard picks that date.
@@ -41,6 +43,18 @@ For metrics that have a quality measure, the chart shows two lines:
 - **High quality**: Events that passed quality checks and can earn a reward, shown as the lighter line.
 
 Events that are not high quality still count toward the total — they're not reward-eligible. The gap between the two lines is how many events didn't pass quality checks. Hover over any point to see both numbers for that date. Metrics without a quality measure show a single line.
+
+## Which Metrics Appear on the Dashboard
+
+Each metric on the dashboard is a metric on a business event or an email in your campaign. A metric gets its own card at the top of the dashboard when it carries `event-funnel-report` and `dashboard-graph` (or `dashboard-graph/default`), and does not carry `dashboard-exclude`.
+
+- `event-funnel-report`: Includes the metric in the report that the dashboard runs. The [Program and Campaign Events Summary Report](/guides/dashboards-and-reporting/report-types/recommended-reports/program-and-campaign-events-summary-report) describes that report.
+- `dashboard-graph`: Shows the metric on the dashboard. `dashboard-graph/default` also selects it in the chart when the dashboard opens, unless you already chose another metric.
+- `dashboard-rate`: Shows the metric as the rate on the card of a `dashboard-graph` metric on the same business event. The rate's expression takes that metric's expression as its first argument, and the rate comes after that metric in the business event's list of metrics.
+
+A metric that carries a dashboard tag but not `event-funnel-report` does not appear, and a metric that carries `event-funnel-report` but no dashboard tag does not get a metric card. For example, a metric tagged `dashboard-graph` alone appears once you add `event-funnel-report` to it.
+
+The dashboard reads which metrics to show, and how each one is defined, from the newest saved version of one campaign. On a campaign dashboard, that is the campaign itself. On a program dashboard, it is the program's live campaign that has business events and was published most recently. When there is no such campaign, it is the campaign that was published most recently, and when no campaign has been published, it is the campaign that was updated most recently. A saved change to a metric on that campaign is used the next time the dashboard runs its report, whether or not you publish the campaign.
 
 ## Counts
 
