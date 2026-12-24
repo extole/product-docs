@@ -1,28 +1,34 @@
 ---
-title: "Share Form Stays on Pending"
-description: "The submit button on your share experience shows Pending and never finishes. An advocate who is not eligible sees your ineligibility message instead, so a button that stays on Pending means the profile update failed or the creative's script stopped."
+title: "Share Form Stuck in the Pending State"
+description: "Find out why the submit button in your share experience keeps showing the pending message. The default English text is PENDING."
 ---
 
 ## Overview
 
-An advocate enters their details on your share experience and clicks submit. When the details are valid, the button changes to **Pending**. It stays there when every part of the profile update fails or the share experience's script stops. This page explains what finishes a submit, why eligibility is not the cause, and how to find what stopped the submit.
+The submit button shows a pending message when the share experience starts a profile update or a share. In Flow Builder campaigns, **Submit Button Pending Text** sets the message. The default English text is **PENDING**.
+
+If the button stays in the pending state, check whether every part of the profile update failed or the share experience's script stopped.
 
 ## How a Submit Finishes
 
-When an advocate submits the form, the share experience's script updates the advocate's profile and asks Extole for their share link. The button leaves **Pending** when the script gets its answer:
+An advocate can click the submit button or press **Enter** in the email field. Pressing **Enter** submits the form only if the details are valid and the email address differs from the saved address.
+
+The script sends only the details that differ from the advocate's saved profile. If nothing changed, it skips the profile update and checks for a share link.
+
+The script reuses an existing share link. It requests a new link only if the profile has an email address and the advocate has neither a share link nor a share code.
 
 - **The advocate can share.** The share experience shows their share link and share options.
 - **Extole returns no share link.** The request for a share link fails or returns no share link, for example because the advocate is not eligible. The share experience shows your ineligibility message.
 
-An advocate who is not eligible therefore sees the ineligibility message, not a button that stays on **Pending**. The button stays on **Pending** in two cases:
+In both cases, the button leaves the pending state. Two problems can keep it there.
 
-- **Every part of the profile update fails.** The script saves the advocate's details in separate parts, such as the profile fields and the profile parameters. When none of the parts saves, the script does not ask for a share link, and the button does not change. When a part saves, the profile it returns has the advocate's email, and the advocate has no share link yet, the script asks for the share link, and the submit finishes as described above.
+- **Every part of the profile update fails.** The script saves the advocate's details in separate parts, such as the profile fields and the profile parameters. If every part fails, the script never checks for a share link. If at least one part returns an updated profile, the script checks for a share link.
 - **The script stops** before it gets an answer.
 
 ## Find What Stopped the Submit
 
 1. Open the share experience in a desktop browser and open the browser's developer console.
-2. Submit the form with the details that leave the button on **Pending**.
+2. Submit the form with the details that leave the button in the pending state.
 3. Look for an error in the console, and for a request to Extole that failed in the browser's network panel.
 
 A failed request points to the profile update. An error in the console points to the script. When the creative has been edited by hand, compare its files with the library template the component was installed from, and start with the files that differ. The share experience's script for the share link looks for the element that the `share-link` partial in `panel-home.html` renders. If the template no longer includes that partial, the script fails while the share experience starts, and the scripts that start after it never run.
