@@ -320,9 +320,12 @@ name for the person:
 
 | Email | Name | Person |
 |---|---|---|
-| A share email | `advocate` | The person who shares |
-| A reward email | `participant` | The person who earned the reward |
-| A promotion, progress, or reminder email | `recipient` | The person who receives the email |
+| `share_email` | `advocate` | The person who shares |
+| `reward_email` | `participant` | The person who earned the reward |
+| `generic_promotion_email`, `advocate_generic_email`, `generic_reminder_email` | `recipient` | The person the email is sent for |
+
+The heading of `generic_promotion_email` arrives with `advocate`, which is blank in that email. Use
+`recipient` in its place.
 
 `firstName` is the person's first name. Put it inside a section, so that the text also reads well
 when the profile has no first name:
@@ -340,8 +343,11 @@ day to earn a reward. Save the value to the person's profile, and name it in the
    the value, such as `visits_left`. Set:
    - `valueExpression` to an expression that returns the value as the text to show.
    - `persistTypes` to `["DEFAULT", "PROFILE"]`, which saves it on the event and on the profile.
-   - `scope` to `PUBLIC`. A web page or a preview that has the person's email address can then read
-     it, so save only a value that is safe to show there.
+   - `scope` to `PRIVATE`, the default, when the value is only for this person. The email that Extole
+     sends shows it, and a preview of the draft leaves it blank. A preview shows a `PUBLIC` value, but
+     other people can read one too, as
+     [Who Reads Each Scope](/technical/integration-overview/set-person-profile-data-from-an-event#who-reads-each-scope)
+     describes.
 2. In the email's `subject`, `heading`, or `message`, read it from the person's `parameters`:
 
 ```text
@@ -349,7 +355,8 @@ handlebars@runtime:{[recipient.parameters.visits_left]} more visits to go
 ```
 
 To count, let the business event that you count trigger a second one, and put the data item and the
-email on the second. The profile then holds the event being counted, as
+email on the second. Give the second one the same unique event key, so that a repeated event does not
+send the email again. The profile then holds the event being counted, as
 [Write a Condition as an Expression](/technical/configuring-extole/building-a-marketing-campaign#write-a-condition-as-an-expression)
 describes. The profile keeps only the latest value. To show the value that one earlier event recorded,
 see [Use a Recorded Value in an Email](/technical/platform-integrations/rest-apis/use-a-recorded-value-in-an-email).
