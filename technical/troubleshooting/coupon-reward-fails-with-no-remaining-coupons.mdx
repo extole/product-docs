@@ -1,0 +1,38 @@
+---
+title: "Coupon Reward Fails With No Remaining Coupons"
+description: "What a coupon reward records when its coupon set has no codes left, how Extole retries it, and what happens to the reward once you upload more codes."
+---
+
+# Overview
+
+A coupon reward takes one code from the coupon set its reward points at. When the set has no valid codes left, the fulfillment attempt fails, and the reward's history records the message `The coupon pool had no remaining coupons`. Extole retries the reward on a schedule, so codes you upload before the retries run out are issued to the waiting rewards automatically.
+
+When enough rewards fail this way, the **Reward Rates** monitor in [Campaign Monitors](/technical/platform-integrations/extensions/campaign-monitors#reward-rates) alerts on failed rewards.
+
+## What the Reward Records
+
+Each fulfillment attempt adds a row to the reward's history:
+
+| Message on the reward | Cause |
+|---|---|
+| `The coupon pool had no remaining coupons` | The coupon set had no valid code to issue. |
+| `The coupon pool has been archived` | The coupon reward the reward points at was archived. |
+
+A failed attempt is a **Fulfilled** row with `success` false, and the reward stays **Earned** until a later attempt succeeds or the retries run out.
+
+## Retries and the Final State
+
+Extole retries coupon rewards on the same schedule as gift card rewards: five attempts in total, about seven days end to end. [Gift Card Reward Fails With a Partner Error](/technical/troubleshooting/gift-card-reward-fails-with-a-partner-error#retries-and-the-final-state) describes the schedule and how to read the attempts in the history.
+
+- **Codes uploaded while retries remain:** the next retry issues a code to the reward, and the reward moves on to **Fulfilled** and **Sent** as usual.
+- **Codes uploaded after the fifth attempt:** the reward is **Failed**, with the message `Automatically failed after 5 unsuccessful fulfillment attempts.` The automatic retries do not pick up a **Failed** reward. Retry it manually with **Retry** on the reward, or with [Retry a Reward](/api-reference/rewards/retry-a-reward).
+
+## Keep the Coupon Set Stocked
+
+Each coupon reward has an **Alert Threshold**. When the valid codes in the set fall below it, or will fall below it within 14 days because codes expire, Extole sends a notification. [What to Do When You Get a Notification](/guides/notifications-and-troubleshooting/platform-and-admin/what-to-do-when-you-get-a-notification) lists both messages. To change the threshold or upload codes, see [How to Add a Coupon Reward to Your Referral Program](/guides/flow-campaigns/how-to-add-a-coupon-reward-to-your-referral-program). If an upload is refused, see [Coupon Upload Rejects Codes](/technical/troubleshooting/coupon-upload-rejects-codes).
+
+## Related
+
+- [Campaign Monitors](/technical/platform-integrations/extensions/campaign-monitors)
+- [Gift Card Reward Fails With a Partner Error](/technical/troubleshooting/gift-card-reward-fails-with-a-partner-error)
+- [How to Approve Failed Rewards](/guides/flow-campaigns/how-to-approve-failed-rewards)

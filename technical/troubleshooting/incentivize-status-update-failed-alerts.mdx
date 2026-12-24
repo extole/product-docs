@@ -1,0 +1,68 @@
+---
+title: "Incentivize Status Update Failed Alerts"
+description: "What the incentivize_status_update_failed notification means, how a status update action finds the action it updates, when Extole retries before alerting, and what each detailed message says caused the failure."
+---
+
+# Overview
+
+A campaign step can carry an **incentivize status update** action (`INCENTIVIZE_STATUS_UPDATE`). It doesn't create a reward. It adds a review status update to an action that an earlier step already created, such as a purchase, so a later event can record a quality check against it. When Extole can't apply that update, it sends the `incentivize_status_update_failed` notification. The notification is in the **Technical** category, has the level **Error**, and its message reads `Incentivize status update failed due to: ` followed by the cause. This page explains how the update finds its action, when the notification is sent, and what each cause means.
+
+## How a Status Update Finds Its Action
+
+The status update action evaluates these values each time its step runs:
+
+| Value | Default | Used for |
+|---|---|---|
+| `legacy_action_id` | `spel@runtime:context.getStepEvent().getCauseEventId()` | The id of the action to update. |
+| `partner_event_id` | Empty | The partner id of the action to update. |
+| `event_type` | `PURCHASE` | The type of the action to update, used with `partner_event_id`. |
+| `review_status` | `CUSTOM` | The name of the review status update. |
+| `message` | Empty | The message on the review status update. |
+| `move_to_pending` | `false` | Whether an action still being evaluated moves to pending. |
+
+Extole looks for the action in this order:
+
+1. **By action id.** When `legacy_action_id` evaluates to a number, Extole loads the action with that id. A value that isn't a number is treated as no action id.
+2. **By partner id and type.** When no action was found by id, and both `partner_event_id` and `event_type` have values, Extole takes the most recent action of that type whose partner id equals `partner_event_id`. An action's partner id is the value of the unique event key on the step that created it. See [Duplicate Action Alerts and Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#two-layers-of-de-duplication).
+
+With the defaults, only the first lookup runs, because `partner_event_id` is empty.
+
+When Extole finds the action, it adds a review status update with the `review_status` name and the `message`. If `move_to_pending` is `true` and the action's review status is still evaluating, the action moves to pending.
+
+## When the Notification Is Sent
+
+A value over a length limit, a missing identifier, or a campaign Extole can't load fails at once, and the notification is sent on the first attempt.
+
+When neither lookup finds an action, Extole tries again. It makes three attempts in total: when the step runs, about 30 seconds later, and about five minutes after that. The notification is sent only when the third attempt also finds no action.
+
+## What Each Detailed Message Means
+
+The notification's `detailed_message` field holds the cause on its own, without the `Incentivize status update failed due to: ` prefix.
+
+| `detailed_message`, with example values | Cause |
+|---|---|
+| `Action not found for id: 7398240561234567890` | No action has the id that `legacy_action_id` evaluated to. |
+| `Action not found for partnerEventId: order-10042 and eventType: PURCHASE` | No action of that type has that partner id. |
+| `Action not found for id: 7398240561234567890.Action not found for partnerEventId: order-10042 and eventType: PURCHASE` | Both lookups ran and neither found an action. |
+| `Action not found, clientId: 1234567890, neither valid actionId nor partnerEventId with actionType are present` | `legacy_action_id` didn't evaluate to a number, and `partner_event_id` or `event_type` has no value. |
+| `Review status name exceeds the limit of 100 characters` | `review_status` evaluated to more than 100 characters. |
+| `Message exceeds the limit of 65536 characters` | `message` evaluated to more than 65,536 characters. |
+| `Unable to find campaign with id 7398000000000000000` | Extole could not load the published version of the campaign that ran the update. |
+
+## Reading the Alert
+
+The notification carries the values the update was evaluated with, so you can compare them with the action you expected it to update:
+
+- `detailed_message`: the cause, from the table above.
+- `action_id`, `partner_event_id` and `event_type`: the evaluated lookup values. A value that was not set reads `empty`.
+- `campaign_id`, `campaign_name` and `campaign_version`: the campaign that ran the update.
+- `journey_name`, `step_name`, `step_id` and `step_action_id`: the step and the status update action on it.
+- `cause_event_id` and `root_event_id`: the step event that ran the update, and the event that started the chain.
+
+To find the action the update should have reached, open the event page in My Extole with its id, for example `https://my.extole.com/events/view/#/7398240561234567890`. When the lookup uses the partner id, look for the step whose unique event key holds the value in `partner_event_id`.
+
+## Related
+
+- [Duplicate Action Alerts and Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys)
+- [Look Up and Understand Your Program Event Statuses](/guides/rewards-management/reward-fulfillment/look-up-and-understand-your-program-event-statuses)
+- [What to Do When You Get a Notification](/guides/notifications-and-troubleshooting/platform-and-admin/what-to-do-when-you-get-a-notification)
