@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from closing_references import armed_references
 import reason_ab
+from replay_probe import filesystem_command
 
 REQUIRED_CHECK = "validate"
 MECHANISM_PREFIXES = (
@@ -422,7 +423,7 @@ def mcp_rg_pages(host: str, string: str) -> list[str]:
         "method": "tools/call",
         "params": {
             "name": "query_docs_filesystem_extole_documentation",
-            "arguments": {"command": f"rg -ilF {json.dumps(string)} /"},
+            "arguments": {"command": filesystem_command(string)},
         },
     }
     request = urllib.request.Request(
