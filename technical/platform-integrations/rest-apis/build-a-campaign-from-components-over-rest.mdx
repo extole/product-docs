@@ -275,8 +275,10 @@ says which experiences a program needs. Each is a component that you copy into i
 
 The footer of every email links to the campaign's terms page and to its unsubscribe page. A campaign
 built from the Custom Campaign Template has neither, and both links then open a blank page, so add
-the two pages to every campaign that sends an email. The terms page arrives with the terms of a
-referral program. Replace them in `termsCopy`, and replace the `subheading` on the page's header.
+the two pages to every campaign that sends an email. Both arrive with the text of a referral program:
+
+- On the terms page, replace the terms in `termsCopy`, and the `subheading` on the page's header.
+- On the unsubscribe page, replace `message` and `unsubscribedParagraph` on its form.
 
 On a reminder, set `delayPeriod` to a list of durations from the business event, such as `["PT48H"]`,
 one for each email, and `businessEvent` to the component id of the business event that stops it.
@@ -302,7 +304,8 @@ For a call-to-action:
    socket of `promotion_clicked`, and set its `promoteDestinationUrl` to that page.
 
 Set each email's `subject`, `preview`, `heading`, `subheading`, and `message` for the program, in each
-language key the source has. `preview` is the line that an inbox shows beside the subject. Set the
+language key the source has. `preview` is the line that an inbox shows beside the subject, and
+`topBannerAltText`, on an email with a banner, is the text that stands in for the image. Set the
 button too, or hide it when it has no page to open:
 
 - On a reward email, `rewardRedemptionButtonText` and `rewardRedemptionButtonDestination` set the
@@ -312,14 +315,44 @@ button too, or hide it when it has no page to open:
 - On a promotion, progress, or reminder email, `buttonText` sets the button, and `isShowButtonCta`
   set to `false` hides it.
 
-To show a first name, start the text with `handlebars@runtime:` and use the field that the source's
-own copy uses: `advocate.firstName` in a share email, for the person who shares, and
-`participant.firstName` in a reward email, for the person who earned it. Put the field inside a
-section, so that the text also reads well when the profile has no first name:
+To show something about the person, start the text with `handlebars@runtime:`. Each email has its own
+name for the person:
+
+| Email | Name | Person |
+|---|---|---|
+| A share email | `advocate` | The person who shares |
+| A reward email | `participant` | The person who earned the reward |
+| A promotion, progress, or reminder email | `recipient` | The person who receives the email |
+
+`firstName` is the person's first name. Put it inside a section, so that the text also reads well
+when the profile has no first name:
 
 ```text
 handlebars@runtime:Your friend{[# advocate.firstName]} {[advocate.firstName]}{[/ advocate.firstName]} invited you
 ```
+
+### Show a Person's Own Number or Date in an Email
+
+An email can show a value that differs for each person, such as how many visits are left or the last
+day to earn a reward. Save the value to the person's profile, and name it in the text:
+
+1. On the business event that sends the email, copy `business_event_data` into `data`. Name it for
+   the value, such as `visits_left`. Set:
+   - `valueExpression` to an expression that returns the value as the text to show.
+   - `persistTypes` to `["DEFAULT", "PROFILE"]`, which saves it on the event and on the profile.
+   - `scope` to `PUBLIC`. A web page or a preview that has the person's email address can then read
+     it, so save only a value that is safe to show there.
+2. In the email's `subject`, `heading`, or `message`, read it from the person's `parameters`:
+
+```text
+handlebars@runtime:{[recipient.parameters.visits_left]} more visits to go
+```
+
+To count, let the business event that you count trigger a second one, and put the data item and the
+email on the second. The profile then holds the event being counted, as
+[Write a Condition as an Expression](/technical/configuring-extole/building-a-marketing-campaign#write-a-condition-as-an-expression)
+describes. The profile keeps the latest value, so use a different name for each value that two emails
+show.
 
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#check-a-draft-without-a-browser)
 covers how to check each one.
