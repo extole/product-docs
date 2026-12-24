@@ -5,7 +5,7 @@ description: "Issue rewards immediately and delay only the email. Use a campaign
 
 ## Overview
 
-You can issue a reward immediately and delay only the reward email. For each email Extole sends, including a makegood email, replace the immediate send in a draft with a schedule action on the controller that handles reward fulfillment. A second controller sends the email when it receives the scheduled event.
+You can issue a reward immediately and delay only the reward email. In a draft, put a schedule action on the controller that handles reward fulfillment. Have a second controller send the email on the scheduled event instead of sending it immediately. Use a separate schedule for each reward email Extole sends, including makegood emails.
 
 For example, to send between 9 and 11 a.m. Pacific time, calculate the delay at fulfillment in `America/Los_Angeles`. That keeps the same local hours through daylight saving changes. This example stops scheduling same-day sends at 10:55 a.m. to leave time for processing.
 
@@ -21,20 +21,49 @@ Test these cases in a campaign sandbox with addresses you control. For each rewa
 
 Work in a draft. If no component offers the send window you need, review the upgrade risks in [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis) before editing controllers.
 
-1. Find the controller that sends the email when a reward is fulfilled. Keep its eligibility rules. If your campaign sends separate regular and makegood reward emails, follow these steps for each email with a distinct schedule name.
-2. [Create a schedule action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-schedule-action) on that controller. Set `schedule_name` to a name such as `reward_email_morning`. Set `delays` to the [runtime expression below](#calculate-the-delay-in-pacific-time). Leave `dates` empty. Use either delays or dates on one action. Extole can add a random delay to a scheduled date.
-3. Pass the values the email needs in the schedule action's `data`. For example, if the triggering event carries a reward, set `reward_id` to `javascript@runtime:context.getCauseEvent().getReward().getRewardId()`.
-4. [Create a second controller](/api-reference/feature-building-blocks/campaign-controllers/create-a-campaign-controller) for the same recipient. [Add an event trigger](/api-reference/feature-building-blocks/campaign-controllers-triggers/create-an-event-trigger) with `event_type` set to `SCHEDULED` and `event_names` set to a list containing the same schedule name.
-5. Add the same type of email action to the second controller. Keep the original email content and recipient. Read the values from the scheduled event. For example, use `javascript@runtime:context.getCauseEvent().getData().get('reward_id')` for the reward ID.
-6. Once the scheduled send is in place, disable the original immediate email action in the same draft. Keep the fulfillment controller and the schedule action enabled.
+### Schedule a Test Send
+
+Start with a five-minute delay so you can check the email before waiting for the daily window. Find the controller that sends the email when a reward is fulfilled. Keep its eligibility rules. If the campaign has regular and makegood reward emails, use a distinct schedule name for each.
+
+[Create a schedule action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-schedule-action) on the fulfillment controller. Pass the values the email needs in `data`. This example takes the reward ID from a reward event.
+
+```json
+{
+  "schedule_name": "reward_email_morning",
+  "delays": ["PT5M"],
+  "force": false,
+  "data": {
+    "reward_id": "javascript@runtime:context.getCauseEvent().getReward().getRewardId()"
+  }
+}
+```
+
+Keep `force` set to `false` so a later reward doesn't replace a pending send with the same schedule name for that person.
+
+### Send the Email on the Scheduled Event
+
+[Create a second controller](/api-reference/feature-building-blocks/campaign-controllers/create-a-campaign-controller) for the same recipient. [Add an event trigger](/api-reference/feature-building-blocks/campaign-controllers-triggers/create-an-event-trigger) that matches the schedule name.
+
+```json
+{
+  "trigger_phase": "MATCHING",
+  "event_type": "SCHEDULED",
+  "event_names": ["reward_email_morning"]
+}
+```
+
+1. Add the same type of email action to the second controller. Keep the original content and recipient. Read the reward ID from the scheduled event with `javascript@runtime:context.getCauseEvent().getData().get('reward_id')`.
+2. Disable the original immediate email action in the same draft. Keep the fulfillment controller and schedule action enabled.
+3. [Test the draft](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#what-a-test-event-does) in a campaign sandbox with the `test` container. Confirm that your account has a test reward supplier. Use only email addresses and webhook destinations you control.
+4. Trigger a test reward. [Check the test person's profile](/guides/programs-and-campaigns/managing-campaigns/test-a-change-before-you-publish#check-what-happened) for the reward and the scheduled event. Confirm that the reward is fulfilled right away and only one email goes out, after the delay.
 
 ## Calculate the Delay in Pacific Time
 
-A fixed delay of two hours can push a morning email into the afternoon. Instead, set the schedule action's `delays` to a runtime expression that returns one positive duration. The delay counts from the triggering event.
+After the five-minute test, [update the schedule action](/api-reference/feature-building-blocks/campaign-controllers-actions/update-a-schedule-action). Replace the fixed delay with a runtime expression that calculates the wait for each reward. Leave `dates` empty. Extole accepts either delays or dates on one action and can add a random delay to a scheduled date.
 
 Use the later of the event time and the current time to choose the target, so an event that arrives late still gets a future send time. Before 9 a.m., target 9 a.m. From 9 a.m. until 10:55 a.m., target one minute later. At or after 10:55 a.m., target 9 a.m. on the next calendar day.
 
-Send the following expression as the string value of `delays`. It returns a list with one duration measured from the event time. For example, an event at 8:30 a.m. processed right away returns `["PT30M"]`.
+Send the following expression as the string value of `delays`. It returns a list with one positive duration measured from the event time. For example, an event at 8:30 a.m. processed right away returns `["PT30M"]`.
 
 ```javascript
 javascript@runtime:(function () {
@@ -56,7 +85,7 @@ javascript@runtime:(function () {
 
 ## Test the Send Window
 
-[Run a test journey through the draft](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#what-a-test-event-does) in a campaign sandbox with the `test` container. Confirm that your account has a test reward supplier. Use only email addresses and webhook destinations you control.
+Repeat the sandbox test with the daily window in place. Check the scheduled send time separately from the time the message reaches your inbox.
 
 1. Trigger a test reward before, during, and after the window for each email. Include a second reward for the same person before the first email goes out.
 2. Check that each reward is fulfilled without waiting for the window and that no immediate email goes out.
