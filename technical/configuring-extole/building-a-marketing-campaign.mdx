@@ -3,7 +3,7 @@ title: "Building a Marketing Campaign"
 description: "Extole's conventions for laying out a marketing campaign from components, and the rules that evaluate each count, time window, and limit so your systems send plain events."
 ---
 
-# Overview
+## Overview
 
 Most programs start as a copy of a template, as [Creating a Program](/guides/platform-overview/creating-a-program)
 describes. When no template has the flow you need, you build the marketing campaign from
@@ -106,7 +106,7 @@ has the settings.
 
 | The program says | Put it in the campaign as |
 |---|---|
-| "Counts once for each order, account, or membership" | A unique event key on the business event's data. Extole records the business event once for each key value. See [Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#unique-event-keys). |
+| "Counts once for each order, account, or membership" | A unique event key on the business event's data, and the same key on each business event that it triggers. See [Count Each Record Once](#count-each-record-once). |
 | "An order of \$40 or more" | **Value is greater than** on **Has Taken Action**, set to 40. It includes the number you set. **Event Value Greater Than** passes only above its number. |
 | "Purchases add up to \$1,500" | **Has Taken Action** as a reward rule, with **Total value is greater than** set to 1500 and a **Recent Activity Window**. The total includes the event being evaluated and the number you set. |
 | "Only after the person did something else" | **Has Taken Action** as a trigger rule on the business event. See [Common Trigger Rules](/guides/flow-campaigns/common-trigger-rules). |
@@ -118,8 +118,12 @@ has the settings.
 | "At least 150 days since the last one", where each one restarts the clock | A business event that the counted business event triggers, with **Has Taken Action** on the counted business event, a **Recent Activity Window** of 150 days, and **Exact Count** 1. The count includes the event that triggered it, so 1 means no other one in the window. |
 | "Between 150 and 240 days since the last one" | The rule above, and beside it **Has Taken Action** on the counted business event with a **Minimum Action Age** of 150 days and a **Recent Activity Window** of 240 days. |
 | "At least five times" | **Minimum Count** on **Has Taken Action**, as a reward rule. |
+| "Four times in a calendar month", quarter, or year | **Has Taken Action** with **Minimum Count** 4 and **Calendar Period** set to `MONTH`, `QUARTER`, or `YEAR`. It counts the actions in the same period as the event being evaluated, in your account's time zone. |
+| "No more than two rewards in a calendar month", or "once a quarter" | A business event that is recorded only when the person qualifies, and earns the reward. On the reward, **Has Taken Action** on that business event, with **Calendar Period** and **Exact Count** listing 1 and 2. The count includes the event being evaluated, so the third one in the month earns nothing. For "once", list 1. |
 | "On the third time" | A business event that the counted business event triggers, with **Has Taken Action** on the counted business event and **Exact Count** 3 as a trigger rule. The count includes the event that triggered it. Put the reward on the new business event. |
-| "Every three, and each one counts once" | The same business event, with two trigger rules: **Has Taken Action** with **Exact Count** listing 3 and each multiple of it, such as 3, 6, 9 and on up to the most a person could reach, and no window, so it passes only when a new set of three is complete; and **Has Taken Action** with **Minimum Count** 3 and the **Recent Activity Window**, so the set falls in the window. The sets run over the person's whole history, so three actions in the window earn only when they complete a set, and a set that spans more than the window earns nothing and is still used up. |
+| "Every three times", with no time limit | The same business event, with **Exact Count** listing 3 and each multiple of it, such as 3, 6, 9 and on up to the most a person could reach. |
+| "Every three times within two weeks, and each one counts once" | An expression, because an action that is too old for one set must stay available for the next. See [Write a Condition as an Expression](#write-a-condition-as-an-expression). |
+| "Either of these" | A **Rule Group** with **All rules must match** turned off, and the rules inside it. |
 | "Unless they cancel" | **Has Not Taken Action**, with the business event that disqualifies the person. |
 | "Unless they cancel during the waiting period" | **Has Not Taken Action** as a reward rule, with a **Recent Activity Window** at least as long as the **Pending Period**. When the period ends, Extole runs the reward's rules again, so a cancellation during the period stops the reward. |
 | "When someone they brought in does something" | **Publish Event Data** on the other person's business event. |
@@ -130,6 +134,8 @@ has the settings.
 | "After a waiting period" | **Pending Period** on the reward. Leave **Pending Period Start** blank, so the period starts at the event that earns the reward. Extole runs the reward's rules again when the period ends, so put a condition on how the reward was earned, such as a window from an earlier action, as a trigger rule on the business event that earns it. |
 | "Only for some people" | A targeting scenario on the journey, or **Member of Audience** on the reward. |
 
+### Compare and Add Values
+
 A rule that compares or adds values reads the business event's value: the data item whose key type
 is `VALUE`, such as the order amount. The library's transacted business event,
 `template_transacted_business_event`, arrives with one: a data item named `value` that reads
@@ -137,18 +143,46 @@ is `VALUE`, such as the order amount. The library's transacted business event,
 turn on **Show Advanced** to see it. [Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#unique-event-keys)
 describes key types.
 
-A window is a duration, such as 30 days. On **Has Taken Action** it counts back from the time of
-the event being evaluated, and it counts every matching event on the profile dated after the
-window's start, including one that arrived earlier with a later date. **Reward Limit** counts back from the moment the reward is evaluated. A
-calendar month or quarter is a fixed period, and the nearest window is a duration of the same
-length. A window takes days or hours, not months. For a number of months, use the days of the
-longest run of that many months: 92 days for "at least three months", so that no early case
-passes, and 184 days for "no more than six months", so that no on-time case fails. A year can start on a date you set: **Annual Reward Value Limit** has a tax year start, and
+### Choose a Window or a Calendar Period
+
+**Has Taken Action** limits what it counts in two ways:
+
+- **Recent Activity Window** is a duration, such as 30 days. It counts back from the time of the
+  event being evaluated, and it counts every matching event on the profile dated after the window's
+  start, including one that arrived earlier with a later date.
+- **Calendar Period** is the month, quarter, or year that the event being evaluated falls in.
+  Quarters start on the first of January, April, July, and October. An action on September 29 and
+  one on October 1 are two days apart, and in different months and quarters.
+
+"This month", "each quarter", and "in a calendar year" are calendar periods. "Within 30 days" and
+"in the last six months" are windows. When a program says only "a month", ask which it means, or
+choose the calendar month and say so.
+
+A window takes days or hours, not months. For a number of months, use the days of the longest run
+of that many months: 92 days for "at least three months", so that no early case passes, and 184
+days for "no more than six months", so that no on-time case fails.
+
+**Reward Limit** has a window too, and it counts back from the moment the reward is evaluated. A
+year can start on a date you set: **Annual Reward Value Limit** has a tax year start, and
 **Reward Limit** has a tax year starting month.
 
-**Has Taken Action** counts every matching event on the profile in the rule's scope. It counts
-events, not distinct values, so give each counted event a unique event key when one record must
-count once.
+### Count Each Record Once
+
+Your systems can send the same event twice, for example when a call is retried. A unique event key
+makes the campaign record it once:
+
+1. On the business event that your event starts, add an `event_id` data item named after the field
+   that identifies the record, such as `order_id`. Extole records the business event once for each
+   value of that field on a person's profile.
+2. On each business event that this one triggers, add the same data item. A business event checks its
+   own key, so without one it records the repeat and its reward is earned again.
+
+**Has Taken Action** counts events, not distinct values, so the key also decides what a count or a
+total means: one for each order, each account, or each visit.
+[Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#unique-event-keys)
+describes how keys work.
+
+### Count Earlier Activity
 
 A rule sees only the events Extole has recorded. A person whose activity came before your program has
 no earlier events on the profile, so a rule that needs earlier activity, such as "has bought
@@ -159,9 +193,83 @@ history, send the past events with their `event_time`, as
 [Recent Customer Purchase Upload](/technical/operational-tasks/account-configuration/recent-customer-purchase-upload)
 describes.
 
+### Combine Business Events
+
 When a condition fits no row, see whether two business events make it fit. "Active for 30 days"
 becomes the event that starts the clock and the event that shows the person is still there,
-joined by **Has Taken Action** with a **Minimum Action Age**.
+joined by **Has Taken Action** with a **Minimum Action Age**. When two business events don't make it
+fit either, write the condition as an expression.
+
+## Write a Condition as an Expression
+
+An expression evaluates a condition that needs more than a count, a total, or a window. Examples
+are an action that counts toward one reward only, a number of distinct values, a window that starts
+when one account opened and counts only that account, and a run of months without a gap. Your
+systems still send plain events. The expression reads the business events on the person's profile
+and returns `true` when the condition holds.
+
+Two rules hold an expression: **Expression Reward Rule** on a reward, and **Custom Expression Rule**
+among the trigger rules of a business event. Use the one on the reward unless another business event
+depends on the condition:
+
+- **On a reward**, the profile already holds the business event that earns the reward. Set
+  **Reward Behavior** to **Every Action** so that each one runs the rule.
+- **On a business event**, the event being evaluated is not on the profile yet. Put the rule on a
+  second business event that the counted business event triggers, and the profile holds it.
+
+This expression passes when a person has visited three distinct locations in 30 days:
+
+```javascript
+javascript@runtime:(function () {
+    var COUNTED_EVENT = 'location_visited';
+    var FIELD = 'location_id';
+    var DISTINCT_VALUES = 3;
+    var WINDOW_DAYS = 30;
+
+    var thisEvent = String(context.getCauseEvent().getRootEventId());
+    var visits = Java.from(context.getPerson().getSteps()).filter(function (step) {
+        return String(step.getStepName()) === COUNTED_EVENT
+            && String(step.getQuality()) === 'HIGH'
+            && String(step.getCampaignId()) === String(context.getCampaignId())
+            && String(step.getContainer()) === String(context.getSandbox().getContainer());
+    }).map(function (step) {
+        return {
+            event: String(step.getRootEventId()),
+            time: Date.parse(String(step.getEventDate()).replace(/(\.\d{3})\d+/, '$1')),
+            value: String(step.getData().get(FIELD))
+        };
+    });
+
+    var current = visits.filter(function (visit) { return visit.event === thisEvent; })[0];
+    if (!current) { return false; }
+    var earliest = current.time - WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    var values = {};
+    visits.forEach(function (visit) {
+        if (visit.time >= earliest && visit.time <= current.time) { values[visit.value] = true; }
+    });
+    context.log('Distinct values in the window: ' + Object.keys(values).length);
+    return Object.keys(values).length >= DISTINCT_VALUES;
+})()
+```
+
+Each item in `getSteps()` is one recorded business event:
+
+| Read | What it holds |
+|---|---|
+| `getStepName()` | The business event's name. |
+| `getEventDate()` | When the action took place, as text in ISO 8601. Shorten the fraction of a second to three digits before you parse it, as the example does. |
+| `getValue()` | The value, as text, or `null` when the event has none. Use `Number()` to compare or add it. |
+| `getData().get('<name>')` | The data item with that name. The business event needs a data item for each field you read. |
+| `getQuality()` | `HIGH` when the event passed its quality rules. |
+| `getCampaignId()`, `getContainer()` | Where the event was recorded. Compare both, so that a test and another campaign stay out of the count. |
+| `getRootEventId()` | The event from your systems that started this business event. It finds the event being evaluated on the profile. |
+
+Read each value through `String()` or `Number()` before you compare it. Write what the rule counted
+with `context.log`, which shows in the rule's result for the event. `context.getClientContext().getTimezone()`
+returns your account's time zone, for a condition on a calendar date.
+
+A profile keeps a person's most recent business events, so write a condition over a recent period,
+such as a number of weeks or months.
 
 ## Reward One Person for Another Person's Actions
 
@@ -171,8 +279,7 @@ reward depends on what other people do, each counted action must reach that pers
 1. In the role of the person who acts, add a business event for the moment the action counts. Put
    its conditions on it as trigger rules, so the event is recorded only when they pass.
 2. To count each person once, give that business event a unique event key from a field that
-   identifies the person's place in the group, such as a membership ID. Extole reads the key from
-   the inbound event, so trigger this business event with the input event itself.
+   identifies the person's place in the group, such as a membership ID.
 3. Add **Publish Event Data** to that business event, and set **Target Role** to the role that
    earns the reward.
 4. In the earning role, add a business event that the published event triggers.
@@ -240,6 +347,7 @@ program and from the systems the client has:
 | An invitation from one person to another | The share experience, the share link, and the share email | The first person's share journey |
 | A page for the invited person | The landing experience | The second person's `share_clicked` business event |
 | A message for each reward | A reward email | The reward's issuer |
+| A reminder a set time after an action, unless the person does something first | A **Generic Reminder Email**, as [How to Send an Email After a Delay](/guides/flow-campaigns/how-to-send-an-email-after-a-delay) describes | The business event that starts the wait |
 
 - **Write the program's own words.** A copied experience keeps its source's text, such as a
   referral heading and default reward amounts. Set the heading, the message, and each amount for

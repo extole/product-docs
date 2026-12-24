@@ -3,7 +3,7 @@ title: "Build a Campaign from Components Over REST"
 description: "Build a marketing campaign with the Management API, starting from the Custom Campaign Template."
 ---
 
-# Overview
+## Overview
 
 When no template has the flow you need, start from the **Custom Campaign Template** and add
 components to it with the calls on this page, in order.
@@ -12,6 +12,10 @@ covers what to build: the roles, journeys, business events, and rewards, and the
 evaluates each condition.
 [Configuration Concepts](/technical/configuring-extole/configuration-concepts) explains components.
 
+One call adds a component with all of its settings, so a campaign takes about one call for each
+component. Write down the whole tree first, with every name, trigger, and rule, and then add the
+components from the top down.
+
 ## Start from the Custom Campaign Template
 
 List the campaign templates and copy one as
@@ -19,50 +23,87 @@ List the campaign templates and copy one as
 describes. The row to copy is the one whose `display_name` is `Custom Campaign Template`, and your
 copy is a draft.
 
-| Component | Absolute name | What it is |
+| Component | Path from the root | What it is |
 |---|---|---|
-| Root | `/` | The campaign, of type `campaign-v10.0`, with the `roles` socket. |
-| Placeholder Role | `/placeholder_role` | One role, to rename or replace. |
-| Placeholder Journey | `/placeholder_role/placeholder_journey` | One journey in that role. |
-| Template Business Event | `/placeholder_role/placeholder_journey/template_business_event` | One business event in that journey. |
+| Root | | The campaign, of type `campaign-v10.0`, with the `roles` socket. |
+| Placeholder Role | `.roles/placeholder_role` | One role, to rename or replace. |
+| Placeholder Journey | `.roles/placeholder_role.journeys/placeholder_journey` | One journey in that role. |
+| Template Business Event | `.roles/placeholder_role.journeys/placeholder_journey.businessEvents/template_business_event` | One business event in that journey. |
 
 [Create a campaign](/api-reference/campaigns/create-a-campaign) makes a root component with no
 type. A Flow Builder campaign needs `campaign-v10.0` on its root, and the template supplies it.
 
-## Add Each Component After Its Parent
+## Add a Component with Its Settings
 
 | Order | Component | Parent | Socket |
 |---|---|---|---|
-| 1 | Role | The root, `/` | `roles` |
+| 1 | Role | The root | `roles` |
 | 2 | Journey | A role | `journeys` |
 | 3 | Business event | A journey | `businessEvents` |
-| 4 | Reward | A role | `rewards` |
-| 5 | Reward rule | A reward | `rewardRules` |
-| 6 | Action | A business event | `actions` |
+| 4 | Data item, trigger rule, or action | A business event | `data`, `triggerRules`, or `actions` |
+| 5 | Reward | A role | `rewards` |
+| 6 | Reward rule, or the reward's delivery | A reward | `rewardRules`, or `rewardIssuer` |
 
-For each component:
+For each component, call `POST /v2/components/{component_id}/duplicate` with the source's id. It
+copies the source into the parent's socket and sets the copy's name and settings in the same
+request:
 
-1. List the sources that fit the parent's socket, as
-   [Find a Component That Fits a Socket](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-component-that-fits-a-socket)
-   describes.
-2. Choose the source. The template sources are `template_role`, `template_journey`, and
-   `reward_core`. For a business event that your systems start, copy one of Extole's named
-   business events, such as `registered`, `purchased`, or `completed`, and give it your event's
-   name: its **Triggered By** can select a trigger event declared on an extension. A copy of
-   `template_tracked_business_event` or another template business event selects only from its own
-   campaign, so use it for a business event that another business event in the campaign starts.
-   When two rows share a name, keep the row from Extole's library, as
-   [Find a Template](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-template)
-   describes.
-3. Call [Duplicate a component](/api-reference/components/duplicate-a-component) with
-   `target_campaign_id`, `target_component_absolute_name` for the parent, `target_setting_name` for
-   the socket, and `component_display_name`. The copy takes its name from the display name:
-   `Member Joined` becomes `member_joined`.
-4. Set the copy's values with
-   [Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest).
+```bash
+curl --request POST "$EXTOLE_API_HOST/v2/components/$SOURCE_COMPONENT_ID/duplicate" \
+  --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "target_component_path": "'"$JOURNEY_COMPONENT_ID"'",
+    "target_socket_name": "businessEvents",
+    "overrides": {
+      "name": "location_visited",
+      "display_name": "Location Visited",
+      "settings": [
+        {"name": "sequence", "values": {"default": "2"}},
+        {"name": "triggerEvent", "values": {"default": [{"component.id": "'"$TRIGGER_EVENT_COMPONENT_ID"'"}]}}
+      ]
+    }
+  }'
+```
 
-A copy brings the children of its source. `reward_core` arrives with its reward rules, and
-**Publish Event Data** arrives with a person identification.
+- **`target_component_path`** is the parent's component id.
+- **`name`** is the name that rules, reports, and emails use, and **`display_name`** is the name
+  people see in Flow Builder.
+- **`settings`** changes settings that the source has. Put every setting the component needs in the
+  one request. A setting that you leave out keeps the source's value.
+- **`values`** takes the keys that the source's setting has. Most settings have `default`. A setting
+  with text for each language, such as an email's `subject`, has language keys, such as `en`.
+- **`components`** changes the settings of children that arrive with the copy. Its keys are paths
+  from the copy, such as `.rewardRules/annual_reward_value_limit`, and each value has its own
+  `settings`.
+
+The response is the copy, and its `id` is the parent for the components that go inside it. When a
+request fails, nothing is copied, so correct the request and send it again.
+
+To see the settings a source has, call
+[List component settings](/api-reference/components/list-component-settings) with the
+source's id. To change a component later, see
+[Component Settings Over REST](/technical/platform-integrations/rest-apis/component-settings-over-rest).
+
+### Choose the Source
+
+List the sources that fit the parent's socket, as
+[Find a Component That Fits a Socket](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-component-that-fits-a-socket)
+describes. One list serves every component you add to that kind of socket. When two rows share a
+name, keep the row whose `source_client_short_name` is `extole-components-v10`.
+
+| Component | Source |
+|---|---|
+| Role | `template_role` |
+| Journey | `template_journey` |
+| A business event that your systems start | One of Extole's named business events, such as `registered`, `purchased`, or `completed`, with your event's name. Its **Triggered By** can select a trigger event declared on an extension. |
+| A business event that another business event in the campaign starts | `template_tracked_business_event`. Its **Triggered By** selects from its own campaign. |
+| Reward | `reward_core` |
+
+A copy brings the children of its source. A named business event arrives with its `event_id` data
+item, `reward_core` arrives with its reward rules, and **Publish Event Data** arrives with a person
+identification. To see what a source brings, pass its id to
+[List components](/api-reference/components/list-components) as `parent_component_id`.
 
 A write that returns `campaign_concurrent_update` reached the campaign while another write to it
 was still in progress. Send the same call again after a few seconds. Send the writes to one
@@ -87,53 +128,61 @@ Set `sequence` on every journey, in the order of your flow across the roles, bec
 the number of its source. `sequence` on a business event orders the events of a journey, and on a
 role orders the columns.
 
-## Set the Trigger of Each Business Event
+## Declare the Events Your Systems Send
 
-The **Triggered By** setting, `triggerEvent`, names the trigger event that starts the business
-event. For an event your backend sends:
+The **Triggered By** setting, `triggerEvent`, names the trigger event that starts a business event.
+Declare the events before you add the business events, so that each copy can select its own:
 
 1. Find the **Event API** extension: [List campaigns](/api-reference/campaigns/list-campaigns)
    returns it as a campaign of type `EXTENSION`, and its `event_api` component has the
    `integrationEvents` socket. If the account already declares the event's name there, reuse that
-   declaration and go to step 4.
-2. Copy a declaration into `integrationEvents`. List the duplicatable component summaries for that
-   socket: the rows of type `event-api-trigger-event-v10.0` include named events, such as
-   `account_opened`, and `event_api_trigger_event` for a name of your own. Its
-   `component_display_name` names the copy, as for any copy: give it the exact event name your
-   systems send.
-3. Publish the Event API campaign with [Publish a campaign](/api-reference/campaigns/publish-a-campaign).
-   A business event selects from another campaign's published version only.
-4. Call [List selectable components](/api-reference/components/list-selectable-components-for-a-component-reference-list)
-   for the business event's `triggerEvent` setting, and then
-   [Select components for a component reference list](/api-reference/components/select-components-for-a-component-reference-list)
-   with the declaration's id in `component_ids`.
-
-When the list does not hold the declaration, and Select returns `component_not_selectable`, the
-business event is a copy of a template business event, which selects only from its own campaign.
-Copy a named business event in its place, as step 2 under Add Each Component After Its Parent
-describes, and select the declaration in the new copy.
+   declaration.
+2. Copy a declaration into `integrationEvents` for each event. The source is
+   `event_api_trigger_event`, and the copy's `name` is the exact event name your systems send.
+3. Publish the Event API campaign once, with
+   [Publish a campaign](/api-reference/campaigns/publish-a-campaign). A business event selects from
+   another campaign's published version only.
+4. Set `triggerEvent` on each business event to its declaration's component id, as the request above
+   does.
 
 A business event with a selection starts on that trigger event alone and needs no input-event
-rule. A business event that another business event or **Publish Event Data** starts selects that
-business event in **Triggered By**. For a website tag, an app, or a file, declare the event on the
-matching extension, as
+rule. A business event that another business event or **Publish Event Data** starts takes that
+business event's component id in `triggerEvent`. For a website tag, an app, or a file, declare the
+event on the matching extension, as
 [How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) describes, and
 select it the same way.
 
-## Add the Rules
+When you select a declaration and the response is `component_not_selectable`, the business event is a
+copy of a template business event. Copy a named business event in its place.
 
-Each rule is a component that you copy into its socket:
+## Add the Rules and the Data
 
-| Rule or action | Parent | Socket |
-|---|---|---|
-| A trigger rule, such as **Has Taken Action** with a **Minimum Action Age** | A business event | `triggerRules` |
-| A unique event key: the `event_id` data item, with the copy named after the field that holds the key, such as `membership_id` | A business event | `data` |
-| A reward rule, such as **Has Taken Action** with a count or a total, or **Reward Limit** | A reward | `rewardRules` |
-| **Publish Event Data** | A business event | `actions` |
-| A person identification | **Publish Event Data** | `personIdentification` |
+Each rule, data item, and action is a component that you copy into its socket, with its settings in
+the same request:
 
-**Has Taken Action** exists as a trigger rule and as a reward rule. The summaries for the socket
-you are filling list the one that fits it.
+| Component | Source | Socket | Settings |
+|---|---|---|---|
+| A field your systems send | `business_event_data`, with the field's name as the copy's `name` | `data` on a business event | |
+| A unique event key | `event_id`, with the name of the field that holds the key, such as `membership_id`, as the copy's `name` | `data` on the business event, and on each business event that it triggers | |
+| The value that rules compare and add | `business_event_data` | `data` on a business event | `keyType`: `VALUE` |
+| **Has Taken Action**, before the event is recorded | `has_taken_action` | `triggerRules` on a business event | `businessEvent`: the counted event's component id, `countMin`, `countMatches`, `recentActivityWindow`, `calendarPeriod`, `minimumActionAge`, `valueGreaterThan`, `totalValueGreaterThan` |
+| **Has Taken Action**, before the reward is earned | `has_taken_action` | `rewardRules` on a reward | The same settings, without `minimumActionAge` |
+| **Custom Expression Rule** and **Expression Reward Rule** | `custom_expression_rule` and `expression_reward_rule` | `triggerRules` and `rewardRules` | `customExpression` |
+| **Reward Limit** | `reward_limit` | `rewardRules` | `rewardName`, `countMax`, `recentActivityWindow`, `startingMonth`, `scope` |
+| **Pending Period** | `pending_period` | `rewardRules` | `delay` |
+| **Rule Group** | `rule_group` | `triggerRules` or `rewardRules` | `allRulesMustMatch`. Its rules go in its own `rules` socket. |
+| **Publish Event Data** | `internal_event_publisher` | `actions` on a business event | Its person identification goes in its `personIdentification` socket. |
+
+- A duration, such as a window or a delay, is an ISO 8601 duration: `PT720H` is 30 days.
+- `countMatches` is a list of numbers, such as `[3]` or `[3, 6, 9]`.
+- A data item reads the field that has its own name, from your event or from the business event that
+  starts this one. To carry a field along the flow, add a data item with the same name to each
+  business event.
+- **Has Taken Action** and **Rule Group** exist as a trigger rule and as a reward rule. The list of
+  sources for the socket you are filling holds the one that fits it.
+- When an expression is a setting's value, send it as the text of the `default` value.
+  [Write a Condition as an Expression](/technical/configuring-extole/building-a-marketing-campaign#write-a-condition-as-an-expression)
+  has an example.
 
 ## Give Each Reward a Supplier, a Delivery, and an Email
 
@@ -143,9 +192,11 @@ you are filling list the one that fits it.
    `face_value_type`, and a `face_value`.
    [How to Reward with Account Credits](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-account-credits)
    describes custom rewards.
-2. Set the reward's `rewardSupplierId` to the supplier's `id` with
-   [Update a component setting](/api-reference/components/update-a-component-setting).
-3. Select the business event that earns the reward in the reward's `triggerEvent`.
+2. Copy `reward_core` into the role's `rewards` socket, with `rewardSupplierId` set to the
+   supplier's `id`, `triggerEvent` set to the component id of the business event that earns the
+   reward, and `rewardBehavior` set to `FIRST_ACTION`, `EVERY_ACTION`, or `EVERY_UNIQUE_ACTION`.
+3. Set or remove the reward rules that arrive with the copy: **Annual Reward Value Limit** and
+   **Business Event Quality**.
 4. Copy `reward_issuer`, **Reward Emails**, into the reward's `rewardIssuer` socket, then copy
    `reward_email` into that copy's `sendActions` socket.
 
@@ -181,8 +232,8 @@ For a call-to-action:
    `redirectToPromoteDestination` to `true`. Copy `promote_destination` into the `clickBehavior`
    socket of `promotion_clicked`, and set its `promoteDestinationUrl` to that page.
 
-Set each email's `subject`, heading, and message for the program. The sender and company details
-come from the account's **My Account** settings.
+Set each email's `subject`, `heading`, `subheading`, and `message` for the program, in each language
+key the source has. The sender and company details come from the account's **My Account** settings.
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#check-a-draft-without-a-browser)
 covers how to check each one.
 
