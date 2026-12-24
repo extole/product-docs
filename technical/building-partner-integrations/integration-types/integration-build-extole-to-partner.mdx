@@ -56,9 +56,13 @@ Choose each controller's trigger by the kind of activity it forwards:
 | :------- | :------ |
 | Share-link creation | An event trigger with `event_type` set to `SHAREABLE`. The standard event name is `advocate_code_created`. |
 | A program outcome such as `converted` | An event trigger with `event_type` set to `STEP`. |
+| A marketing opt-in | An event trigger with `event_type` set to `STEP` and the event name `opted_in`. |
+| A marketing opt-out | An event trigger with `event_type` set to `STEP` and the event name `opted_out`. |
 | A fulfilled reward | A reward-event trigger with `reward_states` set to `FULFILLED`, created through `.../controllers/{controller_id}/triggers/reward-events`. |
 
 Share-link creation and `shared` are distinct. The first creates a shareable and exposes its link; the second records a share action.
+
+A global campaign created from Extole's current global template records opt-ins and opt-outs, and an older account's global campaign may not. The global campaign's `extole_opted_in` controller turns each `list_optin` input event into the `opted_in` event, and its `extole_opted_out` controller turns each `list_optout` input event into the `opted_out` event. Each event carries `key` (the email address), `list_name`, `list_type`, and `source`. Check that your account's global campaign has both controllers, then listen for those two events, as Extole's maintained Listrak and Braze integrations do.
 
 Forwarding a fulfilled reward to a messaging or analytics partner is not the same as a partner that supplies the reward. A gift card, prepaid card, points, or payout provider uses [Build a Reward Fulfillment Integration](/technical/building-partner-integrations/integration-types/integration-build-reward-fulfillment).
 
@@ -281,6 +285,8 @@ Keep the controller, action, and webhook disabled until the credential, request 
 
 The default request handler serializes the webhook action's data as a JSON body, uses the configured method and URL, and applies the client key's default authentication. A `PASSWORD` key adds an `Authorization: Bearer` header.
 
+Extole evaluates each data entry when the action runs. An entry whose expression returns no value is left out of the body, so the partner receives that field as missing or null. An action with no `data` entries and no `dynamic_data` sends the step event's own data instead. Several controllers, in one campaign or in different campaigns, can point a webhook action at the same webhook, and each action sends its own data entries.
+
 Write a custom `request` expression when the partner requires a distinct authentication header, body envelope, URL, method, or idempotency key. Build the request from the webhook action data and the client key, following the contract on the partner page. Do not use `createRequestBuilderWithDefaults()` when its default authentication differs from the partner's requirement.
 
 The response handler returns:
@@ -317,7 +323,7 @@ A `2xx` on the duplicate call means the source tree was copied, not that the ins
 
 - The tree matches the partner page: one child per activity the page lists, and no child forwarding activity it does not.
 - Every typed child carries its type.
-- Every requested activity has the matching controller trigger: `SHAREABLE`, `STEP`, or a `FULFILLED` reward event.
+- Every requested activity has the matching controller trigger: `SHAREABLE`, `STEP`, or a `FULFILLED` reward event. Opt-ins and opt-outs use the `STEP` events `opted_in` and `opted_out`.
 - Every controller has a webhook action with the complete partner payload.
 - Each webhook exists with its tags and its resolved URL.
 - Each `WEBHOOK_ID` setting resolves to a webhook identifier rather than `null`.
