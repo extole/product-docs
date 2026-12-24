@@ -5,9 +5,17 @@ description: "Issue rewards immediately and delay only the email. Use a campaign
 
 ## Overview
 
-To delay a reward email until a specific time of day, schedule the email when Extole fulfills the reward. Leave reward processing unchanged. One campaign controller schedules an event and a second controller sends the email when that event occurs.
+You can issue a reward immediately and delay only the reward email. For each email Extole sends, including a makegood email, replace the immediate send in a draft with a schedule action on the controller that handles reward fulfillment. A second controller sends the email when it receives the scheduled event.
 
-This procedure applies to emails Extole sends. If your reward supplier sends the email, the supplier controls its timing. The schedule sets a target for the send. Processing and inbox delivery can take longer.
+For example, to send between 9 and 11 a.m. Pacific time, calculate the delay at fulfillment in `America/Los_Angeles`. That keeps the same local hours through daylight saving changes. This example stops scheduling same-day sends at 10:55 a.m. to leave time for processing.
+
+| Reward fulfilled and processed at | Target send time in Pacific time |
+| --- | --- |
+| 8:30 a.m., before the window | 9 a.m. today |
+| 10 a.m., during the window | 10:01 a.m. today |
+| 1 p.m., after the window | 9 a.m. tomorrow |
+
+Test these cases in a campaign sandbox with addresses you control. For each reward, check that fulfillment happens right away, the immediate email stays off, and one email goes out at the scheduled time. Inbox delivery can take longer.
 
 ## Schedule the Email After Fulfillment
 
@@ -22,15 +30,9 @@ Work in a draft. If no component offers the send window you need, review the upg
 
 ## Calculate the Delay in Pacific Time
 
-With a fixed delay of two hours, a reward fulfilled at 8 a.m. targets 10 a.m. A reward fulfilled at 9:30 a.m. targets 11:30 a.m. Instead, calculate one positive duration for each reward. Use `America/Los_Angeles` to follow Pacific daylight and standard time.
+A fixed delay of two hours can push a morning email into the afternoon. Instead, set the schedule action's `delays` to a runtime expression that returns one positive duration. The delay counts from the triggering event.
 
-For a 9–11 a.m. window, this example stops scheduling same-day sends at 10:55 a.m. to allow time for processing. It uses the later of the event time and the current time to choose the next send.
-
-| Pacific time | Target send time |
-| --- | --- |
-| Before 9 a.m. | 9 a.m. today |
-| 9 a.m. to just before 10:55 a.m. | One minute later |
-| 10:55 a.m. or later | 9 a.m. the next day |
+Use the later of the event time and the current time to choose the target, so an event that arrives late still gets a future send time. Before 9 a.m., target 9 a.m. From 9 a.m. until 10:55 a.m., target one minute later. At or after 10:55 a.m., target 9 a.m. on the next calendar day.
 
 Send the following expression as the string value of `delays`. It returns a list with one duration measured from the event time. For example, an event at 8:30 a.m. processed right away returns `["PT30M"]`.
 
@@ -58,5 +60,5 @@ javascript@runtime:(function () {
 
 1. Trigger a test reward before, during, and after the window for each email. Include a second reward for the same person before the first email goes out.
 2. Check that each reward is fulfilled without waiting for the window and that no immediate email goes out.
-3. Compare the scheduled event time with the table. Verify that the recipient gets one email per reward with the correct reward details.
+3. Compare the scheduled event time with the target for that reward. Verify that the recipient gets one email per reward with the correct reward details.
 4. Wait for all test sends to finish. Publish only after each test passes. Publishing applies the whole draft to the live campaign.
