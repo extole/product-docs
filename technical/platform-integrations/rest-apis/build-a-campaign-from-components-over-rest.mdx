@@ -226,7 +226,9 @@ the same request:
    10%, and `cash_back_min` and `cash_back_max` as amounts. A maximum of `0` makes every reward 0. The
    business event that earns the reward needs its value, a data item with `keyType` `VALUE`. Send the
    amount as `cart_value`, and add a data item with that name to the business event, because
-   **Annual Reward Value Limit** reads the amount of a percentage reward from `cart_value`.
+   **Annual Reward Value Limit** reads the amount of a percentage reward from `cart_value`. Until
+   your system delivers the reward, also send the two settings of a
+   [placeholder supplier](#use-a-placeholder-supplier-until-fulfillment-is-connected).
 2. Copy `reward_core` into the role's `rewards` socket, with `rewardSupplierId` set to the
    supplier's `id`, `triggerEvent` set to the component id of the business event that earns the
    reward, and `rewardBehavior` set to `FIRST_ACTION`, `EVERY_ACTION`, or `EVERY_UNIQUE_ACTION`.
@@ -259,9 +261,13 @@ with `countMin` and the same period in `calendarPeriod`.
 ### Use a Placeholder Supplier Until Fulfillment Is Connected
 
 A custom reward with `auto_fulfillment_enabled` and `reward_email_auto_send_enabled` set to `true`
-is fulfilled and sent inside Extole, with no call to your systems. Create one for each reward in a
-new campaign, so a test person earns the reward and receives the reward email before your
-fulfillment exists. Replace it when your fulfillment is ready.
+is fulfilled and sent inside Extole, with no call to your systems. Send `auto_fulfillment_enabled`
+yourself, because it is `false` when you leave it out. The reward then stays at `EARNED`, and its
+reward email does not go out. Read the supplier back to check both settings.
+
+Create a placeholder supplier for each reward in a new campaign, so a test person earns the reward
+and receives the reward email before your fulfillment exists. Replace it when your fulfillment is
+ready.
 
 ## Add the Experiences
 
