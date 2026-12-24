@@ -112,8 +112,10 @@ name, keep the row whose `source_client_short_name` is `extole-components-v10`.
 | A business event that another business event in the campaign starts | `template_tracked_business_event`. Its **Triggered By** selects from its own campaign. |
 | Reward | `reward_core` |
 
-A copy brings the children of its source. A named business event arrives with its `event_id` data
-item, `reward_core` arrives with its reward rules, and **Publish Event Data** arrives with a person
+A copy brings the children of its source. A named business event and
+`template_tracked_business_event` arrive with a unique event key named `event_id`, which reads a
+field of that name. A business event uses one key, so delete it when you add a key of your own.
+`reward_core` arrives with its reward rules, and **Publish Event Data** arrives with a person
 identification. To see what a source brings, pass the `campaign_id` of its row to
 [Get a built campaign](/api-reference/campaigns/get-a-built-campaign). A child's
 `component_references` holds its parent's id, and `installed_into_socket` names the socket.
@@ -291,11 +293,16 @@ For a call-to-action:
    `redirectToPromoteDestination` to `true`. Copy `promote_destination` into the `clickBehavior`
    socket of `promotion_clicked`, and set its `promoteDestinationUrl` to that page.
 
-Set each email's `subject`, `heading`, `subheading`, and `message` for the program, in each language
-key the source has. On a reward email, `rewardRedemptionButtonText` and
-`rewardRedemptionButtonDestination` set the button. When the button has no page to open, set
-`isShowRedemptionButton` to `false`, and when the reward has no code, set `isShowCouponCode` to
-`false`.
+Set each email's `subject`, `preview`, `heading`, `subheading`, and `message` for the program, in each
+language key the source has. `preview` is the line that an inbox shows beside the subject. Set the
+button too, or hide it when it has no page to open:
+
+- On a reward email, `rewardRedemptionButtonText` and `rewardRedemptionButtonDestination` set the
+  button, and `isShowRedemptionButton` set to `false` hides it. A reward email also has `reminder`, a
+  line under the message that arrives with standard text. When the reward has no code, set
+  `isShowCouponCode` to `false`.
+- On a promotion, progress, or reminder email, `buttonText` sets the button, and `isShowButtonCta`
+  set to `false` hides it.
 
 To show a first name, start the text with `handlebars@runtime:` and use the field that the source's
 own copy uses: `advocate.firstName` in a share email, for the person who shares, and

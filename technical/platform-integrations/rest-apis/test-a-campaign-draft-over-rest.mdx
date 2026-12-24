@@ -27,6 +27,11 @@ To test a draft's rewards, use the campaign sandbox with the `production` contai
 supplier it names, with its value. With the `test` container, every reward comes from your account's
 test reward supplier, whose value can be 0.
 
+The `production` container is the one that your dashboards and reports count, so keep a list of the
+test people. A supplier with real value issues a real reward there, so give each reward a
+[placeholder supplier](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#use-a-placeholder-supplier-until-fulfillment-is-connected)
+before you test.
+
 ## Send an Event to a Sandbox
 
 ### Consumer Events
@@ -75,7 +80,9 @@ To test a time window, give a server event an `event_time` in ISO 8601. Extole r
 at that time. Move the earlier events into the past and send the last one with the present time,
 as a live event arrives, instead of dating an event in the future. The **Recent Activity Window**
 and **Minimum Action Age** of **Has Taken Action** count back from the time of the event being
-evaluated, so a back-dated event lands inside or outside them as it would have on that date.
+evaluated, so a back-dated event lands inside or outside them as it would have on that date. To test
+a **Calendar Period**, date the last event in the past too: two actions a few days apart, on each
+side of the end of a month, do not count together.
 **Reward Limit** counts rewards by when they were earned, which is when Extole processed the event.
 
 A window counts back from the event and has no end, so it also counts a later-dated event that is
@@ -159,9 +166,11 @@ event is processed in full:
 To check a test, read each test person's events and rewards. A person's steps show the container
 each event was recorded in.
 
-To show that a reward at a count holds when events arrive together, as they do from a file, send
-one test person's first event, then send the rest at the same moment, one more than the count
-needs. The person has the reward the number of times the program allows.
+To show that a reward at a count or a total holds when events arrive together, as they do from a
+file, send one test person's first event. Then send the others at the same moment, so that the
+person has one event more than the goal needs, such as four events for a count of three. Give each
+event its own value for the unique event key. The person then has the reward the number of times
+the program allows.
 
 To show that a repeated event counts once, send one test event again with the same data. The person
 then has one of each business event that it starts, those that other business events trigger
