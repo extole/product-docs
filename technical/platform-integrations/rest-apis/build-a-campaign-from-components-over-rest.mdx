@@ -202,6 +202,7 @@ the same request:
 | **Publish Event Data** | `internal_event_publisher` | `actions` on a business event | `targetRole`: the component id of the role that receives the event. Its `personIdentification` socket arrives with `person_identified_by_referral_relationship`. To use another, delete that one and copy `person_identified_by_identity_key`, `person_identified_by_alternate_person_key`, or `person_identified_by_extole_person_id`. |
 
 - A duration, such as a window or a delay, is an ISO 8601 duration: `PT720H` is 30 days.
+- `calendarPeriod` is `MONTH`, `QUARTER`, or `YEAR`.
 - `countMatches` is a list of numbers. `[1]` requires that no other event is in the window. For a
   reward at a count, use `countMin`.
 - A data item reads the field that has its own name, from your event or from the business event that
@@ -242,12 +243,14 @@ For a reward that a person can earn once in each month, quarter, or year, as
 [Pay Once at a Count](/technical/configuring-extole/building-a-marketing-campaign#pay-once-at-a-count)
 describes, add a `business_event_data` item to the business event that earns the reward. Name it,
 such as `reward_period`, and set its `valueExpression` to the period of the event in your account's
-time zone. This one returns the month, as text such as `2026-12`. For a year, keep the first 4
-characters. For a quarter, return the year and the quarter that the month is in:
+time zone. This one returns the month, as text such as `2026-12`:
 
 ```javascript
 javascript@runtime:String(context.getGlobalServices().getDateService().toClientTimezone(context.getCauseEvent().getEventTime())).substring(0, 7)
 ```
+
+For a year, keep the first 4 characters. For a quarter, return the year and the quarter that the
+month is in.
 
 On the reward, set `rewardBehavior` to `EVERY_UNIQUE_ACTION` and `uniqueRewardDataParameter` to
 `reward_period`. When the reward also needs a count, copy `has_taken_action` into its `rewardRules`,

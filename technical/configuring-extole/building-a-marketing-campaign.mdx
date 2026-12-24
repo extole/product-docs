@@ -60,12 +60,13 @@ parts, in this order, and each program uses the ones it has:
 | The invited person arrives | `share_clicked` | A copy of the `new_customer` journey, in the invited person's role |
 | The invited person acts | One for each action | A journey for each stage, in the invited person's role |
 | One person's actions count for another | One that the published event starts | A later journey in the role of the person who earns the reward |
+| A person earns a reward | The business event that earns it | The reward goes on that person's role, and follows the business event |
 
 - **Every program has a promotion**, even when its description leaves it out. The promotion records
   how a person found the program.
 - **A program in which one person brings in another has an invitation.** The share link ties the two
   people, so the invited person's events need no identifier for the person who invited them.
-- **When your systems already know how the people are tied**, such as the members of one household,
+- **When your systems already know how the people are tied**, such as the members of one team,
   leave the invitation out. Send an identifier for the other person in the event, as
   [Reward One Person for What Another Person Does](#reward-one-person-for-what-another-person-does)
   describes.
@@ -111,12 +112,13 @@ work together.
 
 ### Which Actions Count
 
-These rules decide whether a business event is recorded, or which recorded events a rule reads.
+These rules decide whether a business event is recorded, which recorded events a rule reads, or
+which event can earn the reward.
 
 | The condition | Put it in the campaign as |
 |---|---|
 | Each record counts once | A unique event key on the business event's data, and the same key on each business event that it triggers. See [Count Each Record Once](#count-each-record-once). |
-| The action that earns the reward has a minimum amount | **Event Data Number Comparison** in the reward's trigger rules, on the data item that holds the amount. It reads only the event being evaluated. **Event Value Greater Than** passes only above its number. |
+| The action that earns the reward has a minimum amount | **Event Data Number Comparison** in the reward's trigger rules, on the data item that holds the amount, with greater than or equal to. It reads only the event being evaluated. **Event Value Greater Than** passes only above its number. |
 | Each action in a count has a minimum amount | **Value is greater than** on **Has Taken Action**. It takes a whole number, and includes the number you set. It selects which events on the profile count, so a smaller event after enough larger ones passes too. When the last one must also have the amount, add the rule above. |
 | Only after another action | **Has Taken Action** on the earlier action, as a trigger rule on the later action's business event. An action that comes too early is not recorded, so no count or total includes it. The rule passes when the earlier action is on the profile, whatever its date, so it checks the order in which the events arrive. |
 | At least some time after another action | **Minimum Action Age** on that trigger rule. The earlier event counts only when it is at least that old. |
@@ -126,7 +128,7 @@ These rules decide whether a business event is recorded, or which recorded event
 
 ### Whether the Person Has Done Enough
 
-These rules go on the reward.
+Put these on the reward, unless a business event or a journey needs the condition itself.
 
 | The condition | Put it in the campaign as |
 |---|---|
@@ -143,11 +145,13 @@ These rules go on the reward.
 | The condition | Put it in the campaign as |
 |---|---|
 | Once for each person | **Reward Behavior** **First Action**, the default. When **Publish Event Data** starts the reward itself, the key is the person who acted, so the reward is earned once for each of them. |
-| Once for each record, group, or period | **Reward Behavior** **Every Unique Action**, with **Unique Reward Data Parameter** set to the data item that names the record, group, or period. |
-| Each time, with or without a limit | **Reward Behavior** **Every Action**, and a **Reward Limit** with **Maximum Count** and **Recent Activity Window** to cap it. A campaign with more than one reward sets **Applicable Reward Name** on each limit, so that each limit counts its own reward. |
+| Once for each record, group, or calendar period | **Reward Behavior** **Every Unique Action**, with **Unique Reward Data Parameter** set to the data item that names the record, group, or calendar period. |
+| Each time | **Reward Behavior** **Every Action**. |
+| Up to a number of times, in all or in a number of days | **Reward Behavior** **Every Action**, and a **Reward Limit** with **Maximum Count** and **Recent Activity Window**. The window counts back from the present, so it does not start again with a new month. A campaign with more than one reward sets **Applicable Reward Name** on each limit, so that each limit counts its own reward. |
+| Up to a number of times in a calendar period | **Reward Behavior** **Every Action**, and an expression that compares the position of the action in the period. See [Pay Once at a Count](#pay-once-at-a-count). |
 | A limit on the value in a year | **Annual Reward Value Limit**, with the month and day the year starts. It adds the person's rewards of the same value type, such as USD or points, from every program in the account. Set its **Scope** to count one program or one campaign. |
 | A percentage of an amount | A reward supplier that calculates its value from the value of the business event that earns the reward. The percentage, the smallest amount, and the largest amount are settings of the supplier. See [Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#give-each-reward-a-supplier-a-delivery-and-an-email). |
-| Different rewards for different people or amounts | A reward for each one, with the rule that selects it on each reward. |
+| Different rewards for different people or amounts | A reward for each one, with the rule that selects it on each reward. For ranges of an amount, each rule needs both ends of its range, or a large amount earns more than one reward. |
 | After a waiting period, or only when the action is not undone | **Pending Period** on the reward. See [Hold a Reward Until the Action Is Final](#hold-a-reward-until-the-action-is-final). |
 
 ### Compare and Add Values
@@ -213,11 +217,15 @@ action's business event triggers. Put **Has Taken Action** on the second one as 
 have it count the first. The count includes the action being evaluated:
 
 - **At least some time has passed**: a **Recent Activity Window** of that time, and **Exact Count** 1,
-  so that no other action is in the window.
+  so that no other action is in the window. A person's first action passes too. To leave it out, add
+  a second **Has Taken Action** with **Minimum Count** 2 and no window.
 - **At most some time has passed**: a **Recent Activity Window** of that time, and **Minimum Count** 2,
-  so that an earlier action is in the window.
+  so that an earlier action is in the window. A person's first action does not pass.
+- **Between two times**: both rules on the same business event, each with its own window.
 
-Use both for a range. A person's first action passes the first rule and does not pass the second.
+Two actions that arrive together can each count the other. The first rule can then pass for neither
+of them, and the second can pass for both. When that can happen, such as with an uploaded file, use
+an expression that sorts the actions by time.
 
 ### Count Each Record Once
 
@@ -245,8 +253,9 @@ describes how keys work.
 
 A **Pending Period** holds a reward for a time after the event that earns it. Leave **Pending Period
 Start** blank, so that the period starts at that event. When the period ends, Extole runs the
-reward's rules again. A condition on how the reward was earned, such as a window from an earlier
-action, can fail by then, so put it on the business event that earns the reward, as a trigger rule.
+reward's rules again. So put a condition on how the reward was earned, such as a window from an
+earlier action, on the business event that earns the reward, as a trigger rule. Extole then checks
+it once, when the event takes place.
 
 When the action can be undone, such as by a cancellation or a return:
 
@@ -259,8 +268,8 @@ When the action can be undone, such as by a cancellation or a return:
 The rule reads every one of those events in the window. To read only the one for the record that
 earns the reward, use an **Expression Reward Rule** that compares the record's ID.
 
-After a reward is earned, the campaign does not take it back or reduce it. Correct it in the system
-that holds the reward.
+After a reward is earned, the campaign does not take it back or reduce it, and the action that undoes
+the first one does not make a negative reward. Correct it in the system that holds the reward.
 
 ### Count Earlier Activity
 
@@ -280,11 +289,10 @@ either, write the condition as an expression.
 
 ## Write a Condition as an Expression
 
-An expression evaluates a condition that needs more than a count, a total, or a window. It compares
-events with each other: how many distinct values they hold, whether they follow each other without a
-gap, how far each is from a start of its own, or which of them an earlier reward already used. Your
-systems still send plain events. The expression reads the business events on the person's profile
-and returns `true` when the condition holds.
+An expression evaluates a condition that needs more than a count, a total, or a window. It can compare
+the fields of several events, count distinct values, and check the order of events or the time
+between them. Your systems still send plain events. The expression reads the business events on the
+person's profile and returns `true` when the condition holds.
 
 Two rules hold an expression: **Expression Reward Rule** on a reward, and **Custom Expression Rule**
 among the trigger rules of a business event, where **Show Expert** shows the expression. Use the one
@@ -326,10 +334,11 @@ javascript@runtime:(function () {
 })()
 ```
 
-The first part, which collects the events, stays the same for any condition. Change what each item
-keeps and what the last lines compare:
+Keep this structure for other conditions. Change the event it collects, the fields that each item
+keeps, and what the last lines compare:
 
-- **A position in a period**: count only the events in the period of the current one.
+- **A position in a period**: count only the events in the period of the current one. For the first
+  few, compare the position with a maximum, such as `position <= 2`.
 - **A number of distinct values**: add the field to each item, and compare how many values differ.
 - **A total**: add the values up to the current event, and compare the total before it with the total
   after it, so that only the event that crosses the amount passes.
