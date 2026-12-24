@@ -5,12 +5,15 @@ name: pr-judge
 # `validate` proves the Mintlify site builds. The deterministic floor and claim checks sort the
 # queue so fixable defects go back to the author and the docs owner sees reserved questions only.
 #
+# A product gap the judge records gets an ENG ticket for Garry or Ada: product-gaps.yml files it
+# after this run, from `main`, so no secret but the judge's own reaches pull request code.
+#
 # It merges nothing. `main` still requires a green `validate` and one approving review.
 # The check never fails on a verdict — the label and comment are the signal.
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, edited]
+    types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]
   workflow_dispatch:
     inputs:
       pull_request:
@@ -34,13 +37,16 @@ permissions:
   statuses: write
 
 concurrency:
-  group: pr-judge-${{ github.event.pull_request.number || inputs.pull_request }}
+  group: pr-judge-${{ github.event.pull_request.number || inputs.pull_request }}${{ github.event.label && github.event.label.name != 'conversation-unproven' && '-other-label' || '' }}
   cancel-in-progress: true
 
 jobs:
   judge:
     name: Docs PR judge (v2)
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.pull_request.draft == false
+          && (!github.event.label || github.event.label.name == 'conversation-unproven'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
