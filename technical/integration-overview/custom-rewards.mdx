@@ -27,8 +27,8 @@ If the reward is a coupon code, a gift card, or cash through a supported partner
 | `FULFILLED` | Your system applied the reward and told Extole. |
 | `SENT` | The reward email went out, or you marked the reward as sent. |
 | `REDEEMED` | The person used the reward. |
-| `FAILED` | You marked the reward failed, or it was not fulfilled in time. A failed reward can still be fulfilled later. |
-| `CANCELED`, `REVOKED`, `EXPIRED` | Final states. The reward cannot move again. |
+| `FAILED` | You marked the reward failed, or it was not fulfilled in time. With the default state transitions, a failed reward can still be fulfilled later. |
+| `CANCELED`, `REVOKED`, `EXPIRED` | Final states. With the default state transitions, the reward cannot move again. |
 
 ## Configure a Custom Reward
 
@@ -36,16 +36,16 @@ If the reward is a coupon code, a gift card, or cash through a supported partner
 2. Click **+ New Custom Reward**.
 3. Enter a **Name**.
 4. Under **Reward Details**, set:
-   - **Denomination**: the unit of the value, such as USD, points, months, or percent off.
+   - **Unit**: the unit of the value, such as USD, points, months, or percent off.
    - **Reward Type**: **Account Credit** or **Loyalty Points**.
    - **Reward Expiration**, if the reward should expire.
-5. Under **Value Calculation**, choose **Fixed Value** for the same amount every time, or **Dynamic Value** for a percentage of the purchase value, with an optional **Minimum reward** and **Maximum reward**.
+5. Under **Value Calculation**, choose **Fixed Value** for the same amount every time, or **Dynamic Value** for a percentage of the purchase value, with a required **Minimum reward** and **Maximum reward**.
 6. Under **Fulfillment**, choose how the reward is fulfilled:
    - **Auto Fulfill**: Extole marks the reward fulfilled as soon as it is earned. Choose this when your system only needs to be told about the reward and never reports back.
    - **Manual Fulfill**: the reward stays `EARNED` until your system fulfills it. Choose this when you want Extole to know the reward was actually applied. You can also set **Alert if not fulfilled in** and **Fail if not fulfilled in** a number of days.
 7. Under **Rate Limits**, set the hourly and daily counts that should trigger an alert.
 8. Optionally, set a **Partner Reward Supplier ID**. This is your own identifier for the reward, and it is returned on every reward from this supplier, so your system can tell which reward to apply.
-9. Save the reward, then use it in your campaign.
+9. Click **Create**, then use the reward in your campaign.
 
 <Warning>
 **Auto Fulfill** is selected by default on a new custom reward. If your system reports each fulfillment back to Extole, select **Manual Fulfill** before you save.
@@ -84,7 +84,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 - `reward_supplier_type` (required): always `CUSTOM_REWARD` for a custom reward.
 - `type` (required): **Reward Type**, either `ACCOUNT_CREDIT` or `LOYALTY_POINTS`.
 - `name`: the reward's **Name** in My Extole.
-- `face_value_type` (required): **Denomination**, such as `USD`, `POINTS`, `MONTH`, or `PERCENT_OFF`.
+- `face_value_type` (required): the **Unit** in My Extole, such as `USD`, `POINTS`, `MONTH`, or `PERCENT_OFF`.
 - `face_value_algorithm_type`: **Value Calculation**. `FIXED` is a fixed value. `CASH_BACK` is a dynamic value, a percentage of the purchase value, set with `cash_back_percentage`, `cash_back_min`, and `cash_back_max` in place of `face_value`.
 - `face_value`: the amount of a fixed-value reward.
 - `auto_fulfillment_enabled`: `true` for **Auto Fulfill**, `false` for **Manual Fulfill**. Through the API it defaults to `false`, which is the opposite of the My Extole default.
@@ -118,7 +118,7 @@ Call the custom reward endpoints on the Server to Extole API with a server acces
 | Endpoint | Use it to |
 |---|---|
 | [`POST /v2/rewards/custom-reward/{reward_id}/fulfilled`](/api-reference/rewards/mark-custom-reward-fulfilled) | Mark the reward fulfilled. Sends the reward email if **Send reward email when this reward is fulfilled** is on. |
-| [`POST /v2/rewards/custom-reward/{reward_id}/fulfilled_and_sent`](/api-reference/rewards/mark-custom-reward-fulfilled-and-sent) | Mark the reward fulfilled and delivered in one call, when you send your own notification. `partner_reward_id` and `email` are required. Extole does not send a reward email. |
+| [`POST /v2/rewards/custom-reward/{reward_id}/fulfilled_and_sent`](/api-reference/rewards/mark-custom-reward-fulfilled-and-sent) | Mark the reward fulfilled and delivered in one call, when you send your own notification. `partner_reward_id` and `email` are optional. Extole does not send a reward email. |
 | [`POST /v2/rewards/custom-reward/{reward_id}/sent`](/api-reference/rewards/mark-custom-reward-sent) | Mark a fulfilled reward as sent. |
 | [`POST /v2/rewards/custom-reward/{reward_id}/redeemed`](/api-reference/rewards/mark-custom-reward-redeemed) | Mark the reward as used. |
 | [`POST /v2/rewards/custom-reward/{reward_id}/failed`](/api-reference/rewards/mark-custom-reward-failed) | Mark the reward failed, with a `message` saying why. |
@@ -173,7 +173,7 @@ A reward webhook can fulfill or fail the reward from your endpoint's response, s
 Extole checks for unfulfilled custom rewards every hour:
 
 - With **Alert if not fulfilled in** set, users subscribed to reward notifications get "An earned reward has not been fulfilled after X days." See [What to Do When You Get a Notification](/guides/notifications-and-troubleshooting/platform-and-admin/what-to-do-when-you-get-a-notification).
-- With **Fail if not fulfilled in** set, the reward moves to `FAILED`. You can still fulfill it afterwards.
+- With **Fail if not fulfilled in** set, the reward moves to `FAILED`. With the default state transitions, you can still fulfill it afterwards.
 
 ## Receive Custom Rewards in Your Systems
 
