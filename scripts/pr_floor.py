@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from closing_references import armed_references
 import reason_ab
+from replay_probe import filesystem_command
 
 REQUIRED_CHECK = "validate"
 MECHANISM_PREFIXES = (
@@ -422,7 +423,7 @@ def mcp_rg_pages(host: str, string: str) -> list[str]:
         "method": "tools/call",
         "params": {
             "name": "query_docs_filesystem_extole_documentation",
-            "arguments": {"command": f"rg -ilF {json.dumps(string)} /"},
+            "arguments": {"command": filesystem_command(string)},
         },
     }
     request = urllib.request.Request(
@@ -536,7 +537,7 @@ def compute_floor(
     for key, pattern in BODY_LINE_PATTERNS.items():
         if not pattern.search(body):
             floor.body_lines_missing.append(key)
-    decision = reason_ab.decide(body, pull["reason_ab"], head_sha)
+    decision = reason_ab.decide(body, pull["reason_ab"], pull.get("labels_a_person_added") or [], pull.get("agent_conversation"))
     floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
     floor.send_back_rounds = pull["send_back_rounds"]
     floor.author_paused = pull.get("author_paused", False)
