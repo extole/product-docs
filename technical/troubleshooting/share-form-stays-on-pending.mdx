@@ -1,0 +1,43 @@
+---
+title: "Share Form Stuck in the Pending State"
+description: "Find out why the submit button in your share experience keeps showing the pending message and how to check for a failed profile update or a script error."
+---
+
+## Overview
+
+The form's submit button shows a pending message when the share experience starts a profile update. In Flow Builder campaigns, **Submit Button Pending Text** sets the message. For example, the English default is **PENDING** in the Refer a Friend theme and **Pending** in ambassador themes.
+
+If the button stays in the pending state, check whether every part of the profile update failed or the share experience's script stopped.
+
+## How a Submit Finishes
+
+An advocate can click the submit button or press **Enter** in the email field. Pressing **Enter** submits the form only if the details are valid and the email address differs from the saved address.
+
+The script sends only the details that differ from the advocate's saved profile. If nothing changed, it skips the profile update and checks for a share link.
+
+The script reuses an existing share link. It requests a new link only if the profile has an email address and the advocate has neither a share link nor a share code.
+
+- **The advocate can share.** The share experience shows their share link and share options.
+- **Extole returns no share link.** The request for a share link fails or returns no share link, for example because the advocate is not eligible. The share experience shows your ineligibility message.
+
+In both cases, the button leaves the pending state. Two problems can keep it there.
+
+- **Every part of the profile update fails.** The script saves the advocate's details in separate parts, such as the profile fields and the profile parameters. If every part fails, the script never checks for a share link. If at least one part returns an updated profile, the script checks for a share link.
+- **The script stops** before it gets an answer.
+
+## Find What Stopped the Submit
+
+1. Open the share experience in a desktop browser and open the browser's developer console.
+2. Submit the form with the details that leave the button in the pending state.
+3. Look for an error in the console, and for a request to Extole that failed in the browser's network panel.
+
+A failed request points to the profile update. An error in the console points to the script. When the creative has been edited by hand, compare its files with the library template the component was installed from, and start with the files that differ. The share experience's script for the share link looks for the element that the `share-link` partial in `panel-home.html` renders. If the template no longer includes that partial, the script fails while the share experience starts, and the scripts that start after it never run.
+
+## What to Do
+
+When an edit stopped the script, restore what the edit removed, or change the script so that it no longer needs it. Make the change in the campaign's draft and check the share experience in the draft before you publish: submit once as an eligible advocate and once as an advocate who is not eligible.
+
+## Related
+
+- [Quick Troubleshooting Guide](/guides/notifications-and-troubleshooting/troubleshooting/quick-troubleshooting-guide)
+- [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience)

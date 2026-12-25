@@ -7,7 +7,7 @@ description: "Customize the format and authentication method of your webhooks as
 
 [//]: # "How does Extole user webhooks?"
 
-Extole webhooks submit real-time data about your participants and their journey through programs to your own HTTPS endpoints. Extole webhooks support a variety of authentication methods and can be customized to format the request body as needed. Our Support Team is available and equipped to help you customize your webhooks.
+Extole webhooks submit real-time data about your participants and their journey through programs to your own HTTPS endpoints. Extole webhooks support a variety of authentication methods and can be customized to format the request body as needed.
 
 [//]: ___
 
@@ -17,10 +17,10 @@ Extole webhooks submit real-time data about your participants and their journey
 
 You can create a webhook in any of these ways:
 
+- **With Extole Chat:** ask [Extole Chat](/product/extole-chat/index) to create the webhook, and give it the name and URL.
 - **In My Extole:** go to [Tech Center](https://my.extole.com/tech-center) > [Outbound Webhooks](https://my.extole.com/tech-center/outbound-webhooks) and click **+ New Webhook**.
 - **Over the API:** send [Create a Webhook](/api-reference/webhooks/create-a-webhook) (`POST /v6/webhooks`) with an access token that has the `CLIENT_ADMIN` scope.
 - **With the Extole CLI:** run `extole webhooks create --name "Order Events" --url https://api.example.com/hook`. See [Extole CLI](/technical/extole-ai-tools/extole-cli/index).
-- **With Extole Chat:** ask [Extole Chat](/product/extole-chat/index) to create the webhook, and give it the name and URL.
 
 A webhook takes these fields:
 
@@ -44,6 +44,26 @@ These authorization options are configurable within the [Security Center](https:
 [//]: ___
 
 ![Screenshot showing These authorization options are configurable within the Security Center in your My Extole account under the Keys section.](/images/extole/1677caf608494119b4ad5b1ec8ed3016598dbbefd1f218fc032a60efb214fb00.png)
+
+### Replace a Client Key's Secret
+
+When a partner's client secret, password, or token is about to expire, give Extole the new one before the old one stops working. The partner sets the expiry date. The client key in Extole doesn't show it.
+
+#### Find the Key and Its Webhooks
+
+- **In My Extole:** the **Keys** section of the [Security Center](https://my.extole.com/security-center) lists your keys. To see which key a webhook uses, open the webhook in **Tech Center** > **Outbound Webhooks**, open its **Webhook actions** menu, and click **Edit**. The key is under **Client Key**.
+- **Over the API:** [List Client Keys](/api-reference/security-keys/list-client-keys) (`GET /v2/settings/security/keys`) returns each key's `id`, `name`, and `algorithm`, with the secret masked. [List Built Webhooks](/api-reference/webhooks/list-built-webhooks) (`GET /v6/webhooks/built`) returns each webhook's `client_key_id`. Every webhook whose `client_key_id` matches the key's `id` uses that key.
+
+A webhook's `request` expression can also name a key by its `id`, so check those expressions too.
+
+#### Put the New Secret in Extole
+
+Choose one of these ways. In My Extole, you need full Admin access. Over the API, use an access token with the `CLIENT_ADMIN` scope.
+
+- **Update the key over the API.** Send [Update Client Key](/api-reference/security-keys/update-client-key) (`PUT /v2/settings/security/keys/{key_id}`) with the key's `algorithm` and the new secret as `key`. The key keeps its `id`, so every webhook that uses it uses the new secret. For an `SSL_PKCS_12` certificate, or the password on an `OAUTH_SFDC_PASSWORD` key, create a new key instead.
+- **Create a new key in My Extole.** The Security Center doesn't edit an existing key. Click **+ New Key**, enter the new secret with a new **Key Name** and **Partner Key ID**, and keep the old key's other values. The Security Center doesn't show all of them, so read them with List Client Keys. Then edit each webhook that used the old key and choose the new one under **Client Key**. Some integrations, such as Braze and Listrak, take the key from a setting on the integration component. For those, select the new key in that setting instead of editing the webhook. If a `request` expression names the old key's `id`, change it to the new one.
+
+Enter the secret in My Extole or send it to the API yourself. [Don't send it in an email, a chat, or a support ticket](/api-reference/getting-started/authentication-overview#security-best-practices).
 
 ## Advanced Configuration
 
@@ -254,4 +274,4 @@ You will receive alerts from the Extole system if persistent failures are detect
 2. Ensure your system can handle concurrent retries or fallback gracefully.
 3. Avoid long response times, which may result in timeouts and trigger retries.
 
-By handling 5xx errors effectively on your end, you ensure minimal data loss and uninterrupted integration with Extole's systems. You can set the retry schedule yourself when you create the webhook. For help setting up alert forwarding, contact your Extole implementation manager.
+By handling 5xx errors effectively on your end, you ensure minimal data loss and uninterrupted integration with Extole's systems. You can set the retry schedule yourself when you create the webhook. To choose who receives these alerts and how, see [Subscribing to My Extole Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications). Webhook alerts are in the **Technical** category.
