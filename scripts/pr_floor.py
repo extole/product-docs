@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from closing_references import armed_references
 import reason_ab
+from replay_probe import filesystem_command
 
 REQUIRED_CHECK = "validate"
 MECHANISM_PREFIXES = (
@@ -133,12 +134,17 @@ def section_headings_from_patch(patch: str) -> set[str]:
 
 def validate_check(repo: str, sha: str) -> tuple[str | None, bool]:
     try:
-        runs = gh_json([
-            "api", f"repos/{repo}/commits/{sha}/check-runs", "--paginate",
-            "--jq", f'[.check_runs[] | select(.name == "{REQUIRED_CHECK}")]',
+        pages = gh_json([
+            "api", f"repos/{repo}/commits/{sha}/check-runs", "--paginate", "--slurp",
         ])
     except Exception as error:  # noqa: BLE001
         return None, False
+    runs = [
+        row
+        for page in pages or []
+        for row in page.get("check_runs") or []
+        if row.get("name") == REQUIRED_CHECK
+    ]
     if not runs:
         return None, False
     latest = max(runs, key=lambda row: row.get("started_at") or "")
@@ -255,12 +261,12 @@ def other_open_on_paths(repo: str, number: int, paths: set[str]) -> dict[str, li
     for row in open_prs or []:
         if row["number"] == number:
             continue
-        detail = gh_json([
-            "api", f"repos/{repo}/pulls/{row['number']}/files", "--paginate",
-            "--jq", "[.[].filename]",
-        ])
+        changed = {
+            entry["filename"]
+            for entry in gh_json(["api", f"repos/{repo}/pulls/{row['number']}/files", "--paginate"]) or []
+        }
         for path in paths:
-            if path in detail:
+            if path in changed:
                 by_path[path].append({"number": row["number"], "title": row.get("title", "")})
     return by_path
 
@@ -281,10 +287,12 @@ def preview_host_from_comments(comment_bodies: list[str]) -> str | None:
 
 
 def mintlify_preview_host(repo: str, number: int, branch: str) -> str | None:
-    bodies = gh_json([
-        "api", f"repos/{repo}/issues/{number}/comments", "--paginate",
-        "--jq", '[.[] | select(.user.login == "mintlify[bot]") | .body]',
-    ]) or []
+    comments = gh_json(["api", f"repos/{repo}/issues/{number}/comments", "--paginate"]) or []
+    bodies = [
+        comment.get("body") or ""
+        for comment in comments
+        if (comment.get("user") or {}).get("login") == "mintlify[bot]"
+    ]
     return preview_host_from_comments(bodies) or preview_host(branch)
 
 
@@ -415,7 +423,7 @@ def mcp_rg_pages(host: str, string: str) -> list[str]:
         "method": "tools/call",
         "params": {
             "name": "query_docs_filesystem_extole_documentation",
-            "arguments": {"command": f"rg -ilF {json.dumps(string)} /"},
+            "arguments": {"command": filesystem_command(string)},
         },
     }
     request = urllib.request.Request(
@@ -529,7 +537,7 @@ def compute_floor(
     for key, pattern in BODY_LINE_PATTERNS.items():
         if not pattern.search(body):
             floor.body_lines_missing.append(key)
-    decision = reason_ab.decide(body, pull["reason_ab"], head_sha)
+    decision = reason_ab.decide(body, pull["reason_ab"], pull.get("labels_a_person_added") or [], pull.get("agent_conversation"))
     floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
     floor.send_back_rounds = pull["send_back_rounds"]
     floor.author_paused = pull.get("author_paused", False)
