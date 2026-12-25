@@ -3,7 +3,7 @@ title: "Custom Rewards"
 description: "Use a custom reward when your own systems deliver the reward. Configure it in My Extole, fulfill it by API call or by event, and receive earned rewards through webhooks, reports, or the Rewards API."
 ---
 
-# Overview
+## Overview
 
 A custom reward is a reward that Extole tracks and your own systems deliver. Extole decides who earned what and when, based on your program's reward rules. Your systems then apply the reward, for example as an account credit, and tell Extole it has been fulfilled.
 
@@ -77,7 +77,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
   "missing_fulfillment_auto_fail_delay_ms": 604800000,
   "limit_per_hour": 100,
   "limit_per_day": 1000,
-  "partner_reward_supplier_id": "REFERRAL-CREDIT-25"
+  "partner_reward_supplier_id": "referral_credit_25"
 }
 ```
 
@@ -98,7 +98,7 @@ The response is the new reward supplier. Its `reward_supplier_id` is the ID you 
 
 ## Manually Fulfill Custom Rewards
 
-With **Manual Fulfill**, your system tells Extole when each reward has been applied. Fulfilling a reward stops the missing-fulfillment alert and auto-fail. If reward emails are on, it also sends the reward email.
+With **Manual Fulfill**, your system tells Extole when each reward has been applied. The missing-fulfillment alert and auto-fail act only on rewards that are still `EARNED`, so a fulfilled reward no longer counts toward the alert and is never auto-failed. Of the API calls below, `fulfilled` sends the reward email when **Send reward email when this reward is fulfilled** is on, and `fulfilled_and_sent` never sends it.
 
 You can't fulfill a custom reward from the reward's page in My Extole. Use an API call or an event.
 
@@ -129,8 +129,8 @@ Content-Type: application/json
 Authorization: Bearer YOUR_ACCESS_TOKEN
 
 {
-  "partner_reward_id": "CREDIT-12345600",
-  "cost_code": "REFERRAL-2026",
+  "partner_reward_id": "txn_12345600",
+  "cost_code": "referral_2026",
   "message": "Credit applied to account"
 }
 ```
@@ -143,7 +143,7 @@ The response is the reward with `"state": "FULFILLED"`. A reward can only move a
 
 ### Fulfill with an Event
 
-If your system already sends events to Extole, it can fulfill a reward with an event instead of a separate API call. Your Extole team adds a **Fulfill Reward** action to your campaign. The action runs on an event name you choose and reads the reward ID from the event's data.
+If your system already sends events to Extole, it can fulfill a reward with an event instead of a separate API call. Add a fulfill-reward action to the campaign step that runs on the event you send, with the [Create a fulfill-reward action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-fulfill-reward-action) endpoint. The action reads the reward ID from the event's data.
 
 Then send that event for the person who earned the reward, carrying the `reward_id`, with the [Submit an event](/api-reference/events/submit-an-event) endpoint:
 
@@ -157,12 +157,12 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
   "data": {
     "email": "advocate@example.com",
     "reward_id": "3e2b3f73d1031dbd644b2a7a",
-    "partner_reward_id": "CREDIT-12345600"
+    "partner_reward_id": "txn_12345600"
   }
 }
 ```
 
-The event name and data fields in the example are placeholders. Use the ones your Extole team configured on the action. The event must identify the person who owns the reward, by `email`, `partner_user_id`, or `person_id`. If it identifies someone else, the reward is not fulfilled. The event can also come from any other event source, such as a [file-based event upload](/technical/platform-integrations/files/file-based-events).
+The event name and data fields in the example are placeholders. Use the event name of your campaign step and the data fields your fulfill-reward action reads. The event must identify the person who owns the reward, by `email`, `partner_user_id`, or `person_id`. If it identifies someone else, the reward is not fulfilled. The event can also come from any other event source, such as a [file-based event upload](/technical/platform-integrations/files/file-based-events).
 
 ### Fulfill from Your Webhook's Response
 
@@ -180,7 +180,7 @@ Extole checks for unfulfilled custom rewards every hour:
 | Option | Best for | How it works |
 |---|---|---|
 | [Reward webhooks](/technical/platform-integrations/webhooks/reward-webhooks) | Applying rewards in real time | Extole posts each reward state change to your endpoint. Filter by state, such as **Earned**, and by reward. Set it up under **Tech Center** > **Outbound Webhooks**. |
-| Rewards API | Scheduled jobs that poll | Your system calls [List rewards](/api-reference/rewards/list-rewards) (`GET /v2/rewards`) or [List person rewards](/api-reference/persons/list-person-rewards) (`GET /v5/persons/{person_id}/rewards`) and fulfills what it finds. |
+| Rewards API | Scheduled jobs that poll | Your system calls [List rewards](/api-reference/rewards/list-rewards) (`GET /v2/rewards`) or [List person rewards](/api-reference/persons/list-person-rewards) (`GET /v5/persons/{person_id}/rewards`) and fulfills what it finds. For a daily job that applies account credits, see [How to Reward with Account Credits](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-account-credits). |
 | [Reports](/guides/dashboards-and-reporting/report-types/recommended-reports/rewards-reporting) | Batch processing and reconciliation | Schedule a rewards report, such as the [Earned Rewards Report](/guides/dashboards-and-reporting/report-types/rewards-reports/earned-rewards-report), and deliver it to [your SFTP server](/guides/dashboards-and-reporting/integrating-reports/sending-reports-to-an-external-sftp) or [Extole's SFTP server](/guides/dashboards-and-reporting/integrating-reports/using-extole-s-sftp-server). You can also run reports with the [asynchronous reporting API](/technical/platform-integrations/rest-apis/asynchronous-reporting-api), starting from [Create a report](/api-reference/reports/create-a-report). |
 | [Event Streams](/technical/platform-integrations/extensions/event-streams-overview) | Reading reward events alongside other program events | Your system reads a filtered stream of events with [List events from an event stream](/api-reference/event-streams/list-events-from-an-event-stream). |
 | [Partner integrations](/technical/building-partner-integrations/integration-types/integration-build-reward-fulfillment) | Delivering rewards through a partner platform | A packaged integration sends the reward to the partner and records the result. |
