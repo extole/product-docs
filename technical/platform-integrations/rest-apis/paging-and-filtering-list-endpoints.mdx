@@ -37,7 +37,7 @@ lists the default `limit` of common endpoints, and the endpoints that page diffe
 | Endpoint | Default page | Notes |
 | --- | --- | --- |
 | `GET /v5/persons/{person_id}/steps` | 20 steps | Pass `limit` and page with `offset`. A missing step in the first page is not proof that it never happened. |
-| `GET /v2/persons/{person_id}/steps` | Not paged | Takes no `limit`, and a long history comes back short. Use the `/v5` endpoint when a count matters. |
+| `GET /v2/persons/{person_id}/steps` | Not paged | Takes no `limit`, and a long history comes back short. See [Steps a Profile Keeps](#steps-a-profile-keeps). |
 | `GET /v1/components/built` | 1000 components, sorted by name | `offset` is honored; page until a short page. An unpaged read stops partway through the alphabet. |
 | `GET /v2/emails` | Honors `limit` | `offset` and `zone_name` are not filters. Fetch one page with a large `limit`, then filter by zone and de-duplicate on `email_id` yourself. |
 | `GET /v7/report-runners` | All runners | Filter by tag with `having_all_tags` or `having_any_tags`. The `tags` field on a runner can read as empty while the tag filter still matches it. |
@@ -46,6 +46,21 @@ lists the default `limit` of common endpoints, and the endpoints that page diffe
 
 A count that is the same round number for every record you fetched, such as exactly 20 or exactly
 1000, is the sign that you read a default page rather than the end of the data.
+
+## Steps a Profile Keeps
+
+A person's profile keeps part of their step history. How much you read depends on the endpoint:
+
+- `GET /v2/persons/{person_id}/steps` returns the first and latest step of each name, the most
+  recent steps, and a limited number of the steps that carry a value, a partner event ID, or a
+  journey.
+- `GET /v5/persons/{person_id}/steps` returns more of the history. It still leaves out some
+  repeats of a step that carries no value, partner event ID, or journey.
+
+To count a person's steps, or to list every step that one action recorded, run a
+[Configurable Events report](/guides/dashboards-and-reporting/configuring-reports/custom-data-queries-using-extole-reports).
+Include all step names, set **Visit Type** to **All**, and turn on **Unattributed Events**. Add a
+column for `event.rootEventId` to group the steps by the action that started them.
 
 ## Ids Encode Their Creation Time
 
