@@ -1,0 +1,77 @@
+---
+title: "Scheduled Report Recipients Over REST"
+description: "Read, add, and remove the people who get an email when a scheduled report runs, with the REST API."
+---
+
+# Overview
+
+The people in a schedule's **Notify Email(s)** field are user subscriptions to that schedule. The
+schedule itself doesn't list them. To read or change them over the API, work with the subscriptions
+that carry the schedule's tag. The [Scheduled Reports](/guides/dashboards-and-reporting/configuring-reports/scheduled-reports)
+guide covers the same field in My Extole.
+
+## The Tag That Ties a Recipient to a Schedule
+
+Each report that a schedule completes raises a notification tagged `report_schedule:<schedule_id>`.
+A subscription with that tag in `having_all_tags` gets the notification for that schedule only.
+[Campaign Publish Notifications Over REST](/technical/platform-integrations/rest-apis/campaign-publish-notifications-over-rest#how-a-subscription-matches-a-notification)
+explains how tags match.
+
+Read the schedule id from the address bar while the schedule is open in My Extole, or from
+[List Report Runners](/api-reference/report-schedules/list-report-runners).
+
+The report files a schedule produces carry a different tag, `internal:schedule:<schedule_id>`. Use
+that one to find reports, not recipients.
+
+## Read a Schedule's Recipients
+
+Send the schedule's tag to [List Subscriptions](/api-reference/user-subscriptions/list-subscriptions):
+
+```bash
+curl -G "https://api.extole.io/v6/subscriptions" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  --data-urlencode "having_all_tags=report_schedule:YOUR_SCHEDULE_ID"
+```
+
+Each subscription in the response has a `user` and a list of `channels`. An `EMAIL` channel sends to
+that user. A `THIRD_PARTY_EMAIL` channel sends to the address in its `recipient`.
+
+An empty list means the **Notify Email(s)** field is empty. The schedule can still send its file to an
+SFTP server, and a user who gets email for all **Reports** notifications still gets one for this
+schedule.
+
+## Add a Recipient
+
+The channel depends on whether the person has a My Extole login:
+
+| Recipient | Whose subscription | Channel |
+|---|---|---|
+| Has a My Extole login | Their own | `EMAIL` |
+| Has no My Extole login | Yours, or another user's in your account | `THIRD_PARTY_EMAIL`, with the address in `recipient` |
+
+If the user has no subscription to the schedule yet, send the request to
+[Create a User Subscription](/api-reference/user-subscriptions/create-a-user-subscription). This one
+emails the user and one person without a login:
+
+```json
+{
+  "having_all_tags": ["report_schedule:YOUR_SCHEDULE_ID"],
+  "filtering_level": "ALL",
+  "channels": [
+    { "type": "EMAIL" },
+    { "type": "THIRD_PARTY_EMAIL", "recipient": "jordan@example.com" }
+  ]
+}
+```
+
+If the user already has one, send the full list of channels, old and new, to
+[Update a User Subscription](/api-reference/user-subscriptions/update-a-user-subscription).
+
+An address that belongs to a My Extole user returns `recipient_is_existing_user` in a
+`THIRD_PARTY_EMAIL` channel. Give that user their own subscription instead.
+
+## Remove a Recipient
+
+Update the subscription with a list of channels that leaves the recipient out. If no channel is left,
+send the subscription to
+[Delete a User Subscription](/api-reference/user-subscriptions/delete-a-user-subscription).
