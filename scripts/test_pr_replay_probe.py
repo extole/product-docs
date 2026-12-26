@@ -46,6 +46,11 @@ class PreviewReplyTest(unittest.TestCase):
         with self.assertRaisesRegex(OSError, "not JSON"):
             self.probe_with_reply(b"<html>Internal Server Error</html>")
 
+    def test_a_reply_that_is_not_an_object_is_a_preview_failure(self):
+        for body in (b"null", b"[]"):
+            with self.subTest(body=body), self.assertRaisesRegex(OSError, "not a JSON object"):
+                self.probe_with_reply(body)
+
     def test_a_reply_that_names_pages_returns_them(self):
         reply = json.dumps({"result": {"content": [{"text": "/guides/a.mdx\nno match"}]}}).encode()
         self.assertEqual(self.probe_with_reply(reply), ["/guides/a.mdx"])
