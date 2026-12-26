@@ -53,13 +53,18 @@ def diff_text(pull: dict) -> str:
     return normalized("\n".join(lines))
 
 
+def added_lines(patch: str) -> list[str]:
+    return [line[1:] for line in patch.splitlines() if line.startswith("+") and not line.startswith("+++")]
+
+
 def added_text(pull: dict) -> str:
-    lines = []
-    for entry in pull.get("files") or []:
-        for line in (entry.get("patch") or "").splitlines():
-            if line.startswith("+") and not line.startswith("+++"):
-                lines.append(line[1:])
+    lines = [line for entry in pull.get("files") or [] for line in added_lines(entry.get("patch") or "")]
     return normalized("\n".join(lines))
+
+
+def authored_text(pull: dict) -> str:
+    history = "\n".join(added_lines(pull.get("commit_history_patch") or ""))
+    return "\n".join([diff_text(pull), normalized(pull.get("body") or ""), normalized(history)])
 
 
 def quoted_spans(item: str) -> list[str]:
@@ -108,9 +113,9 @@ def settle(
     carried: Sequence[str] = (),
     known_sentences: Sequence[str] = (),
 ) -> Settled:
-    in_diff = "\n".join([diff_text(pull), *(normalized(sentence) for sentence in known_sentences)])
+    written_by_author = "\n".join([authored_text(pull), *(normalized(sentence) for sentence in known_sentences)])
     new_items = [item for item in send_back if item not in carried]
-    suggestions = collect(model_suggestions, new_items, in_diff)
+    suggestions = collect(model_suggestions, new_items, written_by_author)
     results = results_by_wording(check)
     if results is None and check is not None and not check.failed and suggestions:
         return Settled(send_back=send_back, verified=[], pending=suggestions, withheld=0)
@@ -125,7 +130,7 @@ def settle(
     def keep_verified_only(item: str) -> str:
         if item in carried:
             return item
-        for wording in quoted_wording(item, in_diff):
+        for wording in quoted_wording(item, written_by_author):
             if normalized(wording) not in verified_keys:
                 item = item.replace(f"\"{wording}\"", WITHHELD).replace(f"“{wording}”", WITHHELD)
         return item
