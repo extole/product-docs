@@ -1,0 +1,548 @@
+---
+title: "Building a Marketing Campaign"
+description: "Extole's conventions for laying out a marketing campaign from components, and the rules that evaluate each count, time window, and limit so your systems send plain events."
+---
+
+## Overview
+
+Most programs start as a copy of a template, as [Creating a Program](/guides/platform-overview/creating-a-program)
+describes. When no template has the flow you need, you build the marketing campaign from
+components. [Configuration Concepts](/technical/configuring-extole/configuration-concepts)
+explains what a component is and how you work with one. This page gives Extole's conventions for
+laying a marketing campaign out, and what the platform evaluates for you.
+[Campaign Component Layout](/technical/configuring-extole/campaign-component-layout) shows the
+tree of component types that the layout makes.
+
+One convention shapes the rest: **your systems send plain events, and the campaign does the
+counting.** Send one event each time a person does something, with the identifiers of the people
+and records involved. Put every count, time window, total, and limit in the campaign, where it
+shows in Flow Builder and changes without a release of your systems. Do not ask your systems for a
+running count, a total, or an event that says a person qualified.
+
+To build the campaign with the Management API, see
+[Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest).
+To build it in Flow Builder, see
+[How to Add a New Business Event](/guides/flow-campaigns/how-to-add-a-new-business-event).
+
+## Map the Program to the Campaign
+
+| In the program | In the campaign | In the templates |
+|---|---|---|
+| Each kind of person | A role | `advocate` and `friend` in Refer A Friend, `participant` in Reward for Action |
+| Each stage a person moves through | A journey in that role | A marketing journey for the promotion, and a journey for the actions that follow |
+| Each action a person takes | A business event in that journey | `shared`, `signed_up`, `converted` |
+| Each thing a person earns | A reward on the role of the person who earns it | Advocate Reward on Friend Converted |
+
+- **One business event for each action**, even an action that only counts toward a later
+  condition. Rules read the business events that the campaign records.
+- **Record an action that is too small to count.** Put a minimum amount on the rule that counts the
+  actions, and not on the business event that records them. Every action then shows in reports.
+- **Name the business event after the action.** The name is the event name on the person's
+  profile and in reports.
+- **Put the business event in the role of the person who acts.** A reward for someone else reaches
+  that person through a published event, as
+  [Reward One Person for What Another Person Does](#reward-one-person-for-what-another-person-does)
+  describes.
+- **Put each rule where its question is asked.** A journey's targeting decides who takes part. A
+  business event's trigger rules decide when an event counts. A reward's rules decide whether the
+  person qualifies.
+
+## Order the Flow as the Events Happen
+
+A campaign reads from top to bottom in the order its events take place. A flow is made from these
+parts, in this order, and each program uses the ones it has:
+
+| Part of the flow | Business events | Where they go |
+|---|---|---|
+| A person sees the promotion | `promotion_viewed` and `promotion_clicked` | A marketing journey in that person's role |
+| The person acts | One for each action | A journey for each stage |
+| The person invites someone | `shared` | A copy of the Share journey, `template_share_journey` |
+| The invited person arrives | `share_clicked` | A copy of the `new_customer` journey, in the invited person's role |
+| The invited person acts | One for each action | A journey for each stage, in the invited person's role |
+| One person's actions count for another | One that the published event starts | A later journey in the role of the person who earns the reward |
+| A person earns a reward | The business event that earns it | The reward goes on that person's role, and follows the business event |
+
+- **Every program has a promotion**, even when its description leaves it out. The promotion records
+  how a person found the program.
+- **A program in which one person brings in another has an invitation.** The share link ties the two
+  people, so the invited person's events need no identifier for the person who invited them.
+- **When your systems already know how the people are tied**, such as the members of one team,
+  leave the invitation out. Send an identifier for the other person in the event, as
+  [Reward One Person for What Another Person Does](#reward-one-person-for-what-another-person-does)
+  describes.
+
+Flow Builder draws each role as a column and each journey as a row. Rows run in the order of each
+journey's `sequence` setting, across all the roles, and the business events of a journey run in
+the order of their own `sequence`. Number the journeys in the order of the flow, each with a
+number of its own. Refer A Friend numbers the advocate's marketing journey 1, the advocate's share
+journey 2, and the friend's journey 4. A role that acts at two points of the flow has a journey for
+each point.
+
+## Give Each Part What It Needs to Run
+
+The Custom Campaign Template holds one role, one journey, and one business event, and no reward.
+Every template that runs a program adds these parts, and your campaign needs them too:
+
+| Part | What it needs | Guide |
+|---|---|---|
+| Business event | One trigger: the input event, zone, or published event that starts it | [How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) |
+| Journey | A targeting scenario, which decides who enters the journey | [How to Target a Program](/guides/flow-campaigns/how-to-target-a-program) |
+| Reward | The business event that earns it, a reward supplier, and a reward email | [How to Add a New Reward](/guides/flow-campaigns/how-to-add-a-new-reward) |
+| Reward | Reward rules for each condition on the reward | [How to Set Up Reward Rules](/guides/flow-campaigns/how-to-set-up-reward-rules) |
+
+A new reward arrives with reward rules of its own. A **Reward** that you add in Flow Builder brings
+several, including a **Reward Limit**. The `reward_core` source that you copy over REST brings two:
+**Annual Reward Value Limit**, set to a total of 2,000 in a tax year that starts on January 1, and
+Business Event Quality, which passes when the earning event's quality is high. A copied journey
+arrives with its own rules too: the Share journey brings a limit on share emails, a limit on mass
+sharing, self-referral prevention, and a country list on its targeting. Keep each rule your program
+needs, set it, and remove the others.
+
+Give every reward a supplier from the start, even before your fulfillment exists. A custom reward
+that Extole fulfills and sends by itself works as a placeholder: a test person earns the reward
+and receives the reward email, and you replace the supplier when your fulfillment is ready.
+[Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#use-a-placeholder-supplier-until-fulfillment-is-connected)
+has the settings.
+
+## What Extole Evaluates
+
+Take each sentence of the program apart into single conditions, such as a count, an amount, and a
+period. Each kind of condition has its own rule, and the rules on one reward or one business event
+work together.
+
+### Which Actions Count
+
+These rules decide whether a business event is recorded, which recorded events a rule reads, or
+which event can earn the reward.
+
+| The condition | Put it in the campaign as |
+|---|---|
+| Each record counts once | A unique event key on the business event's data, and the same key on each business event that it triggers. See [Count Each Record Once](#count-each-record-once). |
+| The action that earns the reward has a minimum amount | **Event Data Number Comparison** in the reward's trigger rules, on the data item that holds the amount, with greater than or equal to. It reads only the event being evaluated. **Event Value Greater Than** passes only above its number. |
+| Each action in a count has a minimum amount | **Value is greater than** on **Has Taken Action**. It takes a whole number, and includes the number you set. It selects which events on the profile count, so a smaller event after enough larger ones passes too. When the last one must also have the amount, add the rule above. |
+| Only after another action | **Has Taken Action** on the earlier action, as a trigger rule on the later action's business event. An action that comes too early is not recorded, so no count or total includes it. The rule passes when the earlier action is on the profile, whatever its date, so it checks the order in which the events arrive. |
+| At least some time after another action | **Minimum Action Age** on that trigger rule. The earlier event counts only when it is at least that old. |
+| At most some time after another action | **Recent Activity Window** on that trigger rule. |
+| A minimum or maximum time since the last action of the same kind | See [Compare an Action with the One Before It](#compare-an-action-with-the-one-before-it). |
+| An action of another person | **Publish Event Data** on the other person's business event. See [Reward One Person for What Another Person Does](#reward-one-person-for-what-another-person-does). |
+
+### Whether the Person Has Done Enough
+
+Put these on the reward, unless a business event or a journey needs the condition itself.
+
+| The condition | Put it in the campaign as |
+|---|---|
+| A number of actions | **Has Taken Action** with **Minimum Count**. For a reward at a certain count, or at each multiple of it, see [Pay Once at a Count](#pay-once-at-a-count). |
+| A total amount | **Has Taken Action** with **Total value is greater than**. The total includes the event being evaluated and the number you set. |
+| A count or a total in a period of time | A **Recent Activity Window** or a **Calendar Period** on the same rule. See [Choose a Window or a Calendar Period](#choose-a-window-or-a-calendar-period). |
+| Any one of several conditions | A **Rule Group** with **All rules must match** turned off, and the rules inside it. |
+| Not if the person did something else | **Has Not Taken Action**, with the business event that disqualifies the person. |
+| Only for some people | A targeting scenario on the journey, or **Member of Audience** on the reward. |
+| Anything that compares events with each other | An expression. See [Write a Condition as an Expression](#write-a-condition-as-an-expression). |
+
+### How Often, How Much, and When
+
+| The condition | Put it in the campaign as |
+|---|---|
+| Once for each person | **Reward Behavior** **First Action**, the default. When **Publish Event Data** starts the reward itself, the key is the person who acted, so the reward is earned once for each of them. |
+| Once for each record, group, or calendar period | **Reward Behavior** **Every Unique Action**, with **Unique Reward Data Parameter** set to the data item that names the record, group, or calendar period. |
+| Each time | **Reward Behavior** **Every Action**. |
+| Up to a number of times, in all or in a number of days | **Reward Behavior** **Every Action**, and a **Reward Limit** with **Maximum Count** and **Recent Activity Window**. The window counts back from the present, so it does not start again with a new month. A campaign with more than one reward sets **Applicable Reward Name** on each limit, so that each limit counts its own reward. |
+| Up to a number of times in a calendar period | **Reward Behavior** **Every Action**, and an expression that compares the position of the action in the period. See [Pay Once at a Count](#pay-once-at-a-count). |
+| A limit on the value in a year | **Annual Reward Value Limit**, with the month and day the year starts. It adds the person's rewards of the same value type, such as USD or points, from every program in the account. Set its **Scope** to count one program or one campaign. |
+| A percentage of an amount | A reward supplier that calculates its value from the value of the business event that earns the reward. The percentage, the smallest amount, and the largest amount are settings of the supplier. See [Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#give-each-reward-a-supplier-a-delivery-and-an-email). |
+| Different rewards for different people or amounts | A reward for each one, with the rule that selects it on each reward. For ranges of an amount, each rule needs both ends of its range, or a large amount earns more than one reward. |
+| After a waiting period, or only when the action is not undone | **Pending Period** on the reward. See [Hold a Reward Until the Action Is Final](#hold-a-reward-until-the-action-is-final). |
+
+### Compare and Add Values
+
+A rule that compares or adds values reads the business event's value: the data item whose key type
+is `VALUE`, such as an amount, a quantity, or a score. The library's transacted business event,
+`template_transacted_business_event`, arrives with one: a data item named `value` that reads
+`cart_value` from the event that triggered it. The data item's `keyType` is an advanced setting:
+turn on **Show Advanced** to see it.
+
+### Pay Once at a Count
+
+A person's events can arrive together, such as from an uploaded file or after a system reconnects.
+Extole can record all of them before it evaluates the reward for each one, so every evaluation sees
+the same total. **Exact Count** 3 then passes for none of the events when the total is four or more,
+and for more than one of them when the total is three. The person earns nothing, or earns the reward
+more than once. Use **Minimum Count** 3, which passes for the third event and each later one, and let
+the reward decide how often it is earned:
+
+| The reward is earned | Set on the reward |
+|---|---|
+| Once for each person, for their own actions | **Reward Behavior** **First Action**, the default. |
+| Once for each person, for what other people do | **Reward Behavior** **Every Action**, and a **Reward Limit** with **Maximum Count** 1 and the reward's name in **Applicable Reward Name**. |
+| Once in each calendar month, quarter, or year | **Reward Behavior** **Every Unique Action**, with **Unique Reward Data Parameter** set to a data item on the business event that holds the period, such as `2026-12`. |
+| At each multiple of the count, or for the first few actions in a period | **Reward Behavior** **Every Action**, and an **Expression Reward Rule** that counts the events up to the current one and compares its position. |
+
+An event that does not pass the reward's rules leaves the reward open, so the person can still earn it
+with a later event.
+
+[Pay Once in Each Calendar Period](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#pay-once-in-each-calendar-period)
+has the data item, and [Write a Condition as an Expression](#write-a-condition-as-an-expression) has
+the expression.
+
+### Choose a Window or a Calendar Period
+
+**Has Taken Action** limits what it counts in two ways:
+
+- **Recent Activity Window** is a duration, such as 30 days. It counts back from the time of the
+  event being evaluated, and it counts every matching event on the profile dated after the window's
+  start, including one that arrived earlier with a later date.
+- **Calendar Period** is the month, quarter, or year that the event being evaluated falls in, in
+  your account's time zone. Quarters start on the first of January, April, July, and October. An
+  action on September 29 and one on October 1 are two days apart, and in different months and
+  quarters.
+
+"This month", "each quarter", and "in a calendar year" are calendar periods. "Within 30 days" and
+"in the last six months" are windows. When a program says only "a month", ask which it means, or
+choose the calendar month and say so.
+
+A window takes days or hours, not months. For a number of months, use the days of the longest run of
+that many months, such as 92 days for three months. A minimum time then lets no early case through,
+and a maximum time stops no case that is on time. A window of hours approximates a calendar day. For
+an exact day or week, use an expression.
+
+**Reward Limit** has a window too, and it counts back from the moment the reward is evaluated. A
+year can start on a date you set: **Annual Reward Value Limit** has a tax year start, and
+**Reward Limit** has a tax year starting month.
+
+### Compare an Action with the One Before It
+
+To compare an action with the last one of the same kind, add a second business event that the
+action's business event triggers. Put **Has Taken Action** on the second one as a trigger rule, and
+have it count the first. The count includes the action being evaluated:
+
+- **At least some time has passed**: a **Recent Activity Window** of that time, and **Exact Count** 1,
+  so that no other action is in the window. A person's first action passes too. To leave it out, add
+  a second **Has Taken Action** with **Minimum Count** 2 and no window.
+- **At most some time has passed**: a **Recent Activity Window** of that time, and **Minimum Count** 2,
+  so that an earlier action is in the window. A person's first action does not pass.
+- **Between two times**: both rules on the same business event, each with its own window.
+
+Two actions that arrive together can each count the other. The first rule can then pass for neither
+of them, and the second can pass for both. When that can happen, such as with an uploaded file, use
+an expression that sorts the actions by time.
+
+### Count Each Record Once
+
+Your systems can send the same event twice, for example when a call is retried. A unique event key
+makes the campaign record it once:
+
+1. On the business event that your event starts, add an `event_id` data item named after the field
+   that identifies the record, such as `order_id`. Extole records the business event once for each
+   value of that field on a person's profile.
+2. On each business event that this one triggers, add the same data item. A business event checks its
+   own key, so without one it records the repeat and its reward is earned again.
+3. Delete the `event_id` data item that a copied business event arrives with, because a business
+   event uses one unique event key. When `event_id` is the field that identifies the record, keep
+   that data item, and do not add a second unique event key.
+
+Extole records each key value once for a person, and the key does not expire after a number of days.
+Choose a field that is new each time the action should count again, such as an order number.
+
+**Has Taken Action** counts events, not distinct values, so the key also decides what a count or a
+total means: one for each order, each account, or each visit.
+[Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#unique-event-keys)
+describes how keys work.
+
+### Hold a Reward Until the Action Is Final
+
+A **Pending Period** holds a reward for a time after the event that earns it. Leave **Pending Period
+Start** blank, so that the period starts at that event. When the period ends, Extole runs the
+reward's rules again. So put a condition on how the reward was earned, such as a window from an
+earlier action, on the business event that earns the reward, as a trigger rule. Extole then checks
+it once, when the event takes place.
+
+When the action can be undone, such as by a cancellation or a return:
+
+1. Add a business event for the action that undoes it.
+2. Set the **Pending Period** to the time in which the action can be undone.
+3. On the reward, add **Has Not Taken Action** on that business event as a reward rule, with a
+   **Recent Activity Window** at least as long as the period. Without the window, one from any
+   earlier time stops the reward.
+
+The rule reads every one of those events in the window. To read only the one for the record that
+earns the reward, use an **Expression Reward Rule** that compares the record's ID.
+
+After a reward is earned, the campaign does not take it back or reduce it, and the action that undoes
+the first one does not make a negative reward. Correct it in the system that holds the reward.
+
+### Count Earlier Activity
+
+A rule sees only the events Extole has recorded, so a person whose activity came before your program
+looks new. A rule that needs earlier activity fails for them, and a rule that needs a first time or a
+quiet period passes. To count that history, send the past events with their `event_time`, as
+[Recent Customer Purchase Upload](/technical/operational-tasks/account-configuration/recent-customer-purchase-upload)
+describes.
+
+### Combine Business Events
+
+When a condition fits no row, see whether two business events make it fit: one for the action that
+starts it, and one for the action that completes it, with **Has Taken Action** on the second. For
+example, "still a member after a set time" is the event of joining, a later event that shows the
+person is still a member, and a **Minimum Action Age**. When two business events don't make it fit
+either, write the condition as an expression.
+
+## Write a Condition as an Expression
+
+An expression evaluates a condition that needs more than a count, a total, or a window. It can compare
+the fields of several events, count distinct values, and check the order of events or the time
+between them. Your systems still send plain events. The expression reads the business events on the
+person's profile and returns `true` when the condition holds.
+
+Two rules hold an expression: **Expression Reward Rule** on a reward, and **Custom Expression Rule**
+among the trigger rules of a business event, where **Show Expert** shows the expression. Use the one
+on the reward unless another business event depends on the condition:
+
+- **On a reward**, the profile already holds the business event that earns the reward. Set
+  **Reward Behavior** to **Every Action** so that each one runs the rule.
+- **On a business event**, the event being evaluated is not on the profile yet. Put the rule on a
+  second business event that the counted business event triggers, and the profile holds it.
+
+This expression passes for every fifth purchase that a person makes. It finds the position of the
+current event among the person's events, so it holds when events arrive together:
+
+```javascript
+javascript@runtime:(function () {
+    var COUNTED_EVENT = 'purchased';
+    var EVERY = 5;
+
+    var thisEvent = String(context.getCauseEvent().getRootEventId());
+    var counted = Java.from(context.getPerson().getSteps()).filter(function (step) {
+        return String(step.getStepName()) === COUNTED_EVENT
+            && String(step.getQuality()) === 'HIGH'
+            && String(step.getCampaignId()) === String(context.getCampaignId())
+            && String(step.getContainer()) === String(context.getSandbox().getContainer());
+    }).map(function (step) {
+        return {
+            event: String(step.getRootEventId()),
+            time: Date.parse(String(step.getEventDate()).replace(/(\.\d{3})\d+/, '$1'))
+        };
+    });
+
+    var current = counted.filter(function (item) { return item.event === thisEvent; })[0];
+    if (!current) { return false; }
+    var position = counted.filter(function (item) {
+        return item.time < current.time || (item.time === current.time && item.event <= current.event);
+    }).length;
+    context.log('Position of this event: ' + position);
+    return position % EVERY === 0;
+})()
+```
+
+Keep this structure for other conditions. Change the event it collects, the fields that each item
+keeps, and what the last lines compare:
+
+- **A position in a period**: count only the events in the period of the current one. For the first
+  few, compare the position with a maximum, such as `position <= 2`.
+- **A number of distinct values**: add the field to each item, and compare how many values differ.
+- **A total**: add the values up to the current event, and compare the total before it with the total
+  after it, so that only the event that crosses the amount passes.
+- **A sequence or a gap**: sort the items by time, and compare each one with the one before it.
+
+Each item in `getSteps()` is one recorded business event:
+
+| Read | What it holds |
+|---|---|
+| `getStepName()` | The business event's name. |
+| `getEventDate()` | When the action took place, as text in ISO 8601. Shorten the fraction of a second to three digits before you parse it, as the example does. |
+| `getValue()` | The value, as text, or `null` when the event has none. Use `Number()` to compare or add it. |
+| `getData().get('<name>')` | The data item with that name. The business event needs a data item for each field you read. |
+| `getQuality()` | `HIGH` when the event passed its quality rules. |
+| `getCampaignId()`, `getContainer()` | Where the event was recorded. Compare both, so that a test and another campaign stay out of the count. |
+| `getRootEventId()` | The event from your systems that started this business event. It finds the event being evaluated on the profile. |
+
+Read each value through `String()` or `Number()` before you compare it. Write what the rule counted
+with `context.log`, which shows in the rule's result for the event. `context.getClientContext().getTimezone()`
+returns your account's time zone, for a condition on a calendar date.
+
+A profile keeps a person's most recent business events, so write a condition over a recent period,
+such as a number of weeks or months.
+
+## Reward One Person for What Another Person Does
+
+**Has Taken Action** counts the events on the profile of the person the reward is for. When the
+reward depends on what other people do, each counted action must reach that person's profile:
+
+1. In the role of the person who acts, add a business event for the moment the action counts. Put
+   its conditions on it as trigger rules, so the event is recorded only when they pass.
+2. Give that business event a unique event key. To count each person once for all time, use a field
+   that identifies the person. When a person can count again later, use a field that identifies the
+   action, and add the person's ID as a data item on this business event and on the one in step 4.
+3. Add **Publish Event Data** to that business event, and set **Target Role** to the role that
+   earns the reward.
+4. In the earning role, add a business event that the published event triggers.
+5. On the reward, add **Has Taken Action** as a reward rule on the business event from step 4,
+   with the count you need. **Has Taken Action** counts events, so when one person can act more than
+   once in the period, use an **Expression Reward Rule** that counts the distinct person IDs, as
+   [Write a Condition as an Expression](#write-a-condition-as-an-expression) describes.
+
+**Person Identification** on **Publish Event Data** decides who receives the event. It arrives
+with **Person Identified by Referral Relationship**, which sends the event to the person who
+invited the actor. To send the event to a person named in the event data, replace it:
+
+| Person identification | Who receives the event |
+|---|---|
+| **Person Identified by Identity Key** | The person with the identity key, such as an email, in the event data. |
+| **Person Identified By Alternate Person Key** | The person with the person key, such as a partner user ID, in the event data. |
+| **Person Identified by Extole Person ID** | The person with the Extole person ID in the event data. |
+
+[How to Set Up Bonus Rewards on a Specific Referral Count](/guides/flow-campaigns/how-to-set-up-bonus-rewards-on-a-specific-referral-count-2nd-3rd-5th-etc)
+shows steps 3 to 5 in Flow Builder.
+
+## Connect Your Systems
+
+Once the business events exist, connect each event your systems send to the business event it
+starts. An event reaches a campaign as a **trigger event**, declared on the extension or
+integration that carries it, and each business event selects its trigger event in **Triggered
+By**. A campaign does not publish while a **Triggered By** it needs is empty.
+
+Choose the route for each event, in this order:
+
+| The event comes from | Route | Why | Declared on |
+|---|---|---|---|
+| A platform with a packaged integration, such as Shopify | The integration | It already sends the platform's events with their fields, so your team writes no code. | The integration, which declares its own trigger events |
+| Your backend, server to server | The Event API | The system that confirms the action sends it, whichever channel the person used, and can send it again after a failure. | The **Event API** extension, under **Integration Events** |
+| A tag on your website, or a zone your website requests | The JavaScript SDK | The browser holds the link that the person arrived with, so it suits a visit, a click, and a signup form. | The **JavaScript SDK** extension |
+| Your iOS or Android app | The Mobile SDK | It does the same for an action that a person takes in the app. | The **Mobile SDK** extension, under the app's platform |
+| A recurring file | File Integration | It suits a system that exports records and cannot call an API. The program runs on the file's schedule. | The job's **Create Events** in **File Integration** |
+
+[How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) covers each
+route, and [Integrating with Extole](/technical/integration-overview/integrating-with-extole)
+compares them.
+
+- **Declare each event once in the account**, with the exact name your systems send, and reuse
+  the declaration in every campaign that listens for it.
+- **Publish the extension after you declare an event.** A campaign selects trigger events from the
+  published version of an extension.
+- **Select the declaration in each business event's Triggered By.** The business event then starts
+  on that event alone.
+- **Cover every place the action happens.** Choose the system that records the action in every
+  channel, or list each system that sends the event.
+
+Give your developers these facts for each event:
+
+- Its name, and the exact moment to send it.
+- Which occurrences to send, and which to leave out, such as an action that failed.
+- What to send when the record is changed or undone later.
+- The identifier of the person, the same on every event and channel. Use an ID from your own system
+  for an account or a card, not its full number.
+- The fields your rules read, such as the value and the unique event key. For an amount, say what it
+  includes, such as tax.
+- `event_time`, when they send an event after it took place.
+
+A test is the same call with the campaign sandbox in its data, as
+[Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
+describes. [Send Events from the Partner Platform](/technical/building-partner-integrations/integration-types/partner-events-send-from-platform)
+has the call, with retries and testing.
+
+## Add the Experiences People See
+
+A campaign's experiences are what a person sees: how they learn about the offer, how they invite
+someone, where an invited person lands, and the email for each reward. Choose them from the
+program and from the systems the client has:
+
+| The program needs | Add | Where it goes |
+|---|---|---|
+| An offer shown on the client's website or app | A call-to-action, such as a banner or an overlay | The `promotion_viewed` business event, named after the zone the site or app requests |
+| An offer sent by email | A promotion email | The `promotion_viewed` business event |
+| An invitation from one person to another | The share experience, the share link, and the share email | The first person's share journey |
+| A page for the invited person | The landing experience | The second person's `share_clicked` business event |
+| A message for each reward | A reward email | The reward's issuer |
+| A progress message, when a reward takes more than one action | An **Advocate Generic Email**, which works for any role and sends when its business event is recorded | The business event that shows the progress. For a count, use a second business event with **Exact Count** at the point you choose. A person whose events arrive together can pass that count without the message, so make no reward depend on it. |
+| A terms page and an unsubscribe page, in every campaign that sends an email | The **Terms and Conditions** and **Opt Out** experiences. The footer of each email links to both. Without them, the links open a blank page. | The `promotion_viewed` business event |
+| A reminder a set time after an action, unless the person does something first | A **Generic Reminder Email**, as [How to Send an Email After a Delay](/guides/flow-campaigns/how-to-send-an-email-after-a-delay) describes | The business event that starts the wait |
+
+- **Write the program's own words.** A copied experience keeps its source's text and images. Set the
+  heading, the message, and each amount for the program, and the experience a click opens. Then read
+  the whole campaign's text together, as
+  [Make Every Word and Image Fit the Program](#make-every-word-and-image-fit-the-program) describes.
+- **Say what the person needs to know.** A promotion says what to do, what it earns, who qualifies,
+  and each limit. A reward email says what the person did to earn it, what they earned, how they
+  receive it, and what comes next. A value that differs for each person, such as how much is left to
+  do or the last day to do it, comes from the person's profile, as
+  [Show a Number or Date for Each Person in an Email](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#show-a-number-or-date-for-each-person-in-an-email)
+  describes.
+- **Name the people.** An invitation names the person who sent it, and a reward for someone else's
+  action says whose action earned it. The stock copy of the share email and the reward email holds a
+  field for a first name. Keep the field when you rewrite the copy, with the words to show when the
+  profile has no name, and have your systems send `first_name`.
+- **Lead each person to the next step.** After an action that is not the last, a message says what
+  comes next and by when. It can be the reward email of a step that earns a reward, or a progress
+  message. When the next step has a date, add a reminder timed to it.
+- **Connect each call-to-action to its zone.** A call-to-action selects the zone's trigger event in
+  **Triggered By**, declared on the **JavaScript SDK** or **Mobile SDK** extension like any other
+  trigger event. [JavaScript SDK and Mobile SDK Extensions](/technical/platform-integrations/extensions/javascript-sdk-and-mobile-sdk-extensions)
+  lists the zones each extension declares.
+- **Emails take the sender and company details from the account.** The **My Account** settings
+  supply the sender, the company name, the mailing address, and the links. In an account that has
+  not set them, an email shows sample details, such as "Your Company". Set them on the account, not
+  on the campaign: the sender and the footer read the account's company name, so a name that only
+  the campaign sets does not reach them.
+- **Match the channels the client has.** When people act somewhere other than a website or an app,
+  reach them by email, and name the other places where the client can announce the program.
+
+[Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#view-draft-pages-and-emails)
+covers how to check that each experience renders with its content before you publish.
+
+### Make Every Word and Image Fit the Program
+
+A person can meet every text in a campaign, not only its headings. Say that a page invites people to
+book a test drive, and its error says that a friend could not be found. The person cannot tell what
+went wrong. Copied components bring many texts like that error, because much of the library is written
+for referral programs and stores.
+
+When the last component is in place, read all the text of the campaign in one list, with the program's
+purpose in mind. Change each text that is not true in this program, or that does not make sense to the
+person who reads it:
+
+| Look at | What it often still says | What it should say |
+|---|---|---|
+| Buttons and links | To shop, or to refer a friend, in a program with neither | The one action that the button opens |
+| The lines around the message, such as a reminder, a disclaimer, or the text that stands in for an image | The source's offer, after the heading and the message changed | The same offer as the message, or nothing |
+| A message for someone who does not qualify | That the person cannot share | What this program asks for |
+| An error, or a message about something that expired or was used | That a friend, a coupon, or a purchase has a problem | What went wrong with the action that this person took, and what to do next |
+| The terms page and the unsubscribe page | The rules and the name of a referral program | This program's rules, and the emails that stop |
+| Each other language | The source's text, when only the English changed | The same message as the English |
+
+Leave a text that is true in any program, such as "Invalid email address".
+
+Images and styles need the same look:
+
+- **Images.** A copied email or call-to-action arrives with a sample image, which can have
+  instructions or another program's offer painted into it. No list of texts shows that. Use your own
+  image, or turn the image off until you have one.
+- **Styles.** The colors, the fonts, and the logo come from your account's **My Account** settings, so
+  every component matches your brand without settings of its own. In an account that has not set them,
+  every component shows Extole's sample style. Set them on the account. When one program needs a look of
+  its own, set it on the campaign's root component, and the components below it follow.
+
+[Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#read-and-change-all-the-text)
+has the calls that list all the text of a campaign and set its images and styles.
+
+## Test Each Condition from Both Sides
+
+Before you publish, test the draft with test people:
+
+- For each reward, a test person whose events earn it.
+- For each condition, a test person whose events fall just outside it and earn nothing. Back-date
+  events with `event_time` to put them where a time window needs them.
+
+Send the test events to `campaign-<campaign id>-production`. The draft stays unpublished, and each
+reward comes from its own supplier, so give the rewards placeholder suppliers before you test. The
+test events count in your account's dashboards and reports, so keep a list of the test people.
+
+[Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
+covers how to send the events and read the result.
+
+## Related Documentation
+
+- [Configuration Concepts](/technical/configuring-extole/configuration-concepts)
+- [Campaign Component Layout](/technical/configuring-extole/campaign-component-layout)
+- [Build a Campaign from Components Over REST](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest)
+- [Common Trigger Rules](/guides/flow-campaigns/common-trigger-rules)
+- [How to Set Up Reward Rules](/guides/flow-campaigns/how-to-set-up-reward-rules)

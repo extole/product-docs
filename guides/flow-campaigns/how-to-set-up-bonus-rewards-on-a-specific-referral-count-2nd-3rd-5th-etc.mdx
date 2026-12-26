@@ -13,7 +13,7 @@ This is a one-time milestone reward per count, not a recurring "every Nth" rewar
 
 ## Before You Begin: The Rule to Use (and the One to Avoid)
 
-There's no single native "fire exactly once at the Nth occurrence" rule. The supported pattern is to publish your own counting event to the Advocate, then gate each bonus reward with a Has Taken Action rule set to an Exact Count.
+There's no single native "fire exactly once at the Nth occurrence" rule. The supported pattern is to publish your own counting event to the Advocate, then gate each bonus reward with two reward rules: Has Taken Action set to a Minimum Count, and a Reward Limit of one.
 
 Two rules look similar but do very different things — picking the wrong one is the most common mistake here:
 
@@ -48,16 +48,21 @@ For each milestone (2nd, 3rd, 5th referral, or whatever tiers you need):
 3. Configure the face value/reward supplier for that milestone (bonuses can differ in value per tier).
 4. Don’t forget to update any reward emails if you want an email to be triggered.
 
-## Step 4: Add Has Taken Action step
+## Step 4: Add the Reward Rules
 
 For each milestone reward:
 
 1. Open the reward and click + New Reward Rule.
 2. Choose Has Taken Action.
-3. Set Business Event to the Bonus Rewards Counter event from Step 1.
-4. Set Exact Count to the milestone number (2, 3, or 5).
+3. Set Business Event to the Bonus Rewards Counter event from Step 2.
+4. Set Minimum Count to the milestone number (2, 3, or 5).
 5. Click Apply.
-6. Adjust any other rules as necessary like Reward Limit, IP Fraud, etc.
+6. Click + New Reward Rule again and choose Reward Limit.
+7. Set Maximum Count to 1, set Applicable Reward Name to this milestone's reward, and leave Recent Activity Window empty.
+8. Click Apply.
+9. Adjust any other rules as necessary.
+
+Minimum Count passes on the milestone referral and on each later one, and the Reward Limit stops the reward after the first. Do not use Exact Count for a milestone. When several Friends convert at the same moment, such as from one uploaded file, the Advocate can already have three referrals when the rule runs for the second. An Exact Count of 2 then never passes, and the Advocate does not earn the bonus.
 
 Repeat Steps 2–4 for each milestone reward.
 
@@ -73,7 +78,8 @@ During testing, make sure to refer and convert enough distinct Friends under one
 ## Troubleshooting
 
 - **Bonus never fires.** Check the counter Business Event's trigger rules. It should say it is Triggered by the Publish Converted to Advocate event (name may differ slightly based on your specific event).
-- **Bonus fires on every referral instead of just the milestone.** Confirm you used Exact Count on Has Taken Action, not a minimum/threshold-style count.
+- **Bonus fires on every referral from the milestone on.** Check the reward's Reward Limit. Maximum Count is 1, and Applicable Reward Name is this milestone's own reward.
+- **An Advocate with enough referrals has no bonus.** Check the Has Taken Action rule. When referrals arrive together, the count can go past an Exact Count before the rule runs, and the rule never passes. Set Minimum Count and add the Reward Limit from Step 4.
 - **Bonus counts don't seem to reflect distinct Friends.** Double check the rule is plain Has Taken Action (checked against the Advocate) and not Other Person Has Taken Action (checked against a single Friend in one relationship). See the table above.
 
 ***
