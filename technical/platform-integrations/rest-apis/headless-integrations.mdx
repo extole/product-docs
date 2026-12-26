@@ -147,7 +147,7 @@ Read the person's profile and stats from the `advocate_mobile_experience` zone. 
 | `rewards` | The person's rewards, oldest first, without canceled, revoked, or failed ones. Each has `faceValue`, `faceValueType`, `rewardType`, `state`, and `dateEarned`. |
 | `friends` | Up to 10 friends the person referred. Each has `firstNameOrEmail`, `initials`, and a `status` such as "Signed Up" or "Purchased". |
 
-In a v10 campaign, the Advocate Mobile Experience component builds `rewards` and `friends` from the person the request belongs to, and it does not read the token's scope. So with a verified, an identified, or an anonymous token, the zone returns that person's own rewards and friends. In a v8 campaign, check the fields against your own zone's response. A person Extole has only just created has none, so both lists are empty. Your backend can read them too, as described in [Server-to-Server Headless Integration](#server-to-server-headless-integration).
+In a Flow Builder campaign, the Advocate Mobile Experience component builds `rewards` and `friends` from the person the request belongs to, and it does not read the token's scope. So with a verified, an identified, or an anonymous token, the zone returns that person's own rewards and friends. In a legacy campaign, check the fields against your own zone's response. A person Extole has only just created has none, so both lists are empty. Your backend can read them too, as described in [Server-to-Server Headless Integration](#server-to-server-headless-integration).
 
 Count the entries in `rewards` and `friends`, or add up `faceValue`, for a stats panel.
 
@@ -170,6 +170,8 @@ Authorization: Bearer YOUR_CONSUMER_TOKEN
 ```
 
 `GET /events/{event_name}` sends the same event with its data as query parameters. Both return HTTP 200 even when the event fails, and put the reason in an `X-Extole-Error` response header, so check for it. The one exception is HTTP 429, which they return when another request for the same person is still being processed. Retry that one.
+
+The [Headless and Mobile API](/technical/platform-integrations/rest-apis/mobile-api) page sends the same event to `POST /api/v6/events`. Both paths work with a consumer token. That one returns the event's ID, and an error status when the event name is missing or invalid.
 
 From your backend, send the event to the Server to Extole API with a server access token and identify the person in `data`:
 
