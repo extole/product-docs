@@ -24,13 +24,26 @@ Extole campaign states control the experience participants have in your referral
 
 - Advocates: No longer see this campaign’s content or CTAs; they are shown the live campaign instead.
 - Friends: See the live campaign’s experience and rewards. Any pending rewards from the ended campaign will still be fulfilled.
-- Automatic Transition: Ended campaigns are automatically moved to "Stopped" after three months.
+- Automatic Transition: An ended campaign moves to Stopped on its own at least 90 days after it ends. Ending a campaign sets that stop date, so to keep it ended longer, set a later stop date after you end it, over the [REST API](/technical/platform-integrations/rest-apis/campaign-states-over-rest).
 
 **STOPPED**
 
 - Advocates & Friends: Neither will see any experiences or content from the stopped campaign; all traffic is directed to a live campaign.
 - Rewards: No rewards are issued, and makegoods (compensation for missed rewards) are not available.
 - Pending periods: A reward that is still in its pending period when you stop the campaign is not evaluated, so it is not issued. Nothing alerts you to these rewards. Keep the campaign paused or ended until its longest pending period has passed, then stop it.
+
+## Each Part of a Campaign Runs in Its Own States
+
+The state descriptions above are what a campaign does with its usual setup. Each business event, reward, and email in a campaign has its own list of the campaign states it runs in: any of Live, Paused, and Ended. Nothing runs in a stopped campaign.
+
+When a friend's next event arrives, such as an account opening or a qualification file, the friend's campaign runs only the parts that are on for its current state. For example, an ended campaign can keep qualifying the accounts its friends already opened and issue their rewards, while it no longer credits new account openings.
+
+What happens to an event the friend's campaign doesn't run depends on the state:
+
+- **Paused**: The friend stays on the paused campaign. The event is recorded on the friend's profile, but no campaign gets credit for it, including the live campaign in the same program.
+- **Ended**: The live campaign in the same program can take the event. The friend then starts a journey on the live campaign.
+
+To change which states a business event, reward, or email runs in, contact your CSM or Extole Support. Name the campaign, the part, and the states you want it to run in.
 
 ## Managing Limited-Time Promotions & Tests
 
@@ -40,15 +53,31 @@ When running bursts or A/B tests, deciding when and how to move your campaign be
 
 - Should in-progress referrals still receive the old offer after the promotion ends?
 - At what point in the referral journey (e.g., email capture, account creation, trial start) should that friend/advocate still receive the old offer?
-- Is there a cut-off date beyond which referrals shouldn’t receive the previous offer?
+- Which parts of the journey should keep running on the old campaign after it ends, and which should stop?
 
 ### Recommendation:
 
 - If you want in-progress referrals to still be eligible for rewards after the promotional period, set the campaign to PAUSED.
-- To prevent in-progress referrals from accessing the old offer, set the campaign to ENDED.
+- To prevent in-progress referrals from accessing the old offer, set the campaign to ENDED. Only the parts of the campaign that run in the Ended state keep going.
 - Most clients will set a campaign to pause for the length of their “pending period” (example, must do two direct deposits in 60 days) and then switch to ended.
+- To close an offer on a set date, end the campaign on that date and choose which parts run in the Ended state. Leave the starting events, such as an account opening, off in Ended, and turn on the qualifying events and rewards that friends who already started need. A friend who started before the end date then keeps the old offer, and a friend who starts after it doesn't. Use this instead of a cut-off date written into the campaign's rules.
+- Before you end the campaign, test both sides of the end date: a friend who started before it and qualifies after it, and a friend who starts after it.
+- If friends can take longer than 90 days to qualify, set the old campaign's stop date past the longest time a friend can take.
 - Do not stop a campaign that still has rewards in a pending period. A paused or ended campaign finishes those pending periods and issues the rewards. A stopped campaign does not, and nothing alerts you. Stop the old campaign only after its longest pending period has passed since the switch.
 - If your conversions reach Extole in files (SFTP or batch uploads), or with an event time earlier than when they're sent, a conversion that happened before the switch can arrive days after it. Keep the old campaign paused until the last file that can carry those conversions has arrived, then end it.
+
+### Moving Friends Who Haven't Converted to a New Campaign
+
+You can send friends who started on the old campaign but haven't converted to its replacement, while friends who already converted finish on the old campaign. For example, friends who signed up but haven't ordered get the new offer on their first order, and friends who already ordered still get the old campaign's reward.
+
+End the old campaign to do this, not pause it. A paused campaign keeps its friends, so turning its starting business events off in Paused leaves their next order credited to no campaign. An ended campaign lets the live campaign take each event it no longer runs.
+
+1. Launch the new campaign in the same program, and confirm it shows **LIVE**.
+2. On the old campaign, leave the starting business events off in Ended, such as the signup, the order, or the account opening.
+3. Keep on in Ended the business events and rewards that friends who already converted still need, such as qualification, decline, and the reward.
+4. Check that each business event you keep on runs only for friends who converted on the old campaign. Each business event is matched to an event on its own, so a qualification that the new order itself triggers also runs on the old campaign.
+5. End the old campaign.
+6. After you end it, test both groups. A friend who signed up on the old campaign but hadn't ordered should have the first order on the new campaign. A friend who already ordered on the old campaign should have the next qualification on the old campaign.
 
 >
 
