@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from closing_references import armed_references
 import reason_ab
+from agent_rounds import AgentRounds
 from replay_probe import filesystem_command
 
 REQUIRED_CHECK = "validate"
@@ -106,9 +107,7 @@ class FloorResult:
     tool_failures: list[str] = field(default_factory=list)
     reason_ab_decision: str = reason_ab.NOT_REQUIRED
     reason_ab_reason: str = "no hypothesis, not required"
-    send_back_rounds: int = 0
-    author_paused: bool = False
-    author_stops_by_round_count: bool = True
+    agent_rounds: AgentRounds | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -544,9 +543,7 @@ def compute_floor(
             floor.body_lines_missing.append(key)
     decision = reason_ab.decide(body, pull["reason_ab"], pull.get("labels_a_person_added") or [], pull.get("agent_conversation"))
     floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
-    floor.send_back_rounds = pull["send_back_rounds"]
-    floor.author_paused = pull.get("author_paused", False)
-    floor.author_stops_by_round_count = pull.get("author_stops_by_round_count", True)
+    floor.agent_rounds = pull.get("agent_rounds")
 
     if skip_preview or is_fork:
         return floor
