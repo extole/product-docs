@@ -12,9 +12,13 @@ catalog, and a value.
 
 ## The Gift Card Account
 
-Every gift card reward draws on one gift card account. My Extole creates that account the first
-time someone creates a gift card reward, so an account that has never had one has no gift card
-account yet. Over REST, you create it yourself, once.
+Each Extole account can have at most one Tango gift card account, so every Tango gift card reward
+across all of your programs draws from that single balance. My Extole creates that account the
+first time someone creates a gift card reward, so an account that has never had one has no gift
+card account yet. Over REST, you create it yourself, once. To maintain separate gift card balances
+for different programs in the same Extole account, use
+[Tremendous](/technical/partners/rewards-and-payments/tremendous#multiple-funding-sources) or
+[BHN](/technical/partners/rewards-and-payments/bhn).
 
 A new gift card account has a balance of zero. A reward on it can be attached to a campaign and
 published, but it sends no gift card until the balance is funded. Extole funds the balance by
@@ -33,8 +37,9 @@ invoice or by credit card; see
    { "funds_amount_warn_limit": 2500 }
    ```
 
-   The response carries the new `account_id`. An account can hold only a limited number of gift
-   card accounts, and a request past the limit returns `account_limit_reached`.
+   The response carries the new `account_id`. Each Extole account is limited to one Tango gift card
+   account; calling this endpoint when one already exists returns `account_limit_reached` with
+   `account_limit` set to `1`.
 3. **Choose the card.** `GET /v2/reward-suppliers/tango/catalog` returns the cards Tango sells
    today. Each brand lists its `items`. Pick the item in the currency you want and note its `utid`.
    An item with a `face_value` has a fixed value. An item with `min_value` and `max_value` takes
