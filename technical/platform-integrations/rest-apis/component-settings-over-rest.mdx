@@ -8,7 +8,7 @@ description: "Read a campaign component setting's effective value and change an 
 Campaign component settings are read and written at
 `/v2/campaigns/{campaign_id}/components/{component_id}/settings/{setting_name}`. Each setting
 carries a `source`: `LOCAL` for a value set on this component, `INHERITED` for a value that comes
-from the component's library template, or `PARAMETER`. This page covers how to read the value
+from its parent component, the account, or the component's library template, or `PARAMETER`. This page covers how to read the value
 that renders and how to give an inherited setting a value of its own.
 
 ## Read the Built Value
@@ -33,6 +33,13 @@ this order:
 
 This is the order My Extole uses. Include the setting's other fields from the `GET` response in the
 second request, so the stored setting carries them.
+
+A `PUT` with `values` and no `"source": "LOCAL"` returns `200` and shows your value, but the campaign
+can keep the inherited one. Read the built value to confirm the change. The
+[batch request](/api-reference/components/batch-update-component-settings) takes `source` and `values`
+together for each setting, so it needs one request, as
+[Set the Images and Styles](/technical/platform-integrations/rest-apis/build-a-campaign-from-components-over-rest#set-the-images-and-styles)
+shows.
 
 For a setting that holds locales, write the value under the locale key, such as `en`. A
 translatable setting takes locale keys only; a `default` key returns `default_key_not_allowed`.

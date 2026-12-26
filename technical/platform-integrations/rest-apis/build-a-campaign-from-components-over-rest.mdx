@@ -290,8 +290,9 @@ The footer of every email links to the campaign's terms page and to its unsubscr
 built from the Custom Campaign Template has neither, and both links then open a blank page, so add
 the two pages to every campaign that sends an email. Both arrive with the text of a referral program:
 
-- On the terms page, replace the terms in `termsCopy`, and the `subheading` on the page's header.
-- On the unsubscribe page, replace `message` and `unsubscribedParagraph` on its form.
+- On the terms page, replace the terms in `termsCopy`, and the `subheading` on the page's header, the
+  child `brand_logo_header`.
+- On the unsubscribe page, replace `message` and `unsubscribedParagraph` on its child `optout_form`.
 
 On a reminder, set `delayPeriod` to a list of durations from the business event, such as `["PT48H"]`,
 one for each email, and `businessEvent` to the component id of the business event that stops it.
@@ -318,8 +319,10 @@ For a call-to-action:
 
 Set each email's `subject`, `preview`, `heading`, `subheading`, and `message` for the program, in each
 language key the source has. `preview` is the line that an inbox shows beside the subject, and
-`topBannerAltText`, on an email with a banner, is the text that stands in for the image. Set the
-button too, or hide it when it has no page to open:
+`topBannerAltText`, on an email with a banner, is the text that stands in for the image. When every
+component is in place, [read all the text of the campaign](#read-and-change-all-the-text) together, and
+[set its images and styles](#set-the-images-and-styles). Set the button too, or hide it when it has no
+page to open:
 
 - On a reward email, `rewardRedemptionButtonText` and `rewardRedemptionButtonDestination` set the
   button, and `isShowRedemptionButton` set to `false` hides it. A reward email also has `reminder`, a
@@ -392,6 +395,90 @@ see [Use a Recorded Value in an Email](/technical/platform-integrations/rest-api
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest#check-a-draft-without-a-browser)
 covers how to check the text of each email.
 
+### Read and Change All the Text
+
+One call returns every text that the campaign's own components hold. Pass the id of the campaign's root
+component:
+
+```bash
+curl --get "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/translatable.json" \
+  --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
+  --data-urlencode "exclude_inheriting=true"
+```
+
+Each row is one setting: `absolute_name` is the path of the component, `name` is the setting, and each
+language has a key with its text. `exclude_inheriting` leaves out the text that a component takes from
+its parent or from the account. Do not add `exclude_disabled_creatives`. On a draft it also leaves out
+the terms page, the unsubscribe page, and calls-to-action. When the response is too long to read at
+once, `enabled_variants_only=true` returns only the languages that the campaign shows. The path has the
+names of components and not their ids. Take each id from
+[List components](/api-reference/components/list-components), with the campaign's id in `campaign_ids`.
+
+[Make Every Word and Image Fit the Program](/technical/configuring-extole/building-a-marketing-campaign#make-every-word-and-image-fit-the-program)
+says what to look for in the list. A row can hold text that the draft does not show, such as the text
+of a button that is turned off. Change it too, so that it is right when someone turns the button on.
+
+Change the texts of one component together, with
+[Batch update component settings](/api-reference/components/batch-update-component-settings):
+
+```bash
+curl --request PUT "$EXTOLE_API_HOST/v1/components/$COMPONENT_ID/settings" \
+  --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "settings": {
+      "message": {"values": {"en": "Your test drive is booked.", "es": "Tu prueba de manejo está reservada.", "fr": "Votre essai routier est réservé."}},
+      "buttonText": {"values": {"en": "See the Details", "es": "Ver los detalles", "fr": "Voir les détails"}}
+    }
+  }'
+```
+
+`values` replaces the text in every language, so send each language that the row has. A language that
+you leave out loses its text. The campaign shows the languages in its **Variants** setting, and a text
+in another language waits there until someone adds that language, as
+[What Enabling a Language Changes](/guides/programs-and-campaigns/international-programs/adding-languages-to-international-programs#what-enabling-a-language-changes)
+describes.
+
+### Set the Images and Styles
+
+The colors, the fonts, the logo, and the email banner of every component come from the campaign's root
+component, and the root takes them from the account. Set them in one place:
+
+- **For every campaign**, set them on the account, as
+  [Set the Company Details on the Account](#set-the-company-details-on-the-account) describes for the
+  company's name.
+- **For this campaign only**, set them on its root component, with `"source": "LOCAL"` on each setting.
+  Without `source`, the response shows your value, and the built campaign keeps the account's.
+
+```bash
+curl --request PUT "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/settings" \
+  --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "settings": {
+      "buttonColor": {"source": "LOCAL", "values": {"default": "#7A1FA2"}},
+      "buttonTextColor": {"source": "LOCAL", "values": {"default": "#FFFFFF"}},
+      "accentColor": {"source": "LOCAL", "values": {"default": "#7A1FA2"}},
+      "headerFontFamily": {"source": "LOCAL", "values": {"default": "Verdana, Arial, sans-serif"}},
+      "bodyFontFamily": {"source": "LOCAL", "values": {"default": "Verdana, Arial, sans-serif"}},
+      "isShowBannerImage": {"source": "LOCAL", "values": {"default": false}}
+    }
+  }'
+```
+
+`buttonColor` and `buttonTextColor` style each button, `accentColor` the calls-to-action,
+`headerFontFamily` the headings, and `bodyFontFamily` the other text. Components that you add later take
+the same values. Read one of them in the built campaign to confirm the change.
+
+A component arrives with a sample image, which is a drawing with its size, or another program's offer,
+written on it:
+
+- **Emails:** `isShowBannerImage` set to `false` on the root turns the banner off in every email. When
+  you have an image, upload it as an asset, and set `topBannerUrl`.
+- **Calls-to-action:** a `promotion_image` child, such as the one in `overlay`, always shows its image.
+  Set its `imageUrl`, or delete the child. A `promotion_button` shows `bannerImage` only when its
+  `displayMode` is `IMAGE`, and `buttonIconImage` only when it is `BUTTON_WITH_ICON`.
+
 ### Set the Company Details on the Account
 
 The sender, the footer, and the links of every email come from the account's
@@ -401,7 +488,8 @@ settings. When an email shows "Your Company", the account has not set them:
 1. Find the campaign that holds them: [List campaigns](/api-reference/campaigns/list-campaigns)
    returns it with the name `global` and the type `CONFIGURATION`.
 2. On its root component, set `companyName`, `companyUrl`, and `mailingAddress`, in each language key
-   they have. `emailFrom` holds the sender's address.
+   they have. `emailFrom` holds the sender's address. The brand is on the same component, such as
+   `buttonColor`, `accentColor`, `headerFontFamily`, and the `company-logo` asset.
 3. Publish that campaign once. Every email that has no value of its own then shows the new details,
    in every campaign of the account.
 
