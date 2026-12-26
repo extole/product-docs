@@ -747,7 +747,7 @@ def hold_when_the_author_stopped(verdict: dict, pull: dict, floor: FloorResult) 
     verdict.update({
         "verdict": "needs-human",
         "human_question": (
-            f"The author's agent has stopped: {stopped}. Decide each open ask under **Send back**, or "
+            f"The author's agent has stopped: {stopped}. Decide each open ask in the send-back review, or "
             f"{floor.agent_rounds.how_to_restart()} so the author starts again."
         ),
         "reserved": "",

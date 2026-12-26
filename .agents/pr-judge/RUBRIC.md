@@ -332,7 +332,7 @@ author's reason, or `withdrawn`. An `open` with no reason counts as left out. Th
 answer under "Answers to the author's disputes".
 
 Do not ask for the opposite of an open ask without withdrawing it. An author's agent stops after two
-rounds that do not shrink the asks, so an ask that changes or vanishes between rounds costs a round.
+rounds that do not shrink the asks, so an ask that changes between rounds costs a round.
 
 The review and the comment open with one line that says how each earlier ask was decided, for
 example "Earlier asks from `<sha>`: E1 done, E2 open, E3 withdrawn."

@@ -264,6 +264,13 @@ class ClassifyTests(unittest.TestCase):
                                    floor=FloorResult(agent_rounds=stopped))
         self.assertEqual((verdict["verdict"], verdict["send_back"]), ("needs-human", [RECONCILE_ASK]))
 
+    def test_the_asks_that_wait_for_a_person_hold_no_wording_the_source_check_did_not_verify(self):
+        stopped = AgentRounds(agent=agent_rounds.GARRY, asked=[1, 1], paused=True)
+        ask = 'guides/a.mdx: write "Rewards always arrive within one business day."'
+        verdict, _ = self.classify([], pull_adding(KEPT), {**MODEL_REPLY, "verdict": "send-back", "send_back": [ask], "earlier_asks": []},
+                                   floor=FloorResult(agent_rounds=stopped))
+        self.assertEqual((verdict["verdict"], verdict["send_back"]), ("needs-human", [f"guides/a.mdx: write {suggested_wording.WITHHELD}"]))
+
     def test_the_model_reads_the_hypothesis_criteria(self):
         body = "## Hypothesis\n\n```json\n{\"criteria\": [{\"id\": \"C1\", \"text\": \"The answer recommends journey priority.\"}]}\n```\n"
         self.classify([], {**pull_adding(KEPT), "body": body}, {**MODEL_REPLY, "earlier_asks": []})

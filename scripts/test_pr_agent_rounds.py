@@ -140,6 +140,9 @@ class JudgeRunsAgainOnAPauseTests(unittest.TestCase):
 
     def test_the_judge_reads_the_pull_request_that_the_comment_is_on(self):
         self.assertIn("PR: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}", self.WORKFLOW)
+        self.assertIn('run-name: "judge ${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}"', self.WORKFLOW)
+        self.assertIn("name: pr-judge-${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}", self.WORKFLOW)
+        self.assertIn("group: >- pr-judge-${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}", self.WORKFLOW)
 
 
 if __name__ == "__main__":
