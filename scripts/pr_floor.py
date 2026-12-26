@@ -442,6 +442,8 @@ def mcp_rg_pages(host: str, string: str) -> list[str]:
         ) or json.loads(body)
     except json.JSONDecodeError as error:
         raise OSError(f"MCP reply is not JSON: {body[:120]!r}") from error
+    if not isinstance(message, dict):
+        raise OSError(f"MCP reply is not a JSON object: {body[:120]!r}")
     pages: list[str] = []
     for part in message.get("result", {}).get("content", []):
         for line in (part.get("text") or "").splitlines():

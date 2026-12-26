@@ -4,7 +4,8 @@ A send-back that hands the author a sentence to paste is a product claim the jud
 has no source access, so the claim goes to the source check before any review carries it:
 
 1. The judge lists its wording in `suggestions`. A quoted sentence in a `send_back` item that is
-   not in the diff counts as a suggestion too, so wording cannot slip past the list.
+   not the author's own text (the diff, the pull request body, or a line a commit on the branch
+   added) counts as a suggestion too, so wording cannot slip past the list.
 2. When the source check has not read wording for this commit, the judge's comment carries the
    suggestions in a `docs-judge-suggestions` block, and the review waits.
 3. extole/tech's `docs-claim-verify` reads that block, settles each sentence from source, adds a
