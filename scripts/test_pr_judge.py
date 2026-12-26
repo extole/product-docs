@@ -156,6 +156,11 @@ class FloorOnlyReportTest(unittest.TestCase):
         self.assertIn("The floor forces `send-back`", report)
         self.assertIn("- F4: ticket-key ENG-1 in guides/a.mdx", report)
 
+    def test_a_floor_finding_waits_for_a_person_when_the_author_stopped(self):
+        report = floor_only_report(PULL, FloorResult(internal_terms=["ticket-key ENG-1 in guides/a.mdx"], agent_rounds=STOPPED))
+        self.assertIn("The floor forces `needs-human`", report)
+        self.assertIn("- F4: ticket-key ENG-1 in guides/a.mdx", report)
+
     def test_names_the_reason_ab_question_once_when_a_person_must_decide(self):
         floor = FloorResult(reason_ab_decision=reason_ab.HOLD, reason_ab_reason="F17: The result is `no-gain`.")
         report = floor_only_report(PULL, floor)
@@ -190,39 +195,44 @@ def rendered(verdict, floor=None):
 
 
 class AuthorStoppedTests(unittest.TestCase):
+    PULL = {"number": 309, "headRefOid": "a" * 40, "files": []}
+
     def proposed(self, **extra):
         return {"verdict": "needs-human", "reserved": "R5", "human_question": R5_QUESTION, "claims": [], "reasons": [],
                 "send_back": [], "carried_send_back": [CARRIED], **extra}
 
+    def judged(self, rounds, **extra):
+        verdict = apply_verdict_steps(self.proposed(**extra), FloorResult(agent_rounds=rounds))
+        pr_judge.settle_wording(verdict, self.PULL, None)
+        pr_judge.hold_when_the_author_stopped(verdict, self.PULL, FloorResult(agent_rounds=rounds))
+        return verdict
+
     def test_a_send_back_to_an_author_that_paused_is_a_question_for_a_person(self):
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(agent_rounds=STOPPED))
-        body = rendered(verdict)
+        verdict = self.judged(STOPPED)
         self.assertEqual(verdict["verdict"], "needs-human")
         self.assertIn("The author's agent has stopped: it posted that it paused", verdict["human_question"])
-        self.assertIn(f"To send back after a person decides: {CARRIED}", verdict["reasons"])
         self.assertIn(f"Reserved question R5 also applies: {R5_QUESTION}", verdict["reasons"])
-        self.assertNotIn("No person needs to read this yet", body)
+        self.assertNotIn("No person needs to read this yet", rendered(verdict))
 
-    def test_the_review_still_carries_the_asks_for_when_a_person_restarts_the_author(self):
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(agent_rounds=STOPPED))
-        pr_judge.settle_wording(verdict, {"number": 309, "files": []}, None)
+    def test_the_asks_stay_in_the_comment_and_the_review_for_when_a_person_restarts_the_author(self):
+        verdict = self.judged(STOPPED)
+        self.assertIn(f"\n**Send back**\n\n- E1: {CARRIED}\n", rendered(verdict))
         self.assertTrue(pr_judge.posts_send_back_review(verdict, "a" * 40, ""))
-        self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body({"number": 309, "headRefOid": "a" * 40}, verdict))
+        self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body(self.PULL, verdict))
 
-    def test_the_ask_count_of_this_verdict_decides_whether_the_author_stopped(self):
-        floor = FloorResult(agent_rounds=AgentRounds(agent=agent_rounds.ADA, asked=[1, 1], paused=True))
-        verdict = apply_verdict_steps(self.proposed(), floor)
+    def test_the_ask_count_of_this_verdict_decides_whether_a_paused_author_starts_again(self):
+        ada = AgentRounds(agent=agent_rounds.ADA, asked=[1, 1], paused=True)
+        verdict = self.judged(ada)
         self.assertEqual(verdict["verdict"], "needs-human")
         self.assertIn("name `@extole-ada` in a comment", verdict["human_question"])
-        floor.agent_rounds.asked = [3, 2]
-        self.assertEqual(apply_verdict_steps(self.proposed(), floor)["verdict"], "send-back")
+        ada.asked = [3, 2]
+        self.assertEqual(self.judged(ada)["verdict"], "send-back")
 
     def test_a_person_who_authors_the_pull_request_never_counts_as_stopped(self):
-        self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult())["verdict"], "send-back")
+        self.assertEqual(self.judged(None)["verdict"], "send-back")
 
     def test_a_stopped_author_with_nothing_left_to_fix_is_judged_as_usual(self):
-        verdict = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": [], "send_back": []},
-                                      FloorResult(agent_rounds=STOPPED))
+        verdict = self.judged(STOPPED, verdict="merge-floor", reserved="", human_question="", carried_send_back=[])
         self.assertEqual(verdict["verdict"], "merge-floor")
 
     def test_the_floor_carries_the_rounds_that_the_author_recorded_on_the_pull_request(self):

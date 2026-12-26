@@ -534,25 +534,6 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
     claim_send_back, carried = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, carried)
     claim_send_back, judgment_send_back = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, judgment_send_back)
     all_send_back = floor_send_back + reason_ab_send_back + claim_send_back + carried + judgment_send_back
-    stopped = floor.agent_rounds.why_stopped(all_send_back) if all_send_back and floor.agent_rounds else None
-    if stopped:
-        reserved = verdict.get("reserved") or ""
-        verdict.update({
-            "verdict": "needs-human",
-            "human_question": (
-                f"The author's agent has stopped: {stopped}. Decide each open ask under **Why**, or "
-                f"{floor.agent_rounds.how_to_restart()} so the author starts again."
-            ),
-            "reserved": "",
-            "send_back": all_send_back,
-            "send_back_findings": floor_send_back + reason_ab_send_back + carried + judgment_send_back,
-            "send_back_claims": claim_send_back,
-            "send_back_held_for_a_person": True,
-            "reasons": reasons
-            + ([f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"] if reserved else [])
-            + [f"To send back after a person decides: {item}" for item in all_send_back],
-        })
-        return verdict
     if all_send_back:
         verdict.update({
             "verdict": "send-back",
@@ -704,6 +685,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     verdict["reasons"] = list(verdict.get("reasons") or []) + reconciled.reasons
     verdict = apply_verdict_steps(verdict, floor)
     settle_wording(verdict, pull, check)
+    hold_when_the_author_stopped(verdict, pull, floor)
     verdict["source_check_pending"] = checked and check is None
     verdict["usage"] = usage_of(response)
     return verdict
@@ -734,7 +716,7 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
     model_suggestions = verdict.pop("suggestions", None) or []
     verdict["wording_pending"] = []
     verdict["verified_wording"] = []
-    if verdict["verdict"] != "send-back" and not verdict.get("send_back_held_for_a_person"):
+    if verdict["verdict"] != "send-back":
         return
     settled = suggested_wording.settle(
         model_suggestions, verdict["send_back"], pull, check,
@@ -749,6 +731,28 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
         verdict["reasons"] = list(verdict.get("reasons") or []) + [
             f"Suggested wording withheld: {settled.withheld}. The source check did not verify it for this commit."
         ]
+
+
+def hold_when_the_author_stopped(verdict: dict, pull: dict, floor: FloorResult) -> None:
+    if verdict["verdict"] != "send-back" or floor.agent_rounds is None:
+        return
+    stopped = floor.agent_rounds.why_stopped(send_back_review_body(pull, verdict))
+    if not stopped:
+        return
+    reserved = verdict.get("reserved") or ""
+    if reserved:
+        verdict["reasons"] = list(verdict.get("reasons") or []) + [
+            f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"
+        ]
+    verdict.update({
+        "verdict": "needs-human",
+        "human_question": (
+            f"The author's agent has stopped: {stopped}. Decide each open ask under **Send back**, or "
+            f"{floor.agent_rounds.how_to_restart()} so the author starts again."
+        ),
+        "reserved": "",
+        "send_back_held_for_a_person": True,
+    })
 
 
 def usage_of(response) -> dict:
@@ -966,7 +970,7 @@ def render(pull, verdict, floor: FloorResult, safe: pr_safe.SafeClass):
     if claims:
         summary += f": claims {claim_summary(claims)}"
     lines += [f"<details><summary>{summary}</summary>", ""]
-    if verdict.get("send_back") and label == "send-back":
+    if verdict.get("send_back") and (label == "send-back" or verdict.get("send_back_held_for_a_person")):
         lines += ["**Send back**", ""] + [f"- {item}" for item in comment_send_back(verdict)] + [""]
         verified_wording = suggested_wording.review_lines(verdict.get("verified_wording") or [])
         if verified_wording:
@@ -1147,6 +1151,7 @@ def floor_of(args, pull) -> FloorResult:
 
 def floor_only_report(pull, floor: FloorResult) -> str:
     forced = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, floor)
+    hold_when_the_author_stopped(forced, pull, floor)
     lines = [f"#{pull['number']} {pull.get('title')}", render_floor_context(floor), ""]
     if forced["verdict"] == "merge-floor":
         lines.append("No floor check blocks `merge-floor`. The model's reading of the claims and the rubric did not run.")

@@ -14,8 +14,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-import earlier_asks
-
 GARRY = "Garry"
 ADA = "Ada"
 AGENT_OF_ACCOUNT = {
@@ -35,6 +33,9 @@ ADA_PERSON_ROUND = "<!-- ada-human-review -->"
 ADA_AUTOMATED_ROUND = "<!-- ada-automated-review -->"
 ADA_ASKED = re.compile(r"<!--\s*ada-review-asks=(\d+)\s*-->")
 ADA_PAUSED = "<!-- ada-automated-review-paused -->"
+LABELLED_ASK = re.compile(r"^- (E\d+):", re.MULTILINE)
+CLAIM_LINE = re.compile(r"^- Claim `", re.MULTILINE)
+LIST_LINE = re.compile(r"^- ", re.MULTILINE)
 NAMES_ADA = re.compile(r"@extole-ada(?![A-Za-z0-9-])", re.IGNORECASE)
 
 
@@ -52,14 +53,14 @@ class AgentRounds:
     paused: bool = False
     paused_on_this_commit: bool = False
 
-    def why_stopped(self, items: list[str]) -> str | None:
-        """Why the agent works no further round when the judge asks for `items` now, or None when it does."""
-        if self.paused_on_this_commit or (self.paused and self.would_pause_again(items)):
+    def why_stopped(self, review_body: str) -> str | None:
+        """Why the agent works no further round after the send-back review `review_body`, or None when it does."""
+        if self.paused_on_this_commit or (self.paused and self.would_pause_again(review_body)):
             return "it posted that it paused, and no person has restarted it since"
         return None
 
-    def would_pause_again(self, items: list[str]) -> bool:
-        stalled = rounds_without_progress(self.asked, asks_counted_by(self.agent, items))
+    def would_pause_again(self, review_body: str) -> bool:
+        stalled = rounds_without_progress(self.asked, asks_counted_by(self.agent, review_body))
         return stalled >= MAXIMUM_ROUNDS_WITHOUT_PROGRESS or len(self.asked) >= MAXIMUM_ROUNDS
 
     def how_to_restart(self) -> str:
@@ -118,12 +119,12 @@ def recorded_asks(agent: str, body: str) -> int | None:
     return int(recorded.group(1)) if recorded else None
 
 
-def asks_counted_by(agent: str, items: list[str]) -> int | None:
-    """How many asks the agent counts in a review of `items`: Garry adds each claim line, Ada only when no ask has a label."""
-    labelled = sum(earlier_asks.is_ask(item) for item in items)
+def asks_counted_by(agent: str, review_body: str) -> int | None:
+    """How many asks the agent counts in a send-back review: Garry adds each claim line, Ada takes every line when no ask has a label."""
+    labelled = len(set(LABELLED_ASK.findall(review_body)))
     if agent == GARRY:
-        return labelled + sum(bool(earlier_asks.SOURCE_CHECK_ITEM.match(item)) for item in items)
-    return labelled or len(items) or None
+        return labelled + len(CLAIM_LINE.findall(review_body))
+    return labelled or len(LIST_LINE.findall(review_body)) or None
 
 
 def rounds_without_progress(asked: list[int | None], asked_now: int | None) -> int:

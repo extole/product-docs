@@ -12,9 +12,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import agent_rounds
 import earlier_asks
 import pr_judge
 import suggested_wording
+from agent_rounds import AgentRounds
 from pr_floor import FloorResult
 from pr_judge import apply_verdict_steps, send_back_review_body
 
@@ -245,16 +247,22 @@ MODEL_REPLY = {"verdict": "merge-floor", "one_line": "Both earlier asks are now 
 
 
 class ClassifyTests(unittest.TestCase):
-    def classify(self, reviews, pull, verdict_reply, *re_ask_replies):
+    def classify(self, reviews, pull, verdict_reply, *re_ask_replies, floor=None):
         client = mock.MagicMock()
         client.messages.stream.return_value.__enter__.return_value.get_final_message.side_effect = [reply(verdict_reply)]
         client.messages.create.side_effect = [reply(payload) for payload in re_ask_replies]
         pull = {**pull, "earlier_asks": earlier_asks.from_reviews(reviews, pull["headRefOid"]), "isDraft": True}
         with mock.patch.dict(sys.modules, {"anthropic": SimpleNamespace(Anthropic=lambda: client)}), \
                 mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test"}):
-            verdict = pr_judge.classify(pull, "rubric", "standards", FloorResult(), "extole/product-docs", ".")
+            verdict = pr_judge.classify(pull, "rubric", "standards", floor or FloorResult(), "extole/product-docs", ".")
         self.verdict_request = client.messages.stream.call_args.kwargs
         return verdict, client.messages.stream.call_count + client.messages.create.call_count
+
+    def test_the_asks_of_an_author_that_stopped_wait_for_a_person(self):
+        stopped = AgentRounds(agent=agent_rounds.GARRY, asked=[1, 1], paused=True)
+        verdict, _ = self.classify([], pull_adding(KEPT), {**MODEL_REPLY, "verdict": "send-back", "send_back": [RECONCILE_ASK], "earlier_asks": []},
+                                   floor=FloorResult(agent_rounds=stopped))
+        self.assertEqual((verdict["verdict"], verdict["send_back"]), ("needs-human", [RECONCILE_ASK]))
 
     def test_the_model_reads_the_hypothesis_criteria(self):
         body = "## Hypothesis\n\n```json\n{\"criteria\": [{\"id\": \"C1\", \"text\": \"The answer recommends journey priority.\"}]}\n```\n"

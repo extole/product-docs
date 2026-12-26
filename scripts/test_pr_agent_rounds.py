@@ -41,7 +41,7 @@ def rounds(comments, login=GARRY, posts=(), head_reviewed_at=""):
 
 
 def asks(count):
-    return [f"Fix step {number}." for number in range(count)]
+    return "\n".join(f"- E{number}: Fix step {number}." for number in range(1, count + 1))
 
 
 PAUSES = {
@@ -84,11 +84,12 @@ class PausedTests(unittest.TestCase):
         self.assertIsNone(rounds([PAUSES[GARRY]], posts=[person], head_reviewed_at=at(8)).why_stopped(asks(2)))
 
     def test_garry_counts_claim_lines_and_ada_counts_them_only_when_no_ask_has_a_label(self):
-        items = [RUN_THE_AB, CLAIM, *asks(2)]
-        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.GARRY, items), 3)
-        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.ADA, items), 2)
-        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.ADA, [RUN_THE_AB, CLAIM]), 2)
-        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.GARRY, [RUN_THE_AB]), 0)
+        unlabelled = f"- {RUN_THE_AB}\n- {CLAIM}"
+        wording = "Wording the source check verified for this commit:\n\n- use \"Rewards arrive within a day.\" (verified in pluribus)"
+        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.GARRY, f"{unlabelled}\n{asks(2)}\n\n{wording}"), 3)
+        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.ADA, f"{unlabelled}\n{asks(2)}\n\n{wording}"), 2)
+        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.ADA, f"{unlabelled}\n\n{wording}"), 3)
+        self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.GARRY, f"- {RUN_THE_AB}"), 0)
 
     def test_only_an_agent_author_has_rounds_and_only_its_own_comments_count(self):
         self.assertIsNone(rounds([garry_round(1, 3)], "josmolets"))
@@ -118,13 +119,27 @@ class RestartTests(unittest.TestCase):
 
 
 class JudgeRunsAgainOnAPauseTests(unittest.TestCase):
-    WORKFLOW = (Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text()
+    WORKFLOW = " ".join((Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text().split())
+    IS_A_PAUSE = (
+        "(github.event.issue.pull_request && contains(fromJSON('["
+        + ", ".join(f'"{account}"' for account in agent_rounds.AGENT_OF_ACCOUNT)
+        + "]'), github.event.comment.user.login) && ("
+        + " || ".join(f"contains(github.event.comment.body, '{marker}')"
+                      for marker in (agent_rounds.GARRY_PAUSED, agent_rounds.GARRY_STALLED, agent_rounds.ADA_PAUSED))
+        + "))"
+    )
 
-    def test_the_workflow_names_every_agent_account_and_pause_marker_in_its_group_and_its_condition(self):
-        for text in (agent_rounds.GARRY_PAUSED, agent_rounds.GARRY_STALLED, agent_rounds.ADA_PAUSED,
-                     *(f'"{account}"' for account in agent_rounds.AGENT_OF_ACCOUNT)):
-            with self.subTest(text):
-                self.assertEqual(self.WORKFLOW.count(text), 2)
+    def test_a_new_comment_starts_the_workflow(self):
+        self.assertIn("issue_comment: types: [created]", self.WORKFLOW)
+
+    def test_the_judge_runs_only_on_a_pause_comment_of_an_agent(self):
+        self.assertIn(f"|| (github.event_name == 'issue_comment' && {self.IS_A_PAUSE}) || (github.event_name == 'pull_request' &&", self.WORKFLOW)
+
+    def test_every_other_comment_has_a_concurrency_group_of_its_own(self):
+        self.assertIn(f"github.event_name == 'issue_comment' && !{self.IS_A_PAUSE} && '-other-comment' || ''", self.WORKFLOW)
+
+    def test_the_judge_reads_the_pull_request_that_the_comment_is_on(self):
+        self.assertIn("PR: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}", self.WORKFLOW)
 
 
 if __name__ == "__main__":

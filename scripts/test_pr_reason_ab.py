@@ -16,7 +16,7 @@ import pr_safe
 import reason_ab
 from pr_floor import FloorResult
 import agent_rounds
-from pr_judge import apply_verdict_steps, posts_send_back_review, render, send_back_review_body
+from pr_judge import apply_verdict_steps, hold_when_the_author_stopped, posts_send_back_review, render, send_back_review_body
 
 GARRY = "extole-garry[bot]"
 GARRY_AS_AUTHOR = "app/extole-garry"
@@ -191,9 +191,11 @@ class DecisionTests(unittest.TestCase):
                               verdict["send_back"][0])
 
     def test_after_the_agent_has_stopped_a_missing_result_waits_for_a_person(self):
-        verdict = steps(decide(), agent_rounds=agent_rounds.AgentRounds(agent=agent_rounds.GARRY, asked=[0, 0], paused=True))
+        verdict = steps(decide())
+        stopped = agent_rounds.AgentRounds(agent=agent_rounds.GARRY, asked=[0, 0], paused=True)
+        hold_when_the_author_stopped(verdict, {"number": 1, "headRefOid": HEAD_SHA, "files": []}, FloorResult(agent_rounds=stopped))
         self.assertEqual(verdict["verdict"], "needs-human")
-        self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
+        self.assertTrue(verdict["send_back"][0].startswith("F17:"))
 
 
 NAMES_A_CONVERSATION = "Question: x\n\nFrom the thumbs-down on cnv-7b456300-d0c8-4522-9458-0bd719148fde."

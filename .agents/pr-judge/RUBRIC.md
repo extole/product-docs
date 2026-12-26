@@ -273,8 +273,9 @@ comment lists every finding, not only the one that decided.
    the author after its own edit. A post that opens with `<!-- pr-review:elza-bot -->` is not a
    comment by a person, so elza-bot's answer does not restart the count.
    The question asks the docs owner to decide the open asks, or to restart the author.
-   The comment lists each item as one to send back after a person decides. The judge still
-   posts the send-back review, so the author has the current list when a person restarts it.
+   The comment lists each item under **Send back**. Garry reads that heading: without it, he takes a
+   `needs-human` comment to mean that the review is withdrawn, and a person who restarts him gets no
+   asks worked. The judge still posts the send-back review.
 
    If a reserved question from R1 to R5 also applies, the verdict stays `send-back`. The comment's
    "A person needs to" line names that question, so the docs owner sees it while the author works.
