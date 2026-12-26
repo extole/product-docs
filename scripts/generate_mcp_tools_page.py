@@ -184,10 +184,17 @@ def is_read_only(tool: dict, read_only_hints: dict[str, bool]) -> bool:
     return read_only_hints.get(tool["name"], "read_only" in tool["tags"])
 
 
+def minimum_agent_modes(tool: dict) -> set[str]:
+    policy = tool["policy"]
+    if isinstance(policy, dict):
+        return set(policy["minimumAgentMode"])
+    return {row["mode"].upper() for row in policy}
+
+
 def agent_mode(tool: dict) -> str:
     if tool["name"] in AGENT_MODE_OVERRIDES:
         return AGENT_MODE_OVERRIDES[tool["name"]]
-    modes = sorted(set(tool["policy"]["minimumAgentMode"]), key=AGENT_MODE_ORDER.index)
+    modes = sorted(minimum_agent_modes(tool), key=AGENT_MODE_ORDER.index)
     if len(modes) == 1:
         return AGENT_MODE_LABELS[modes[0]]
     return f"{AGENT_MODE_LABELS[modes[0]]} to {AGENT_MODE_LABELS[modes[-1]]}, by request"
