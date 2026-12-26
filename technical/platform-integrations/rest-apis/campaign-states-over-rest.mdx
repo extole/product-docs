@@ -1,15 +1,53 @@
 ---
 title: "Campaign States Over REST"
-description: "Change a campaign's state with the REST API: pause, end, stop, and schedule a campaign, archive and restore it, and understand which controllers run in each state."
+description: "Publish a campaign and choose how to launch it over REST. Schedule, pause, end, stop, archive, or restore a campaign."
 ---
 
-# Overview
+## Overview
 
 The [Pausing, Ending, and Scheduling Campaigns](/guides/programs-and-campaigns/managing-campaigns/pausing-ending-and-scheduling-campaigns)
 guide describes each campaign state from a participant's point of view. This page covers the
 same transitions through the REST API, including the fields each one updates alongside `state`.
-After each call, read the campaign back to confirm `state`, `start_date`, `pause_date`, and
-`is_published`.
+[Get the campaign](/api-reference/campaigns/get-a-campaign) before and after each change.
+Check `is_published` to see whether the [latest version](/technical/platform-integrations/rest-apis/paging-and-filtering-list-endpoints#campaign-versions)
+is published. Check `state`, `start_date`, `pause_date`, `end_date`, and `stop_date` to see when the campaign runs.
+
+## Publish and Launch a Campaign
+
+For a new marketing campaign with its own program label, you can publish and go live in one
+request or choose when to start. [Test the draft in a sandbox](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
+before you send production traffic to it.
+
+Send [`POST /v2/campaigns/{campaignId}/publish`](/api-reference/campaigns/publish-a-campaign)
+with `{"launch": true}` to publish the draft and start it now. That completes the launch.
+
+With no body or with `{"launch": false}`, `/publish` keeps the campaign's dates. A new campaign
+with no `start_date` stays `NOT_LAUNCHED` after that request, even though `is_published` is `true`.
+
+| Current state | What you want to do | Request |
+|---|---|---|
+| `NOT_LAUNCHED`, no start date | Publish first and start separately | For a new draft, send `/publish` with no body, then [`POST /v2/campaigns/{campaignId}/live`](/api-reference/campaigns/set-a-campaign-live) when you're ready. |
+| `NOT_LAUNCHED`, future start date | Keep the schedule | Send `/publish` with no body to include draft changes. [The scheduled start](#schedule-a-start) uses the published version. |
+| `LIVE` | Update what participants see | Send `/publish` with no body. The campaign stays live with the new version. |
+| `PAUSED`, `ENDED`, or `STOPPED` | Restart the published version | Send `/live`. It sets the start to now and clears the pause, end, and stop dates. |
+| `ARCHIVED` | Run the campaign again | [Restore it](#archive-and-restore), then publish and launch the restored draft. |
+
+`/live` starts the published version and keeps any newer draft unpublished. If the version you want
+is already published, send only `/live`. Neither `/live` nor `/publish` pauses another campaign.
+
+### Launch a Test or a Burst
+
+To run an A/B test or replace a live offer, check the campaign's `program_label` first.
+Both requests below publish the latest version of a marketing campaign and start it now if
+you send no body. Use them on a campaign in `NOT_LAUNCHED`, `PAUSED`, `ENDED`, or `STOPPED`.
+
+| Request | Effect on traffic |
+|---|---|
+| [`POST /v2/campaigns/{campaignId}/launch-test`](/api-reference/campaigns/launch-a-campaign-in-test-mode) | The campaign goes `LIVE` and can receive production traffic. Other live campaigns with the same program label stay live. Targeting determines how they share new traffic. |
+| [`POST /v2/campaigns/{campaignId}/launch-burst`](/api-reference/campaigns/launch-a-campaign-in-burst-mode) | The campaign goes `LIVE` for new promotions. Extole pauses every other live marketing campaign with the same program label. [Existing share links can still work](/guides/programs-and-campaigns/managing-campaigns/what-happens-when-a-campaign-is-paused). |
+
+If the program label is unique, there's no other campaign in that program to share traffic with
+or pause. Both requests leave the state of campaigns with other program labels unchanged.
 
 ## Pause, End, and Stop Now or at a Scheduled Time
 
@@ -30,16 +68,15 @@ current state. To end or stop a campaign now, send no body.
 ## Schedule a Start
 
 `POST /v2/campaigns/{campaign_id}/schedule` with a `start_date` sets the start date and clears the
-campaign's pause date in the same update. A campaign with a start date and no pause date is in the
-Not Launched state, and the platform serves a Not Launched campaign as live: its live controllers
-serve traffic and its journeys continue.
+campaign's pause date in the same update. A new campaign with a future start date stays
+`NOT_LAUNCHED` until that date arrives and a published version is available. If you publish
+for the first time after the start date, the campaign can go live as soon as you publish.
 
 To hand over from one campaign to another at a fixed time, schedule the end of the current campaign
 with `POST /end {"date": ...}` and set the new campaign live at that time. Use `/schedule` for a
 campaign that has not yet launched.
 
-A scheduled start applies to a published campaign. Publish the campaign before its start date
-arrives; see the [guide](/guides/programs-and-campaigns/managing-campaigns/pausing-ending-and-scheduling-campaigns)
+See [Pausing, Ending, and Scheduling Campaigns](/guides/programs-and-campaigns/managing-campaigns/pausing-ending-and-scheduling-campaigns)
 for how the Programs page shows a campaign that still needs publishing.
 
 ## Pause Keeps the Draft
@@ -57,14 +94,14 @@ form. The campaign's content as it stood before archiving is available through t
 immediately before the archive, listed by `GET /v2/campaigns/{campaign_id}/versions`.
 
 `POST /v2/campaigns/{campaign_id}/unarchive` restores the campaign with its content and clears its
-`start_date`. Set a new start date, or set the campaign live, after you restore it.
+`start_date`. The restored campaign is an unpublished draft. [Publish and launch it](#publish-and-launch-a-campaign) when you're ready.
 
 ## Bursts Set the Sibling's Pause Date
 
-Launching a limited-time burst campaign in a program sets a pause date on each live campaign in the
-same program equal to the burst's start date. To find the campaigns a burst paused, match a
-campaign's `pause_date` to a sibling's `start_date` within the program. A later burst updates the
-pause date, so the match finds the most recent burst.
+When you launch a burst, Extole sets the pause date of every other live marketing campaign in
+the same program to the burst's start date. This also applies if you schedule the burst for later.
+To find which campaigns a burst paused, match their `pause_date` to the burst's `start_date`.
+If the campaign is live when you launch a later burst, Extole sets its `pause_date` to the new burst's `start_date`.
 
 ## Controllers Run in the States You Enable
 
