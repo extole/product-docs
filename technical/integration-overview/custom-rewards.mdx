@@ -5,7 +5,7 @@ description: "Use a custom reward when your own systems deliver the reward. Conf
 
 ## Overview
 
-A custom reward is a reward that Extole tracks and your own systems deliver. Extole decides who earned what and when, based on your program's reward rules. Your systems then apply the reward, for example as an account credit, and tell Extole it has been fulfilled.
+A custom reward is a reward that Extole tracks and your own systems deliver. Extole decides who earned what and when, based on your program's reward rules. Your systems then apply the reward, for example as an account credit. With **Manual Fulfill**, they also tell Extole it has been fulfilled. With **Auto Fulfill**, Extole marks the reward fulfilled as soon as it is earned.
 
 Every other reward type, such as coupons or gift cards, is fulfilled by Extole or by a reward partner as soon as it is earned. A custom reward can wait for you instead.
 
@@ -17,7 +17,7 @@ Use a custom reward when the value lives in a system Extole cannot write to dire
 - **Loyalty points**: points added in your own loyalty platform.
 - **Anything else you deliver yourself**: physical gifts, gifts with purchase, or a manual payout your team processes.
 
-If the reward is a coupon code, a gift card, or cash through a supported partner, use that reward type instead. Extole then fulfills it for you, and you don't need a fulfillment integration.
+If the reward is a [coupon code](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-coupons) or a [Tango gift card](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-tango-gift-cards), use that reward type instead. Extole or the reward partner then fulfills it as soon as it is earned.
 
 ## How a Custom Reward Moves Through Its States
 
@@ -143,7 +143,7 @@ The response is the reward with `"state": "FULFILLED"`. A reward can only move a
 
 ### Fulfill with an Event
 
-If your system already sends events to Extole, it can fulfill a reward with an event instead of a separate API call. Add a fulfill-reward action to the campaign step that runs on the event you send, with the [Create a fulfill-reward action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-fulfill-reward-action) endpoint. The action's `reward_id` setting is an expression that the action evaluates on each event to find the reward, for example one that reads a `reward_id` field from the event's data.
+If your system already sends events to Extole, it can fulfill a reward with an event instead of a separate API call. Add a fulfill-reward action to the part of the campaign that runs on the event you send, with the [Create a fulfill-reward action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-fulfill-reward-action) endpoint. The action's `reward_id` setting is an expression that the action evaluates on each event to find the reward, for example one that reads a `reward_id` field from the event's data.
 
 Then send that event for the person who earned the reward, carrying the `reward_id`, with the [Submit an event](/api-reference/events/submit-an-event) endpoint:
 
@@ -162,7 +162,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 }
 ```
 
-The event name and data fields in the example are placeholders. Use the event name of your campaign step and the data fields your fulfill-reward action reads. The event must identify the person who owns the reward, by `email`, `partner_user_id`, or `person_id`. If it identifies someone else, the reward is not fulfilled. The event can also come from any other event source, such as a [file-based event upload](/technical/platform-integrations/files/file-based-events).
+The event name and data fields in the example are placeholders. Use the event name that part of the campaign runs on and the data fields your fulfill-reward action reads. The event must identify the person who owns the reward, by `email`, `partner_user_id`, or `person_id`. If it identifies someone else, the reward is not fulfilled. The event can also come from any other event source, such as a [file-based event upload](/technical/platform-integrations/files/file-based-events).
 
 ### Fulfill from Your Webhook's Response
 
