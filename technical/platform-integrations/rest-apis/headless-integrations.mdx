@@ -69,7 +69,7 @@ Consumer calls go to your **program domain**, such as `https://refer.yourcompany
 
 Create an access token for the person, store it on the device, and send it on every consumer call in an `Authorization: Bearer` header.
 
-- `POST /api/v5/token` with a `jwt` gives a verified token, which can read the person's private data such as rewards and friends. Your server signs the JWT. See [Verifying Consumers](/technical/operational-tasks/security-and-compliance/verifying-consumers).
+- `POST /api/v5/token` with a `jwt` gives a verified token. Your server signs the JWT. See [Verifying Consumers](/technical/operational-tasks/security-and-compliance/verifying-consumers).
 - `POST /api/v5/token` with an `email` gives an identified token, but only when your program's identity key is `email`. With another identity key the call fails with `email_not_applicable`, so use a JWT.
 - `POST /api/v5/token` with neither a `jwt` nor an `email` gives an anonymous token.
 - `DELETE /api/v5/token` when the person logs out, so the next person on the device starts fresh.
@@ -147,7 +147,7 @@ Read the person's profile and stats from the `advocate_mobile_experience` zone. 
 | `rewards` | The person's rewards, oldest first, without canceled, revoked, or failed ones. Each has `faceValue`, `faceValueType`, `rewardType`, `state`, and `dateEarned`. |
 | `friends` | Up to 10 friends the person referred. Each has `firstNameOrEmail`, `initials`, and a `status` such as "Signed Up" or "Purchased". |
 
-`rewards` and `friends` are private data. The zone returns them only when the token has the `VERIFIED_CONSUMER` scope, which means a verified token created from a JWT your server signs. With an anonymous or identified token they come back empty. Your backend can read them too, as described in [Server-to-Server Headless Integration](#server-to-server-headless-integration).
+The zone returns `rewards` and `friends` for the person the token belongs to, and the Advocate Mobile Experience component does not check the token's scope. So a verified, an identified, and an anonymous token each get that person's own rewards and friends. A person Extole has only just created has none, so both lists are empty. Your backend can read them too, as described in [Server-to-Server Headless Integration](#server-to-server-headless-integration).
 
 Count the entries in `rewards` and `friends`, or add up `faceValue`, for a stats panel. There is no separate stats endpoint to call.
 
@@ -202,7 +202,7 @@ Your backend uses one access token for all its calls, not a token per person. Cr
 
 There is no person token. Name the person in each request instead, with `email`, `partner_user_id`, or `person_id`. Extole finds that person, or creates a profile for someone new, the same way it does for a server event. Use the same key every time, usually `partner_user_id`, so web, app, and server activity land on one profile.
 
-The person's private data, such as rewards and friends, comes back on server calls without a JWT, because your backend's token already has access to every person in the program.
+Server calls need no JWT, because your backend's token already has access to every person in the program.
 
 ### Request a Zone from Your Server
 
