@@ -3,7 +3,7 @@ title: "Headless Integrations"
 description: "Build your own referral experience on the Consumer to Extole API. Extole serves campaign content as JSON zones, your site or app renders it, and your code identifies the person and sends the events."
 ---
 
-# Overview
+## Overview
 
 In a headless integration your website or app calls Extole's **Consumer to Extole API**, sometimes called the client API, and draws the referral experience with your own UI. There is no Extole JavaScript tag and no Extole SDK on the page. Extole still runs the program: targeting, content, share links, attribution, rules, and rewards. It returns each placement's content as JSON instead of a rendered creative.
 
@@ -42,20 +42,21 @@ A zone is a named placement, and a headless integration reads each zone as JSON.
 The Refer A Friend and Refer A Member Flow Builder templates include the **Advocate Mobile Experience** component. It serves the `advocate_mobile_experience` zone as JSON with everything an advocate screen needs:
 
 - `program_label` and `campaign_id`.
-- `links`: your company, terms, and how-it-works URLs.
+- `offer`: the advocate and friend reward amounts, and the offer heading and message.
+- `links`: `company_url` and `how_it_works_url` from the component's settings. In a Flow Builder campaign `terms_url` is the fixed value `terms`, not a URL.
 - `calls_to_action`: the copy for the menu, account page, product, and confirmation placements.
 - `sharing`: the email, native, and SMS share copy.
 - `me`: the person's name, email, `partner_user_id`, share link, advocate code, rewards, and up to 10 friends.
 
-Its copy is edited in My Extole like any other content component. Ask your Extole team to add it to your campaign if it is not there yet.
+Its copy is edited in My Extole like any other content component. If your campaign does not have it, email Extole Support at [support@extole.com](mailto:support@extole.com) with the campaign link and the zone names your code will request.
 
 ### Adjust an Existing Campaign
 
 To take a campaign that already runs on the tag or an SDK and make it headless:
 
 1. List the placements your UI will show, such as an account-page CTA, a share screen, and a rewards summary. Each one becomes a zone name your code requests.
-2. For each placement, add a content component that returns JSON, such as **Advocate Mobile Experience**, or have your Extole team add one. Give each JSON zone its own name, distinct from the zones your tag pages request, so web pages and headless surfaces can run side by side from one campaign.
-3. Agree on the JSON fields with your Extole team, and read them in your code by name. The structure of `data` depends on the component, not on the API.
+2. For each placement, use a content component that returns JSON, such as **Advocate Mobile Experience** or **Mobile CTA**. To have one added, email Extole Support at [support@extole.com](mailto:support@extole.com) with the campaign link and the zone name for each placement. Give each JSON zone its own name, distinct from the zones your tag pages request, so web pages and headless surfaces can run side by side from one campaign.
+3. Request each zone once and note the fields it returns, then read them in your code by name. The structure of `data` depends on the component, not on the API.
 4. Publish the campaign, then request each zone and check that it returns JSON.
 
 A zone backed by an HTML creative, such as a hosted share page, cannot be read as JSON. The API returns the error `unexpected_content_type` for it.
@@ -69,7 +70,8 @@ Consumer calls go to your **program domain**, such as `https://refer.yourcompany
 Create an access token for the person, store it on the device, and send it on every consumer call in an `Authorization: Bearer` header.
 
 - `POST /api/v5/token` with a `jwt` gives a verified token, which can read the person's private data such as rewards and friends. Your server signs the JWT. See [Verifying Consumers](/technical/operational-tasks/security-and-compliance/verifying-consumers).
-- `POST /api/v5/token` with an `email` gives an identified token. With an empty body it gives an anonymous token.
+- `POST /api/v5/token` with an `email` gives an identified token, but only when your program's identity key is `email`. With another identity key the call fails with `email_not_applicable`, so use a JWT.
+- `POST /api/v5/token` with neither a `jwt` nor an `email` gives an anonymous token.
 - `DELETE /api/v5/token` when the person logs out, so the next person on the device starts fresh.
 
 If a response carries an `X-Extole-Token` header, replace the stored token with its value.
@@ -167,7 +169,7 @@ Authorization: Bearer YOUR_CONSUMER_TOKEN
 }
 ```
 
-`GET /events/{event_name}` sends the same event with its data as query parameters. Both always return HTTP 200. If the event failed, the response carries an `X-Extole-Error-Message` header, so check for it.
+`GET /events/{event_name}` sends the same event with its data as query parameters. Both return HTTP 200 even when the event fails, and put the reason in an `X-Extole-Error` response header, so check for it. The one exception is HTTP 429, which they return when another request for the same person is still being processed. Retry that one.
 
 From your backend, send the event to the Server to Extole API with a server access token and identify the person in `data`:
 
@@ -220,7 +222,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 The server call differs from the consumer call in two ways:
 
 - **The body is flat.** The identity and targeting keys sit at the top level, not inside `data`, and the zone name goes in the path.
-- **The response is not wrapped.** The body is the component's JSON itself, the same object the consumer call returns in `data`. The campaign and the zone request event come back in `X-Extole-*` response headers, such as `X-Extole-Input-Event-Id`.
+- **The response is not wrapped.** The body is the component's JSON itself, the same object the consumer call returns in `data`, with the status code and headers the component sets. There is no `event_id` or `campaign_id` beside it. To get the zone request event's ID, send the `X-Extole-Debug: true` header, and it comes back in the `X-Extole-Input-Event-Id` response header.
 
 So the same `advocate_mobile_experience` zone gives your server the profile, share link, rewards, and friends in one call, and the same `mobile_cta` zone gives it the CTA copy.
 
@@ -240,10 +242,10 @@ A server-to-server integration still has to report what the person does on the p
 
 - **Impressions and taps.** When your page shows or the person taps a placement, send its event from your backend, such as `mobile_cta_viewed` and `mobile_cta_tap`.
 - **Shares.** Send the `share` event when the person shares their link.
-- **Friend arrival.** When a friend lands on your site from a share link, your landing page has to capture that arrival and your backend has to pass it to Extole. Without it, Extole can't attribute the friend to the advocate. Agree with your Extole team which event carries it.
+- **Friend arrival.** When a friend lands on your site from a share link, your landing page has to capture that arrival and your backend has to pass it to Extole. Without it, Extole can't attribute the friend to the advocate. To set up the event that carries it, email Extole Support at [support@extole.com](mailto:support@extole.com) with the campaign link and your landing page URL.
 
 ## Debug a Headless Integration
 
-- Add the `X-Extole-Debug` header, level one to three, to a consumer call to get more detail back. See [REST APIs](/technical/platform-integrations/rest-apis).
+- Add the `X-Extole-Debug: true` header to a zone call to get more detail back, such as the zone request event's ID in an `X-Extole-Input-Event-Id` response header. Any value other than `false` or `0` turns it on. See [REST APIs](/technical/platform-integrations/rest-apis).
 - Follow an event from your app or server into Extole with [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration). It covers Event Streams, Event Live View, the person's steps, and the debugging reports.
 - If a zone returns an error instead of JSON, check that the zone name matches the content component and that the campaign is live and published.
