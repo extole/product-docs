@@ -190,7 +190,7 @@ task asks you to fix.
   help" at the end of a section whose steps are complete. It tells the reader nothing.
 - **A problem with the reader's own account or programs** goes to Extole Chat, then to a
   support ticket: "Ask Extole Chat. If a reply doesn't solve the problem, click **File a
-  support ticket** on that reply." Extole Chat appears in My Extole as **Ask Extole**.
+  support ticket** on that reply." Extole Chat appears in My Extole as **Ask Extole AI**.
 - **Extole Chat first, My Extole second.** When Extole Chat can do a task, give the Extole
   Chat request first. Then give the My Extole steps, or the API request on a page for a
   developer, for an account that doesn't have Extole Chat yet. Extole Chat is never the only
