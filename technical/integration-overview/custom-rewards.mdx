@@ -24,7 +24,7 @@ If the reward is a coupon code, a gift card, or cash through a supported partner
 | State | What it means for a custom reward |
 |---|---|
 | `EARNED` | The person qualified for the reward. With manual fulfillment, the reward waits here until you fulfill it. |
-| `FULFILLED` | Your system applied the reward and told Extole. |
+| `FULFILLED` | The reward has been applied. With **Manual Fulfill**, your system applied it and told Extole. With **Auto Fulfill**, Extole marks it fulfilled as soon as it is earned. |
 | `SENT` | The reward email went out, or you marked the reward as sent. |
 | `REDEEMED` | The person used the reward. |
 | `FAILED` | You marked the reward failed, or it was not fulfilled in time. With the default state transitions, a failed reward can still be fulfilled later. |
@@ -94,7 +94,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 - `limit_per_hour` and `limit_per_day`: the hourly and daily counts under **Rate Limits**.
 - `partner_reward_supplier_id`: **Partner Reward Supplier ID**, your own identifier for the reward.
 
-The response is the new reward supplier. Its `reward_supplier_id` is the ID you use to filter rewards and webhooks. To change the reward later, use [Update a reward supplier](/api-reference/reward-suppliers/update-a-reward-supplier).
+The response is the new reward supplier. Its `id` is the reward supplier ID. Pass it as `reward_supplier_id` to [List rewards](/api-reference/rewards/list-rewards), or pick this reward in a reward webhook's supplier filter. To change the reward later, use [Update a reward supplier](/api-reference/reward-suppliers/update-a-reward-supplier).
 
 ## Manually Fulfill Custom Rewards
 
@@ -143,7 +143,7 @@ The response is the reward with `"state": "FULFILLED"`. A reward can only move a
 
 ### Fulfill with an Event
 
-If your system already sends events to Extole, it can fulfill a reward with an event instead of a separate API call. Add a fulfill-reward action to the campaign step that runs on the event you send, with the [Create a fulfill-reward action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-fulfill-reward-action) endpoint. The action reads the reward ID from the event's data.
+If your system already sends events to Extole, it can fulfill a reward with an event instead of a separate API call. Add a fulfill-reward action to the campaign step that runs on the event you send, with the [Create a fulfill-reward action](/api-reference/feature-building-blocks/campaign-controllers-actions/create-a-fulfill-reward-action) endpoint. The action's `reward_id` setting is an expression that the action evaluates on each event to find the reward, for example one that reads a `reward_id` field from the event's data.
 
 Then send that event for the person who earned the reward, carrying the `reward_id`, with the [Submit an event](/api-reference/events/submit-an-event) endpoint:
 
