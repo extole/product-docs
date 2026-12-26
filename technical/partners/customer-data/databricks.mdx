@@ -1,0 +1,241 @@
+---
+title: "Databricks"
+description: "Send Extole business events and rewards into Delta tables in your own Databricks workspace."
+---
+
+## Overview
+
+The Databricks integration writes your Extole business events and rewards as rows into Delta tables in your Databricks workspace, through Databricks Zerobus Ingest. You own the tables, and Extole signs in to Databricks as a service principal you create. You can then join program activity with the rest of your customer data in Databricks.
+
+Extole writes to two tables:
+
+| Table | What Extole writes |
+| :--- | :--- |
+| `business_events_raw` | The business events your programs record, such as shares and conversions. |
+| `reward_events_raw` | Rewards when they're fulfilled, and again if a fulfilled reward is revoked or canceled. |
+
+Extole delivers each row at least once, so a raw table can hold the same event more than once. A scheduled `MERGE` in your workspace copies them into `business_events` and `reward_events`, with one row per event. Read those two tables.
+
+## Prerequisites
+
+| Requirement | Description |
+| :--- | :--- |
+| Databricks workspace | A workspace on AWS with Unity Catalog, in a region where [Zerobus Ingest](https://docs.databricks.com/aws/en/ingestion/zerobus-ingest) is available. |
+| Databricks admin | Someone who can add a service principal, create a schema in a catalog, and grant on that catalog: its owner or a user with `MANAGE` on it. |
+| My Extole access | A user who can create keys in the [Security Center](https://my.extole.com/security-center) and install integrations. |
+
+## Set Up Databricks
+
+### Create a Service Principal
+
+1. In your Databricks workspace, open **Settings** > **Identity and access**, click **Manage** next to **Service principals**, and add a service principal.
+2. Give it the **Workspace access** entitlement.
+3. On the service principal's **Secrets** tab, click **Generate secret**.
+4. Set the secret's lifetime, up to 365 days. Without a lifetime, Databricks can expire the secret after 14 days.
+5. Click **Generate**, then copy the secret and the client ID. Databricks shows the secret only once. You'll paste both into My Extole.
+
+Before the secret expires, generate a new one and replace the secret in the Extole key. Databricks also deletes a secret that goes unused for 90 days. Lifetimes and limits are in the Databricks guide to [OAuth secrets for service principals](https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m).
+
+### Create the Tables
+
+In the Databricks SQL editor, replace `your_catalog` and `your_schema` with the catalog and schema for your Extole data, then run the statements.
+
+```sql
+CREATE SCHEMA IF NOT EXISTS your_catalog.your_schema;
+
+CREATE TABLE IF NOT EXISTS your_catalog.your_schema.business_events_raw (
+    client_id STRING NOT NULL,
+    event_id STRING NOT NULL,
+    event_name STRING NOT NULL,
+    event_time TIMESTAMP NOT NULL,
+    person_id STRING NOT NULL,
+    partner_user_id STRING,
+    email_address STRING,
+    first_name STRING,
+    last_name STRING,
+    funnel STRING,
+    program_label STRING,
+    channel STRING,
+    advocate_person_id STRING,
+    partner_conversion_id STRING,
+    cart_value DECIMAL(18, 4),
+    currency STRING,
+    coupon_code STRING,
+    event_data STRING NOT NULL,
+    schema_version INT NOT NULL,
+    sent_at TIMESTAMP NOT NULL
+)
+USING DELTA;
+
+CREATE TABLE IF NOT EXISTS your_catalog.your_schema.business_events (
+    client_id STRING NOT NULL,
+    event_id STRING NOT NULL,
+    event_name STRING NOT NULL,
+    event_time TIMESTAMP NOT NULL,
+    person_id STRING NOT NULL,
+    partner_user_id STRING,
+    email_address STRING,
+    first_name STRING,
+    last_name STRING,
+    funnel STRING,
+    program_label STRING,
+    channel STRING,
+    advocate_person_id STRING,
+    partner_conversion_id STRING,
+    cart_value DECIMAL(18, 4),
+    currency STRING,
+    coupon_code STRING,
+    event_data STRING NOT NULL,
+    schema_version INT NOT NULL,
+    sent_at TIMESTAMP NOT NULL
+)
+USING DELTA;
+
+CREATE TABLE IF NOT EXISTS your_catalog.your_schema.reward_events_raw (
+    client_id STRING NOT NULL,
+    event_id STRING NOT NULL,
+    event_type STRING NOT NULL,
+    event_time TIMESTAMP NOT NULL,
+    reward_id STRING NOT NULL,
+    person_id STRING,
+    partner_user_id STRING,
+    email_address STRING,
+    reward_supplier_id STRING,
+    reward_supplier_type STRING,
+    face_value DECIMAL(18, 4),
+    face_value_type STRING,
+    partner_reward_id STRING,
+    event_data STRING NOT NULL,
+    schema_version INT NOT NULL,
+    sent_at TIMESTAMP NOT NULL
+)
+USING DELTA;
+
+CREATE TABLE IF NOT EXISTS your_catalog.your_schema.reward_events (
+    client_id STRING NOT NULL,
+    event_id STRING NOT NULL,
+    event_type STRING NOT NULL,
+    event_time TIMESTAMP NOT NULL,
+    reward_id STRING NOT NULL,
+    person_id STRING,
+    partner_user_id STRING,
+    email_address STRING,
+    reward_supplier_id STRING,
+    reward_supplier_type STRING,
+    face_value DECIMAL(18, 4),
+    face_value_type STRING,
+    partner_reward_id STRING,
+    event_data STRING NOT NULL,
+    schema_version INT NOT NULL,
+    sent_at TIMESTAMP NOT NULL
+)
+USING DELTA;
+```
+
+`event_data` holds the rest of the event's data as JSON. `sent_at` is when Extole sent the row.
+
+### Grant Access
+
+Replace `your-client-id` with the service principal's client ID from [Create a Service Principal](#create-a-service-principal), then run:
+
+```sql
+GRANT USE CATALOG ON CATALOG your_catalog TO `your-client-id`;
+GRANT USE SCHEMA ON SCHEMA your_catalog.your_schema TO `your-client-id`;
+GRANT SELECT, MODIFY ON TABLE your_catalog.your_schema.business_events_raw TO `your-client-id`;
+GRANT SELECT, MODIFY ON TABLE your_catalog.your_schema.reward_events_raw TO `your-client-id`;
+```
+
+### Schedule Deduplication
+
+Save each statement below as a query and [schedule it](https://docs.databricks.com/aws/en/sql/user/queries/schedule-query), for example every 15 minutes. Each run looks back 24 hours and keeps the latest delivery of each event, so running it again changes nothing. If the queries stop for more than 24 hours, run each statement once with a wider window, such as `INTERVAL 7 DAYS`, to copy the rows from the gap.
+
+```sql
+MERGE INTO your_catalog.your_schema.business_events AS target
+USING (
+    SELECT *
+    FROM your_catalog.your_schema.business_events_raw
+    WHERE sent_at >= current_timestamp() - INTERVAL 24 HOURS
+    QUALIFY row_number() OVER (PARTITION BY client_id, event_id ORDER BY sent_at DESC) = 1
+) AS source
+ON target.client_id = source.client_id AND target.event_id = source.event_id
+WHEN MATCHED AND source.sent_at > target.sent_at THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *;
+```
+
+```sql
+MERGE INTO your_catalog.your_schema.reward_events AS target
+USING (
+    SELECT *
+    FROM your_catalog.your_schema.reward_events_raw
+    WHERE sent_at >= current_timestamp() - INTERVAL 24 HOURS
+    QUALIFY row_number() OVER (PARTITION BY client_id, event_id ORDER BY sent_at DESC) = 1
+) AS source
+ON target.client_id = source.client_id AND target.event_id = source.event_id
+WHEN MATCHED AND source.sent_at > target.sent_at THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *;
+```
+
+## Set Up Extole
+
+### Create the Key
+
+Store the service principal's credentials as an OAuth Generic webhook key in Extole. Its request asks Databricks for a token that can write only to the two raw tables. How a key's request works is in [Get a Token With Custom Form Fields](/technical/platform-integrations/webhooks/webhook-creation#get-a-token-with-custom-form-fields).
+
+1. In My Extole, navigate to [**Security Center**](https://my.extole.com/security-center) and find the **Keys** section.
+2. Click **+ New Key**.
+3. Enter a **Key Name**, such as `Databricks`.
+4. Select **Webhook** as the **Key Type**.
+5. Set the **Algorithm** to **OAUTH_GENERIC**.
+6. Paste the OAuth secret into **Key**.
+7. In **Authorization URL**, enter your workspace URL followed by `/oidc/v1/token`, for example `https://dbc-a1b2c3d4-e5f6.cloud.databricks.com/oidc/v1/token`.
+8. Paste the client ID into **OAUTH Client ID**.
+9. In **Request**, paste the line below after replacing `your_catalog`, `your_schema`, and `your-workspace-id` with your values. Your workspace ID is the number after `o=` in your workspace URL.
+
+   ```javascript
+   javascript@runtime:(function () { var credentials = context.getClientCredentials(); var schema = 'your_catalog.your_schema'; var authorizationDetails = [{ type: 'unity_catalog_privileges', privileges: ['USE CATALOG'], object_type: 'CATALOG', object_full_path: 'your_catalog' }, { type: 'unity_catalog_privileges', privileges: ['USE SCHEMA'], object_type: 'SCHEMA', object_full_path: schema }]; ['business_events_raw', 'reward_events_raw'].forEach(function (table) { authorizationDetails.push({ type: 'unity_catalog_privileges', privileges: ['SELECT', 'MODIFY'], object_type: 'TABLE', object_full_path: schema + '.' + table, operations: ['zerobuswrite'] }); }); var form = { grant_type: 'client_credentials', client_id: credentials.getOAuthClientId(), client_secret: credentials.getOAuthClientSecret(), resource: 'api://databricks/workspaces/your-workspace-id/zerobusDirectWriteApi', authorization_details: JSON.stringify(authorizationDetails) }; return context.createRequestBuilder().withUrl(credentials.getAuthorizationUrl()).withBody(context.encodeToFormUrlEncoded(form)).addHeader('Content-Type', 'application/x-www-form-urlencoded').build(); })();
+   ```
+
+10. Leave **Scope** and **Response Handler** empty, and click **Create Key**.
+
+### Install the Integration
+
+1. Open [Partners](https://my.extole.com/integrations) in My Extole, find **Databricks**, and click **Install**.
+2. On the **Configuration** tab, fill in these settings:
+
+   | Setting | Value |
+   | :--- | :--- |
+   | **Service Principal Key** | The key you created in [Create the Key](#create-the-key). |
+   | **Workspace ID** | The number after `o=` in your workspace URL. |
+   | **AWS Region** | The AWS region of your workspace. |
+   | **Catalog** | The catalog from [Create the Tables](#create-the-tables). |
+   | **Schema** | The schema from [Create the Tables](#create-the-tables). The setting starts as `extole`, so change it if you chose another schema. |
+
+3. Publish the integration.
+
+### Send Events From a Program
+
+A program sends a business event or a reward to Databricks with the **Publish to Databricks Integration** action:
+
+- **Business event**: in Flow Builder, open the business event and add **Publish to Databricks Integration** under **Actions**. It writes to `business_events_raw`.
+- **Reward**: open the reward and add **Publish to Databricks Integration** under **Fulfillment Actions**. Set **Publishes To** to **Rewards** so it writes to `reward_events_raw`.
+
+Publish the campaign.
+
+## Check the Data
+
+1. Trigger the business event, or earn the reward, for a test person.
+2. In Databricks, query the raw table: `business_events_raw` after a business event, or `reward_events_raw` after a reward.
+
+   ```sql
+   SELECT * FROM your_catalog.your_schema.business_events_raw ORDER BY sent_at DESC LIMIT 10;
+   SELECT * FROM your_catalog.your_schema.reward_events_raw ORDER BY sent_at DESC LIMIT 10;
+   ```
+
+Each delivery and the Databricks response are in My Extole under **Tech Center** > **Outbound Webhooks**, in [Webhook Live View](/technical/platform-integrations/webhooks/webhook-creation#webhook-live-view).
+
+## Data and Access
+
+- **Connection**: Extole connects to your workspace's Zerobus Ingest endpoint and to its token URL, over HTTPS.
+- **Sent to Databricks**: for each business event or reward, the columns in [Create the Tables](#create-the-tables), including the person's Extole ID, your user ID for them, and their email address. Business events also include first and last name.
+- **Kept in Extole**: the service principal's client ID and secret, in the key you created.
+- **Permissions**: the service principal can read and write the two raw tables, through the grants in [Grant Access](#grant-access).
