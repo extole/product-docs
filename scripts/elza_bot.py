@@ -48,6 +48,7 @@ MERGE_STATE_READS = 6
 SECONDS_BETWEEN_MERGE_STATE_READS = 10
 MAXIMUM_BRANCH_UPDATES = 5
 TRUSTED_DISPATCH_BRANCH = "main"
+EVENTS_THAT_CAN_RUN_FROM_MAIN = ("workflow_dispatch", "issue_comment")
 FIX_COMMIT_PREFIX = "elza-bot: "
 MAXIMUM_FIX_COMMITS_SINCE_A_PERSON = 2
 SEVERITY_RANK = {"blocking": 0, "should-fix": 1, "consider": 2}
@@ -91,7 +92,7 @@ def why_the_run_does_not_count(judge_run: dict, result: dict, head: str) -> str 
         if [judged_pull["number"] for judged_pull in judge_run["pull_requests"]] != [result["number"]]:
             return "the judge's run does not belong to this pull request alone"
         judged = judge_run["head_sha"]
-    elif judge_run["event"] == "workflow_dispatch" and judge_run["head_branch"] == TRUSTED_DISPATCH_BRANCH:
+    elif judge_run["event"] in EVENTS_THAT_CAN_RUN_FROM_MAIN and judge_run["head_branch"] == TRUSTED_DISPATCH_BRANCH:
         judged = result.get("head")
     else:
         return f"the judge ran on `{judge_run['event']}` from `{judge_run['head_branch']}`, which elza-bot does not trust"

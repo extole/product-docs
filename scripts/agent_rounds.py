@@ -1,11 +1,12 @@
 """Read whether a pull request's author agent has stopped working automated reviews (RUBRIC v2, step 7).
 
-Ada and Garry each record every review round that no person started in a comment of their own, with
-the number of asks the review had. Each stops after two rounds that the next review met with no
-fewer asks, or after four rounds. An agent says that it paused only once it has read the review, and
-nothing runs the judge again at that point. So the judge counts the recorded rounds the same way,
-the review it is about to post included. An agent counts again at each new review, so a pause holds
-only for the commit it was posted on.
+Ada and Garry each stop after two rounds that the next review met with no fewer asks, or after four
+rounds, and post a pause marker. pr-judge.yml runs the judge again on that comment, so a pause on the
+commit being judged settles it.
+
+An agent decides again at each new review, and it does not post its marker a second time. So after a
+pause on an earlier commit, the judge counts the rounds that the agent recorded, the way the agent
+does, with the review it is about to post as the last one.
 """
 
 from __future__ import annotations
@@ -49,17 +50,17 @@ class AgentRounds:
     agent: str
     asked: list[int | None] = field(default_factory=list)
     paused: bool = False
+    paused_on_this_commit: bool = False
 
     def why_stopped(self, items: list[str]) -> str | None:
         """Why the agent works no further round when the judge asks for `items` now, or None when it does."""
-        if self.paused:
+        if self.paused_on_this_commit or (self.paused and self.would_pause_again(items)):
             return "it posted that it paused, and no person has restarted it since"
-        if len(self.asked) >= MAXIMUM_ROUNDS:
-            return f"it has worked {len(self.asked)} rounds since a person last restarted it"
-        stalled = rounds_without_progress(self.asked, asks_counted_by(self.agent, items))
-        if stalled >= MAXIMUM_ROUNDS_WITHOUT_PROGRESS:
-            return f"{stalled} of its rounds since a person last restarted it left no fewer asks"
         return None
+
+    def would_pause_again(self, items: list[str]) -> bool:
+        stalled = rounds_without_progress(self.asked, asks_counted_by(self.agent, items))
+        return stalled >= MAXIMUM_ROUNDS_WITHOUT_PROGRESS or len(self.asked) >= MAXIMUM_ROUNDS
 
     def how_to_restart(self) -> str:
         return "name `@extole-ada` in a comment" if self.agent == ADA else "comment on the pull request"
@@ -68,8 +69,7 @@ class AgentRounds:
 def from_comments(comments: list[dict], person_posts: list[PersonPost], login: str, head_reviewed_at: str) -> AgentRounds | None:
     """The author agent's rounds since a person last restarted it, or None when no agent is the author.
 
-    `head_reviewed_at` is when the judge first sent the head commit back, or "". A round after it works
-    that same review, so the review now being written does not follow it.
+    `head_reviewed_at` is when the judge first sent the head commit back, or "" when it has not.
     """
     agent = AGENT_OF_ACCOUNT.get(login)
     if agent is None:
@@ -80,15 +80,14 @@ def from_comments(comments: list[dict], person_posts: list[PersonPost], login: s
         at, body = comment.get("created_at") or "", comment.get("body") or ""
         if at <= restarted_at or AGENT_OF_ACCOUNT.get((comment.get("user") or {}).get("login")) != agent:
             continue
-        on_the_head_review = bool(head_reviewed_at) and at > head_reviewed_at
         if says_it_paused(agent, body):
-            rounds.paused = on_the_head_review
+            rounds.paused = True
+            rounds.paused_on_this_commit = bool(head_reviewed_at) and at > head_reviewed_at
         elif starts_with_a_person(agent, body):
             rounds = AgentRounds(agent=agent)
         elif is_automated_round(agent, body):
-            rounds.paused = False
-            if not on_the_head_review:
-                rounds.asked.append(recorded_asks(agent, body))
+            rounds.paused = rounds.paused_on_this_commit = False
+            rounds.asked.append(recorded_asks(agent, body))
     return rounds
 
 

@@ -14,6 +14,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import agent_rounds
+import pr_floor
 import pr_judge
 import pr_safe
 import reason_ab
@@ -178,7 +179,7 @@ class FloorOnlyReportTest(unittest.TestCase):
 
 
 GARRY_LOGIN = "app/extole-garry"
-STOPPED = AgentRounds(agent=agent_rounds.GARRY, paused=True)
+STOPPED = AgentRounds(agent=agent_rounds.GARRY, paused=True, paused_on_this_commit=True)
 CARRIED = "Still open from `4fcc32560b3f`: salesforce-marketing-cloud-opt-ins.mdx: narrow the SFMC sentence."
 R5_QUESTION = "R5: Can the page state that Extole Support will set the integration to listen for `opted_in`?"
 
@@ -209,10 +210,9 @@ class AuthorStoppedTests(unittest.TestCase):
         self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body({"number": 309, "headRefOid": "a" * 40}, verdict))
 
     def test_the_ask_count_of_this_verdict_decides_whether_the_author_stopped(self):
-        floor = FloorResult(agent_rounds=AgentRounds(agent=agent_rounds.ADA, asked=[1, 1]))
+        floor = FloorResult(agent_rounds=AgentRounds(agent=agent_rounds.ADA, asked=[1, 1], paused=True))
         verdict = apply_verdict_steps(self.proposed(), floor)
         self.assertEqual(verdict["verdict"], "needs-human")
-        self.assertIn("left no fewer asks", verdict["human_question"])
         self.assertIn("name `@extole-ada` in a comment", verdict["human_question"])
         floor.agent_rounds.asked = [3, 2]
         self.assertEqual(apply_verdict_steps(self.proposed(), floor)["verdict"], "send-back")
@@ -225,30 +225,40 @@ class AuthorStoppedTests(unittest.TestCase):
                                       FloorResult(agent_rounds=STOPPED))
         self.assertEqual(verdict["verdict"], "merge-floor")
 
-    def test_the_pull_request_carries_the_rounds_its_agent_recorded(self):
+    def test_the_floor_carries_the_rounds_that_the_author_recorded_on_the_pull_request(self):
         head = "c" * 40
-        garry = {"login": "extole-garry[bot]", "type": "Bot"}
-        posts = {
-            "comments": [
-                {"user": garry, "created_at": f"2026-12-01T0{hour}:00:00Z",
-                 "body": "<!-- garry:handled-through=x -->\n<!-- garry:pr-review-round -->\n<!-- garry:pr-review-items=2 -->"}
-                for hour in (1, 2, 4)
-            ],
-            "reviews": [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "submitted_at": "2026-12-01T03:00:00Z",
-                         "body": f"<!-- pr-review:docs-judge head={head} -->"}],
-        }
+        ada = {"login": "extole-ada-lovelace[bot]", "type": "Bot"}
+        comments = [
+            {"user": ada, "created_at": f"2026-12-01T0{hour}:00:00Z", "body": f"<!-- ada-automated-review -->\n<!-- ada-review-asks={hour} -->"}
+            for hour in (1, 3)
+        ] + [{"user": ada, "created_at": "2026-12-01T05:00:00Z", "body": "<!-- ada-automated-review-paused -->"}]
+        reviews = [
+            {"user": {"login": "ekthayer", "type": "User"}, "submitted_at": "2026-12-01T02:00:00Z", "body": "Link the setup page."},
+            {"user": {"login": "github-actions[bot]", "type": "Bot"}, "submitted_at": "2026-12-01T04:00:00Z",
+             "body": f"<!-- pr-review:docs-judge head={head} -->"},
+        ]
 
         def gh_json(arguments):
             if arguments[:2] == ["pr", "view"]:
-                return {"number": 1, "author": {"login": GARRY_LOGIN}, "headRefOid": head, "body": "", "labels": []}
+                return {"number": 1, "author": {"login": "app/extole-ada-lovelace"}, "headRefOid": head, "body": "", "labels": [],
+                        "headRepository": {"nameWithOwner": "extole/product-docs"}, "createdAt": ""}
             if "/issues/1/comments" in arguments[-1]:
-                return posts["comments"]
-            return posts["reviews"] if "/pulls/1/reviews" in arguments[-1] else []
+                return comments
+            return reviews if "/pulls/1/reviews" in arguments[-1] else []
 
         with mock.patch.object(pr_judge, "gh_json", side_effect=gh_json), \
              mock.patch.object(pr_judge, "head_commit_time", return_value="2026-12-01T00:00:00Z"):
             pull = pr_judge.pull_request("extole/product-docs", 1)
-        self.assertEqual(pull["agent_rounds"].asked, [2, 2])
+        with mock.patch.object(pr_floor, "validate_check", return_value=("success", [])), \
+             mock.patch.object(pr_floor, "navigation_delta", return_value=[]), \
+             mock.patch.object(pr_floor, "published_on", return_value=set()), \
+             mock.patch.object(pr_floor, "scan_closing_keywords", return_value=[]), \
+             mock.patch.object(pr_floor, "gh_json", return_value={"createdAt": ""}), \
+             mock.patch.object(pr_floor, "changed_files_identical_on_main", return_value=False), \
+             mock.patch.object(pr_floor, "paths_changed_on_main_since_branch", return_value=(0, [])):
+            floor = pr_floor.compute_floor(pull, repo="extole/product-docs", root=Path("."), base_sha="a" * 40,
+                                           head_sha=head, diff_truncated=False, skip_preview=True)
+        self.assertEqual(floor.agent_rounds, AgentRounds(agent=agent_rounds.ADA, asked=[3], paused=True, paused_on_this_commit=True))
 
 
 class ReservedQuestionOnSendBackTests(unittest.TestCase):

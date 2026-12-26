@@ -259,15 +259,15 @@ comment lists every finding, not only the one that decided.
    - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
 
-   If the author's agent has stopped, the verdict is `needs-human` instead. Ada and Garry record each
-   round that no person started in a comment, with the number of asks. The judge counts those rounds
-   the way each agent does (`scripts/agent_rounds.py`). An agent has stopped when one of these holds:
-   - the next review asked for no fewer items after 2 of its rounds, and the review the judge is
-     writing now counts as the next one
-   - it has worked 4 rounds
-   - it posted its pause marker on this commit's review
+   If the author's agent has stopped, the verdict is `needs-human` instead. Ada and Garry each post a
+   pause marker when they stop, and that comment runs the judge again (`pr-judge.yml`). So an agent
+   that paused on this commit has stopped. An agent that paused on an earlier commit decides again at
+   the new review, and says nothing when it stays paused. The judge then counts the rounds the agent
+   recorded, the way the agent does (`scripts/agent_rounds.py`). It has stopped when 2 of its rounds
+   were followed by a review that asked for no fewer items, this one included, or when it has worked
+   4 rounds. An agent that has not paused is still working.
 
-   The count starts again when a person restarts the agent. Any comment or review restarts Garry. Ada
+   The count starts again when a person restarts the agent. A comment or a review restarts Garry. Ada
    restarts on a review, or on a comment that names `@extole-ada`. A person who authors a pull request
    never counts as stopped. A review whose only item is F17 is still posted, because it is what wakes
    the author after its own edit. A post that opens with `<!-- pr-review:elza-bot -->` is not a

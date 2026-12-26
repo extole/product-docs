@@ -15,7 +15,7 @@ import pr_judge
 import pr_safe
 import reason_ab
 from pr_floor import FloorResult
-from agent_rounds import GARRY, AgentRounds
+import agent_rounds
 from pr_judge import apply_verdict_steps, posts_send_back_review, render, send_back_review_body
 
 GARRY = "extole-garry[bot]"
@@ -191,7 +191,7 @@ class DecisionTests(unittest.TestCase):
                               verdict["send_back"][0])
 
     def test_after_the_agent_has_stopped_a_missing_result_waits_for_a_person(self):
-        verdict = steps(decide(), agent_rounds=AgentRounds(agent=GARRY, asked=[0, 0]))
+        verdict = steps(decide(), agent_rounds=agent_rounds.AgentRounds(agent=agent_rounds.GARRY, asked=[0, 0], paused=True))
         self.assertEqual(verdict["verdict"], "needs-human")
         self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
 

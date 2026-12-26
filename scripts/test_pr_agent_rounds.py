@@ -44,24 +44,44 @@ def asks(count):
     return [f"Fix step {number}." for number in range(count)]
 
 
-class StoppedByRoundsTests(unittest.TestCase):
-    def test_an_agent_stops_when_two_rounds_leave_no_fewer_asks_the_review_being_written_included(self):
+PAUSES = {
+    GARRY: comment(GARRY, 9, "I am not starting another round.\n<!-- garry:pr-review-paused -->\n<!-- garry -->"),
+    ADA: comment(ADA, 9, "I'm stopping here.\n\n<!-- ada-automated-review-paused -->"),
+}
+STALLED = comment(GARRY, 9, "Pausing automated rounds.\n<!-- garry:automated-stalled -->\n<!-- garry -->")
+
+
+class PausedTests(unittest.TestCase):
+    def test_a_pause_on_the_review_of_this_commit_stops_the_agent(self):
+        for login, pause in (*PAUSES.items(), (GARRY, STALLED)):
+            with self.subTest(pause["body"]):
+                self.assertIn("it paused", rounds([pause], login, head_reviewed_at=at(8)).why_stopped(asks(1)))
+
+    def test_an_agent_that_has_not_paused_is_working_whatever_its_rounds_say(self):
+        self.assertIsNone(rounds([garry_round(hour, 3) for hour in range(1, 6)]).why_stopped(asks(3)))
+
+    def test_after_a_pause_on_an_earlier_commit_the_asks_of_the_new_review_decide(self):
         for login, history in ((GARRY, [garry_round(1, 3), garry_round(2, 3)]), (ADA, [ada_round(1, 3), ada_round(2, 3)])):
-            with self.subTest(login):
-                self.assertIn("2 of its rounds", rounds(history, login).why_stopped(asks(3)))
-                self.assertIsNone(rounds(history, login).why_stopped(asks(2)))
+            for head_reviewed_at in ("", at(10)):
+                with self.subTest(login=login, head_reviewed_at=head_reviewed_at):
+                    paused = rounds([*history, PAUSES[login]], login, head_reviewed_at=head_reviewed_at)
+                    self.assertIsNotNone(paused.why_stopped(asks(3)))
+                    self.assertIsNone(paused.why_stopped(asks(2)))
 
-    def test_one_round_without_progress_does_not_stop_an_agent(self):
-        self.assertIsNone(rounds([garry_round(1, 2), garry_round(2, 4)]).why_stopped(asks(3)))
-
-    def test_four_rounds_stop_an_agent_that_shrinks_every_time(self):
+    def test_after_four_rounds_a_paused_agent_stays_stopped_however_few_asks_are_left(self):
         history = [garry_round(hour, 9 - hour) for hour in range(1, 5)]
-        self.assertIsNone(rounds(history[:3]).why_stopped(asks(1)))
-        self.assertIn("4 rounds", rounds(history).why_stopped(asks(1)))
+        self.assertIsNone(rounds([*history[:3], PAUSES[GARRY]]).why_stopped(asks(1)))
+        self.assertIsNotNone(rounds([*history, PAUSES[GARRY]]).why_stopped(asks(1)))
 
     def test_a_round_with_no_recorded_count_is_no_progress(self):
-        self.assertIsNone(rounds([ada_round(1, None), ada_round(2, 3)], ADA).why_stopped(asks(2)))
-        self.assertIsNotNone(rounds([ada_round(1, None), ada_round(2, 3)], ADA).why_stopped(asks(3)))
+        paused = rounds([ada_round(1, None), ada_round(2, 3), PAUSES[ADA]], ADA)
+        self.assertIsNone(paused.why_stopped(asks(2)))
+        self.assertIsNotNone(paused.why_stopped(asks(3)))
+
+    def test_a_round_or_a_person_after_the_pause_ends_it(self):
+        person = PersonPost(at(10), "Go on.", is_review=False)
+        self.assertIsNone(rounds([PAUSES[GARRY], garry_round(10, 2)], head_reviewed_at=at(8)).why_stopped(asks(2)))
+        self.assertIsNone(rounds([PAUSES[GARRY]], posts=[person], head_reviewed_at=at(8)).why_stopped(asks(2)))
 
     def test_garry_counts_claim_lines_and_ada_counts_them_only_when_no_ask_has_a_label(self):
         items = [RUN_THE_AB, CLAIM, *asks(2)]
@@ -70,14 +90,9 @@ class StoppedByRoundsTests(unittest.TestCase):
         self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.ADA, [RUN_THE_AB, CLAIM]), 2)
         self.assertEqual(agent_rounds.asks_counted_by(agent_rounds.GARRY, [RUN_THE_AB]), 0)
 
-    def test_a_round_that_works_the_review_of_this_commit_is_not_counted_against_it(self):
-        history = [garry_round(1, 3), garry_round(3, 3)]
-        self.assertIsNone(rounds(history, head_reviewed_at=at(2)).why_stopped(asks(3)))
-        self.assertIsNotNone(rounds(history, head_reviewed_at=at(4)).why_stopped(asks(3)))
-
     def test_only_an_agent_author_has_rounds_and_only_its_own_comments_count(self):
         self.assertIsNone(rounds([garry_round(1, 3)], "josmolets"))
-        self.assertEqual(rounds([garry_round(1, 3), garry_round(2, 3)], ADA).asked, [])
+        self.assertEqual(rounds([garry_round(1, 3), PAUSES[GARRY]], ADA), agent_rounds.AgentRounds(agent=agent_rounds.ADA))
         self.assertEqual(rounds([ada_round(1, 3, ADA), ada_round(2, 3, ADA_APP)], ADA_APP).asked, [3, 3])
 
 
@@ -102,29 +117,14 @@ class RestartTests(unittest.TestCase):
         self.assertIn("`@extole-ada`", rounds(ada, ADA).how_to_restart())
 
 
-class PausedTests(unittest.TestCase):
-    PAUSES = (
-        (GARRY, comment(GARRY, 3, "I am not starting another round.\n<!-- garry:pr-review-paused -->\n<!-- garry -->")),
-        (GARRY, comment(GARRY, 3, "Pausing automated rounds.\n<!-- garry:automated-stalled -->\n<!-- garry -->")),
-        (ADA_APP, comment(ADA, 3, "I'm stopping here.\n\n<!-- ada-automated-review-paused -->")),
-    )
+class JudgeRunsAgainOnAPauseTests(unittest.TestCase):
+    WORKFLOW = (Path(__file__).resolve().parent.parent / ".github/workflows/pr-judge.yml").read_text()
 
-    def test_a_pause_on_the_review_of_this_commit_stops_the_agent(self):
-        for login, pause in self.PAUSES:
-            with self.subTest(pause["body"]):
-                self.assertIn("it paused", rounds([pause], login, head_reviewed_at=at(2)).why_stopped(asks(1)))
-
-    def test_a_pause_on_an_earlier_commit_leaves_the_decision_to_the_count(self):
-        for login, pause in self.PAUSES:
-            with self.subTest(pause["body"]):
-                self.assertIsNone(rounds([pause], login).why_stopped(asks(1)))
-                self.assertIsNone(rounds([pause], login, head_reviewed_at=at(4)).why_stopped(asks(1)))
-
-    def test_a_round_or_a_person_after_the_pause_ends_it(self):
-        pause = self.PAUSES[0][1]
-        person = PersonPost(at(4), "Go on.", is_review=False)
-        self.assertFalse(rounds([pause, garry_round(4, 2)], head_reviewed_at=at(2)).paused)
-        self.assertFalse(rounds([pause], posts=[person], head_reviewed_at=at(2)).paused)
+    def test_the_workflow_names_every_agent_account_and_pause_marker_in_its_group_and_its_condition(self):
+        for text in (agent_rounds.GARRY_PAUSED, agent_rounds.GARRY_STALLED, agent_rounds.ADA_PAUSED,
+                     *(f'"{account}"' for account in agent_rounds.AGENT_OF_ACCOUNT)):
+            with self.subTest(text):
+                self.assertEqual(self.WORKFLOW.count(text), 2)
 
 
 if __name__ == "__main__":
