@@ -58,6 +58,18 @@ class PreviewHostTests(unittest.TestCase):
 
 
 class InternalTermTests(unittest.TestCase):
+    def test_a_link_under_configuring_extole_is_not_a_repository(self):
+        added = "See [Configuration Concepts](/technical/configuring-extole/configuration-concepts)."
+        self.assertEqual(scan_internal_terms(added, "guides/foo.mdx"), [])
+
+    def test_a_repository_name_and_its_url_are_internal_terms(self):
+        for added in ("Read extole/pluribus.", "Read https://github.com/extole/pluribus."):
+            with self.subTest(added=added):
+                self.assertEqual(
+                    scan_internal_terms(added, "guides/foo.mdx"),
+                    ["guides/foo.mdx: internal term `internal-repo` (extole/pluribus)"],
+                )
+
     def test_show_expert_and_expert_setting_are_not_internal_terms(self):
         added = "This is an expert setting. To see it, turn on **Show Expert**."
         self.assertEqual(scan_internal_terms(added, "guides/foo.mdx"), [])

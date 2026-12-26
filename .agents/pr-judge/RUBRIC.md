@@ -20,10 +20,15 @@ generated `api-reference/*.json` bundles, and a Dependabot pull request that cha
 `package.json` or `package-lock.json`, the Mintlify CLI version. Dependabot pull requests get no API
 key, so the judge could not read one anyway; `validate` builds the site at the new version.
 
+A draft is not judged either, even when the source check or a posted A/B result starts the judge on
+it: the judge posts no status, label or comment, and reads the draft once it is marked ready. A dry
+run still judges a draft, so its author can read the verdict first.
+
 The judge does not decide before its inputs exist. While the source check has not run for the head
 of a pull request it checks, the comment says the judge is waiting, the judge sets no verdict label,
 and the status stays pending. The source check runs the judge again when it posts. The judge also
-runs again when the title or the body is edited, because F6, F11 and F17 read them.
+runs again when the title or the body is edited, because F6, F11 and F17 read them, and when the
+label `conversation-unproven` is added or removed.
 
 ## Why version 1 is being replaced
 
@@ -43,7 +48,7 @@ only when no source can answer it. The reserved questions below list those cases
 
 | Verdict | Claim | What happens next |
 |---|---|---|
-| `merge-floor` | Every floor check passes. The judge settled every product claim from source at the scope the page states, except a sentence that only follows a contact route the standards list (R5). No reserved question applies | The docs owner approves it from a weekly digest. The one thing she reads in the digest is the `claims` list, for scope, because a source read can pass on a claim that is too wide (#107). Nothing merges without her until the owners decide otherwise (plan §11.2) |
+| `merge-floor` | Every floor check passes. The judge settled every product claim from source at the scope the page states, except a sentence that only follows a contact route the standards list (R5). No reserved question applies | elza-bot reviews it, and reads the `claims` list for scope, because a source read can pass on a claim that is too wide (#107). When it approves a pull request from Ada or Garry, it merges it, unless a person has commented on it or reviewed it. A person merges every other one |
 | `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. It repeats each earlier ask that is still open (see "Earlier asks"), and it carries only suggested wording the source check verified (see "Suggested wording"). Ada and Garry act on that marker on their own pull requests. Each stops after two rounds that do not shrink the asks, or four in all, until a person comments, and posts a pause marker when it stops. When the author has stopped, the verdict is `needs-human` (step 7). Otherwise no person reads it first |
 | `needs-human` | A reserved question applies, and the comment states it in one sentence | The docs owner answers that question, not the whole diff |
 | `consolidate` | Another open pull request changes the same section, or the same fact on another page | Held. Both fold into one change, and the pull request that does not stay closes with a link |
@@ -117,7 +122,7 @@ of the model's context.
 | F14 | The change touches a mechanism path (R4) | `needs-human` (R4). The other checks still run and report | Version 1 trigger 7 |
 | F15 | The judge's input was truncated, a tool failed, the preview did not answer, or the pull request comes from a fork | `needs-human` (the judge is unsure). This fails closed. A fork pull request gets the label and no comment | Version 1 trigger 8. 37 of 38 open content previews answer today ([`evidence/preview_census.txt`](evidence/preview_census.txt)) |
 | F16 | Every file the pull request changes is already the same on `main` | `close` | Checked |
-| F17 | Reason A/B. It decides only for a pull request whose body carries a `## Hypothesis` heading with a fenced `json` block, the same test the A/B harness uses. For any other pull request the fact says "no hypothesis, not required" and changes nothing. A result counts only when it was posted at or after the head commit, or when every file the pull request changes is the same at the head as at the pull request's newest commit when the result was posted (the GitHub compare of the two commits, so a merge of `main` that touches none of those files keeps it current), and only when it was posted by the pull request's own agent author (`extole-garry[bot]` or `extole-ada-lovelace[bot]`) or by `github-actions[bot]`. A result from any other account, a person included, informs but does not count, so a comment anyone can write cannot decide a verdict. With a hypothesis, `merge-floor` needs a counting `improved` with no reason-mismatch. A counting `no-gain`, `not-reproduced` or `partial-gain`, or a counting result with reason-mismatch, is `needs-human`, and the question names the outcome, the tallies and what a person decides. No counting result, or a counting `could-not-run`, is `send-back` with the instruction to run the A/B on the head commit and post it. When the author's agent has stopped, step 7 makes that `needs-human`, as it does for every send-back. It never raises a verdict: a counting `improved` changes nothing, and every other check still applies. Its place in "From checks to a verdict" is step 6, so F15, F14, `close`, `consolidate` and `route-elsewhere` come first and stay. The author runs the test, so a counting result is evidence the author produced, bounded by the pre-registered hypothesis that the harness refuses when it was edited after the pull request opened. Results vary from run to run (three runs of one pull request in one day gave `improved`, `partial-gain`, `improved`), so `improved` needs 3 of 3 passing runs, or 4 of 5, with no agreed pair lost. Ben Smith directed this rule on 2026-12-02. It replaces the earlier rule that the A/B outcome was report-only until a person had reviewed 10 `merge-floor` verdicts | With a hypothesis: `needs-human` for a counting result short of a clean `improved`, `send-back` for no counting result. Without one: nothing | New |
+| F17 | Reason A/B. It decides only for a pull request whose body carries a `## Hypothesis` heading with a fenced `json` block, the same test the A/B harness uses. A pull request without one is `needs-human` when its body names a `cnv-` conversation, or when a comment by its own agent author (`extole-garry[bot]` or `extole-ada-lovelace[bot]`) names one, because no replay tested it. Garry's `Rated conversation:` line counts whoever opened the pull request. A person's comment that names one does not count. It stays `needs-human` until a person adds the label `conversation-unproven`; the label does not count when an agent added it. Then the fact says that the replay did not prove it, and the normal floor applies. For any other pull request the fact says "no hypothesis, not required" and changes nothing. A result counts only when it was posted at or after the head commit, or when every file the pull request changes is the same at the head as at the pull request's newest commit when the result was posted (the judge compares those files in the two commits' trees, so a merge of `main` that touches none of them keeps it current, and a tree that GitHub does not return whole keeps it stale), and only when it was posted by the pull request's own agent author (`extole-garry[bot]` or `extole-ada-lovelace[bot]`) or by `extole-github-ci[bot]`, the account that tech's `reason-ab` workflow posts as. A result from any other account, a person included, informs but does not count, so a comment anyone can write cannot decide a verdict. A result whose `Hypothesis source:` is a file does not count either. With a hypothesis, `merge-floor` needs a counting `improved` with no reason-mismatch and no `change-not-reached`, `criteria-never-met`, `answer-not-visible` or `tools-failed` line, and every earlier result that the comment names on the same pull request head and hypothesis (its `reason-ab earlier on this head and hypothesis:` line) `improved` too, leaving out `could-not-run`. A mix is `needs-human`, and the question names both. That line lists posted results only, so a run nobody posted is not in it. When the result's report says both arms read a companion change in another repository (its `- Both arms read` line), a counting `improved` holds `merge-floor` only once that change has merged there as both arms read it: while it has not, the verdict is `needs-human` and a person decides whether this change waits for it. When the judge cannot tell, because its token cannot read that repository or the change merged with later commits, the one question is whether the merged text is the text both arms read. A counting `no-gain`, `not-reproduced` or `partial-gain`, or a counting result with reason-mismatch, is `needs-human`, and the question names the outcome, the tallies and what a person decides. No counting result, or a counting `could-not-run`, is `send-back` with the instruction to finish every text edit, then run the A/B on the newest commit and post it. That is one floor line, with no label, never carried to the next round, and the judge drops a model ask that says nothing else. When the author's agent has stopped, step 7 makes that `needs-human`, as it does for every send-back. It never raises a verdict: a counting `improved` changes nothing, and every other check still applies. Its place in "From checks to a verdict" is step 6, so F15, F14, `close`, `consolidate` and `route-elsewhere` come first and stay. The author runs the test, so a counting result is evidence the author produced, bounded by the pre-registered hypothesis that the harness refuses when it was edited after the pull request opened. Results vary from run to run (three runs of one pull request in one day gave `improved`, `partial-gain`, `improved`), so `improved` needs 3 of 3 passing runs, or 4 of 5, with no agreed pair lost, or 5 of 5 with one agreed pair lost. Ben Smith directed this rule on 2026-12-02. It replaces the earlier rule that the A/B outcome was report-only until a person had reviewed 10 `merge-floor` verdicts | With a hypothesis: `needs-human` for a counting result short of a clean `improved`, `send-back` for no counting result. Without one: `needs-human` when the body, or a comment by its agent, names a `cnv-` conversation and no person added the label `conversation-unproven`, otherwise nothing | New |
 
 ## Claim verification
 
@@ -148,7 +153,9 @@ called.
   - `not-in-source` (data, configuration or process)
   - `unreadable` (the judge had no access)
 
-  Do not trust the author's receipt. Derive the claim again from the source. The receipt (`repo@sha`,
+  Do not trust the author's receipt. Derive the claim again from the source. Two passes run, and a
+  third call settles each sentence they disagree on. On a later commit, a sentence whose line is
+  unchanged keeps its status while the repository that settled it is at the same commit. The receipt (`repo@sha`,
   path, symbol, and a short quote) goes to the private record of the run. The public comment carries
   the repository name, the status, and the docs sentence the source supports. It never carries a
   path, a symbol, a line or a quote from a private repository.
@@ -176,6 +183,9 @@ What each status leads to:
 | `not-in-source`, where it only sends the reader along a contact route that the standards list | No hold. The claim stays in the claims list |
 | `not-in-source`, where no account the verifier can read shows it | R3 |
 | `unreadable` | `needs-human` (the judge is unsure). The comment names the repository the judge could not read |
+
+An ask on a sentence that a criterion of the `## Hypothesis` needs says to correct or narrow the
+sentence, never to remove it, unless the whole claim is false.
 
 ## Judgment questions
 
@@ -244,7 +254,7 @@ comment lists every finding, not only the one that decided.
    the fixable items from step 7.
 7. Any of these is `send-back`, with every item listed:
    - a failure in F1 to F6, F9, F11 or F12
-   - F17 asks the author to run the reason A/B on the head commit
+   - F17 asks the author to run the reason A/B on the newest commit, after the edits
    - a V status of `contradicted` or `partly`
    - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
@@ -252,10 +262,11 @@ comment lists every finding, not only the one that decided.
    If the author's agent has stopped, the verdict is `needs-human` instead. An agent has stopped
    when it posted its pause marker after the last comment by a person: Garry's
    `<!-- garry:pr-review-paused -->`, or Ada's `<!-- ada-automated-review-paused -->` from either of
-   her accounts. Each keeps working while its rounds shrink the asks, so a round count does not
-   decide. As a backstop, an agent has also stopped after 4 send-back reviews on earlier commits
-   since a person last commented, its own cap. A person who authors a pull request never counts as
-   stopped. A post that opens with
+   her accounts. Each keeps working while its rounds shrink the asks. As a backstop, an agent has
+   also stopped after 4 send-back reviews on earlier commits since a person last commented, which is
+   the agents' own cap. A person who authors a pull request never counts as stopped. A review whose
+   only item is F17, after a review that asked for F17 too, is still posted, because it is what wakes
+   the author after its own edit, but it is not a round. A post that opens with
    `<!-- pr-review:elza-bot -->` is not a comment by a person, so elza-bot's answer does not
    restart the count.
    The question asks the docs owner to decide the open asks, or to comment so the author starts
@@ -273,8 +284,9 @@ comment lists every finding, not only the one that decided.
 
 After the judge finishes with a commit, elza-bot answers it for the docs owner
 ([`.agents/pr-review/elza-bot.md`](../pr-review/elza-bot.md)). It answers the reserved question,
-decides the asks a stopped agent left open, and may approve a `merge-floor` change. It changes no
-verdict, and the docs owner can overrule it with a comment.
+decides the asks a stopped agent left open, and may approve a `merge-floor` change. It merges the one it
+approves when Ada or Garry opened it and no person has commented on it or reviewed it. It changes no
+verdict, and a comment or a review from a person keeps the merge for a person.
 
 A `send-back` is the verdict that removes the most work from a person. A defect that a machine can
 name and the author can fix never waits for the docs owner.
@@ -282,7 +294,8 @@ name and the author can fix never waits for the docs owner.
 ### Earlier asks
 
 The send-back review labels each ask `E1`, `E2`, ... in order. A source-check claim line has no
-label, because the check settles it again on every commit. A hidden `docs-judge-asks` line at the
+label, because the check settles it again on every commit, and neither does the F17 line. An ask
+that quotes the sentence of a claim line in the same review is added to the end of that line. A hidden `docs-judge-asks` line at the
 end of the review records, for each label, the quoted sentences of that ask that the diff held at
 that commit.
 

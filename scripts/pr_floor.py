@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from closing_references import armed_references
 import reason_ab
+from replay_probe import filesystem_command
 
 REQUIRED_CHECK = "validate"
 MECHANISM_PREFIXES = (
@@ -36,7 +37,7 @@ INTERNAL_TERM_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("version-label", re.compile(r"(?<![/\w])\bv\d+(?:\.\d+)?\b(?![/\w])")),
     ("ticket-key", re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")),
     ("slack-link", re.compile(r"https?://[^\s]*slack\.com/", re.I)),
-    ("internal-repo", re.compile(r"\bextole/[a-z0-9_-]+\b", re.I)),
+    ("internal-repo", re.compile(r"(?<![\w-])extole/[a-z0-9_-]+\b", re.I)),
     ("client-id", re.compile(r"client_id=\d{6,}")),
     ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
 ]
@@ -422,7 +423,7 @@ def mcp_rg_pages(host: str, string: str) -> list[str]:
         "method": "tools/call",
         "params": {
             "name": "query_docs_filesystem_extole_documentation",
-            "arguments": {"command": f"rg -ilF {json.dumps(string)} /"},
+            "arguments": {"command": filesystem_command(string)},
         },
     }
     request = urllib.request.Request(
@@ -435,9 +436,12 @@ def mcp_rg_pages(host: str, string: str) -> list[str]:
         body = urllib.request.urlopen(request, timeout=60).read().decode()
     except urllib.error.URLError as error:
         raise OSError(str(error)) from error
-    message = next(
-        (json.loads(line[5:]) for line in body.splitlines() if line.startswith("data:")), None,
-    ) or json.loads(body)
+    try:
+        message = next(
+            (json.loads(line[5:]) for line in body.splitlines() if line.startswith("data:")), None,
+        ) or json.loads(body)
+    except json.JSONDecodeError as error:
+        raise OSError(f"MCP reply is not JSON: {body[:120]!r}") from error
     pages: list[str] = []
     for part in message.get("result", {}).get("content", []):
         for line in (part.get("text") or "").splitlines():
@@ -536,7 +540,7 @@ def compute_floor(
     for key, pattern in BODY_LINE_PATTERNS.items():
         if not pattern.search(body):
             floor.body_lines_missing.append(key)
-    decision = reason_ab.decide(body, pull["reason_ab"], head_sha)
+    decision = reason_ab.decide(body, pull["reason_ab"], pull.get("labels_a_person_added") or [], pull.get("agent_conversation"))
     floor.reason_ab_decision, floor.reason_ab_reason = decision.kind, decision.reason
     floor.send_back_rounds = pull["send_back_rounds"]
     floor.author_paused = pull.get("author_paused", False)
