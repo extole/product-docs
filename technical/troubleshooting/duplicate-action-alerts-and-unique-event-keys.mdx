@@ -9,11 +9,11 @@ Extole sends two notifications when it refuses to create an action because one a
 
 ## Two Layers of De-duplication
 
-**The step layer is silent.** When an event carries a data item whose key type is `UNIQUE_PARTNER_EVENT_KEY`, Extole refuses to write a second step for the same person, step name, container, and key name and value. The event is still accepted and recorded with `duplicate` set to true, the execution log says "Duplicate step for step name=... It will not be added to the person.", no actions run, and no notification is sent. The campaign is not part of this key, so the same key value on two campaigns' steps of the same name is still one step.
+**On the person's profile.** With `UNIQUE_EVENT` or `UNIQUE_PARTNER_EVENT_KEY`, Extole checks for a previous event on the same profile with the same `step_name`, container, key name, and key value. The check spans campaigns. If Extole finds a match, it accepts the input and marks the repeated event `duplicate: true`. It doesn't add the event to the profile again, run actions, or send a notification. The execution log says "Duplicate step for step name=... It will not be added to the person."
 
-**The action layer alerts.** When a step does run its actions, the key value is copied onto the reward or incentive action as its partner id. A second action of the same type for the same partner id anywhere on the account is refused, and that refusal is `duplicate_action_by_partner_id`.
+**On the action.** An incentivize action uses the unique event key's value as its partner ID unless you override it. If Extole refuses a second action of the same type because that partner ID is already in use on the account, it sends a `duplicate_action_by_partner_id` alert.
 
-Because the step layer silences most repeats before they reach an action, the number of alerts is a floor on the number of repeated events, not a count of them. Notifications to one subscriber are also de-duplicated within the subscription's dedupe window.
+Alerts cover only repeats that reach an action. Extole also de-duplicates notifications to each subscriber within the subscription's dedupe window.
 
 ## The Action Id Collision
 
@@ -37,25 +37,32 @@ The action id is also the id of the event page in My Extole. A step's `legacy_ac
 
 ## Unique Event Keys
 
-A business event's data items carry a key type. Three of them do more than store a value:
+Use **Unique Event** (`UNIQUE_EVENT`) when an ID identifies a transaction but you don't want to use it to find a person. Use `UNIQUE_PARTNER_EVENT_KEY` if you also need to look up a profile by that field.
 
-| Key type | De-duplicates | Identifies the person |
-|---|---|---|
-| `UNIQUE_PARTNER_EVENT_KEY` | Yes, at the step layer and then at the action layer | Yes |
-| `PARTNER_EVENT_KEY` | No | Yes |
-| `PARTNER_PROFILE_KEY` | No | Yes |
+For example, set `key_type` to `UNIQUE_EVENT` on an order ID. Send the same order ID on retries and a new ID for each new purchase. Send a separate customer ID or email address that identifies the same person each time. If a retry reaches another profile, the order ID alone won't prevent a second record on that profile.
 
-Identification works by name: an inbound event field whose name matches the data item's name becomes a person key, across every running campaign on the account. A field that identifies a transaction, such as an order id, is a correct unique event key. A field that identifies a person, such as an account id, is not, because the second order from the same account is then refused as a repeat.
+| Key type | De-duplicates events | Provides a targeting hint | Declares a person key |
+|---|---|---|---|
+| `UNIQUE_EVENT` | Yes | Yes | No |
+| `UNIQUE_PARTNER_EVENT_KEY` | Yes | Yes | Yes |
+| `PARTNER_EVENT_KEY` | No | Yes | Yes |
+| `PARTNER_PROFILE_KEY` | No | No | Yes |
 
-Only one `UNIQUE_PARTNER_EVENT_KEY` is allowed on a journey entry, and a step that declares more than one uses the first.
+A targeting hint helps Extole choose a campaign for a related event. For example, once Extole identifies the person, a matching order ID can help it target a cancellation to the campaign that recorded the purchase.
+
+Extole checks [person keys](/technical/integration-overview/how-extole-matches-an-event-to-a-profile#identity-keys-and-person-keys) by the incoming field name across running campaigns. If another campaign declares the same name as a person key, selecting `UNIQUE_EVENT` here doesn't override that declaration.
+
+Choose one unique event key. A journey entry accepts at most one field across both unique types. If a business event supplies several, Extole uses only one for de-duplication. Configuration order doesn't determine which one.
+
+Keep the key name within 50 characters and its value within 150 characters after URL encoding. Extole truncates longer names and values, so IDs that differ only beyond the limit can match.
 
 In a Flow Builder campaign, a business event's data item reads the inbound event field that has the same name as the data item, unless its value expression names another field. Renaming or recreating a data item therefore changes the field it reads. When the inbound event does not carry the key's source field, the step is written with no key and nothing is logged, unless the data item has a default value, in which case the default becomes the key.
 
 ## A Purchase Recorded Twice
 
-An integration that reports the same purchase from the shopper's browser and again from a server-side order webhook produces two events for one purchase. The two arrive with different credentials, which the event records in `event_context.api_type` as `CONSUMER` and `CLIENT`. If both carry the same key value, one is silenced at the step layer, or refused at the action layer with a `duplicate_action_by_partner_id` alert. Changing the key expression so the two values differ stops the alert and double-counts the order. The fix is to keep one route as the record of the purchase and stop the other from writing the same step.
+An integration that reports the same purchase from the shopper's browser and again from a server-side order webhook produces two events for one purchase. The two arrive with different credentials, which the event records in `event_context.api_type` as `CONSUMER` and `CLIENT`. If both carry the same key value, one is marked a duplicate on the person's profile, or refused on the action with a `duplicate_action_by_partner_id` alert. Changing the key expression so the two values differ stops the alert and double-counts the order. The fix is to keep one route as the record of the purchase and stop the other from writing the same step.
 
-While both routes write the step, the step Extole keeps is the one from the event that arrived first, with that event's data. A field that only one route sends is on the step only when that route arrived first. A rule that ties a later event to the purchase, such as a cancellation that must name the order it cancels, compares a field that every route sends, such as the order id used as the unique event key, and the later event carries the same value in the same format.
+For duplicates on the same profile, Extole keeps the data from the first delivery. If only the second delivery includes a field, that field won't appear on the purchase. To match a cancellation to the purchase, send the order ID in the same format on both routes and on the cancellation.
 
 ## Reading the Alert
 
