@@ -27,8 +27,7 @@ from the [judge](../pr-judge/RUBRIC.md), which sorts the pull request and gives 
 - A commit on the pull request's branch for each page with a finding it can fix: a rewrite that
   cuts or narrows a claim, a link to a page on `main`, wording the source check verified, or a
   deletion. The commit message starts with `elza-bot: `. It pushes at most 2 such rounds after a
-  person last commented, the same bound as Ada's and Garry's send-back rounds, and only to `.mdx`
-  pages.
+  person last commented, and only to `.mdx` pages.
   An agent that is still working gets a review thread instead, so that two of them do not push to one
   branch.
 - A review thread for each other finding, at most 15 on one pull request, the most severe first. Each run
