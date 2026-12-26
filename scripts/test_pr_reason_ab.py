@@ -15,7 +15,8 @@ import pr_judge
 import pr_safe
 import reason_ab
 from pr_floor import FloorResult
-from pr_judge import apply_verdict_steps, posts_send_back_review, render, send_back_review_body, send_back_rounds_since_a_person
+from agent_rounds import GARRY, AgentRounds
+from pr_judge import apply_verdict_steps, posts_send_back_review, render, send_back_review_body
 
 GARRY = "extole-garry[bot]"
 GARRY_AS_AUTHOR = "app/extole-garry"
@@ -189,11 +190,9 @@ class DecisionTests(unittest.TestCase):
                 self.assertIn("Finish every text edit first, then run the reason A/B on the newest commit, after your edits, and post the result",
                               verdict["send_back"][0])
 
-    def test_after_the_agents_send_back_rounds_a_missing_result_waits_for_a_person(self):
-        self.assertEqual(steps(decide(), send_back_rounds=3)["verdict"], "send-back")
-        verdict = steps(decide(), send_back_rounds=4)
+    def test_after_the_agent_has_stopped_a_missing_result_waits_for_a_person(self):
+        verdict = steps(decide(), agent_rounds=AgentRounds(agent=GARRY, asked=[0, 0]))
         self.assertEqual(verdict["verdict"], "needs-human")
-        self.assertIn("has had 4 send-back rounds since a person last commented", verdict["human_question"])
         self.assertTrue(any(reason.startswith("To send back after a person decides: F17:") for reason in verdict["reasons"]))
 
 
@@ -251,7 +250,7 @@ class ConversationWithoutHypothesisTests(unittest.TestCase):
     def test_the_floor_holds_a_change_whose_agent_named_a_conversation_and_labelled_it_itself(self):
         import pr_floor
         pull = {"number": 1, "body": "Question: x", "files": [], "labels": [{"name": "conversation-unproven"}],
-                "labels_a_person_added": [], "reason_ab": None, "send_back_rounds": 0,
+                "labels_a_person_added": [], "reason_ab": None,
                 "headRepository": {"nameWithOwner": "extole/product-docs"}, "agent_conversation": "cnv-7b456300-d0c8"}
         with mock.patch.object(pr_floor, "validate_check", return_value=("success", [])), \
              mock.patch.object(pr_floor, "navigation_delta", return_value=[]), \
@@ -451,31 +450,6 @@ class PrecedenceTests(unittest.TestCase):
         self.assertEqual([item[:4] for item in verdict["send_back"]], ["F1: ", "F17:"])
 
 
-def review(body, submitted_at, kind="Bot"):
-    return {"user": {"login": "x", "type": kind}, "body": body, "submitted_at": submitted_at}
-
-
-class SendBackRoundsTests(unittest.TestCase):
-    def test_counts_the_judges_send_back_reviews_since_a_person_last_spoke(self):
-        reviews = [
-            review("<!-- pr-review:docs-judge head=a -->", "2026-12-01T01:00:00Z"),
-            review("Looks fine to me", "2026-12-01T02:00:00Z", kind="User"),
-            review("<!-- pr-review:docs-judge head=b -->", "2026-12-01T03:00:00Z"),
-            review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
-            review("an agent's own review", "2026-12-01T05:00:00Z"),
-        ]
-        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "d"), 2)
-        person_comment = {"user": {"type": "User"}, "created_at": "2026-12-01T03:30:00Z"}
-        self.assertEqual(send_back_rounds_since_a_person(reviews, [person_comment], "d"), 1)
-
-    def test_the_review_of_the_commit_being_judged_is_not_a_round_the_author_has_had(self):
-        reviews = [
-            review("<!-- pr-review:docs-judge head=b -->", "2026-12-01T03:00:00Z"),
-            review("<!-- pr-review:docs-judge head=c -->", "2026-12-01T04:00:00Z"),
-        ]
-        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c"), 1)
-
-
 MODEL_AB_ASK = ("Run the reason A/B on the head commit `24af4ed6f66c` and post the result. The posted `partial-gain` result was "
                 "posted at 2026-12-22T15:36Z, before the head commit at 16:21Z, so it graded other code and does not count (F17). "
                 "`merge-floor` needs a counting `improved`.")
@@ -504,32 +478,11 @@ class OneAbAskTests(unittest.TestCase):
         self.assertFalse(reason_ab.only_asks_for_the_ab("Rewrite the second step so it names the button."))
 
 
-def judge_review(head, items, submitted_at):
-    return review(send_back_review_body({"number": 1, "headRefOid": head, "files": []}, {"send_back": items}), submitted_at)
-
-
 class RepeatedAbRoundTests(unittest.TestCase):
-    def setUp(self):
-        self.F17 = decide().reason
-
-    def test_a_review_that_only_asks_again_for_the_ab_is_not_a_round(self):
-        reviews = [
-            judge_review("a" * 40, ["Fix the link in the second step.", self.F17], "2026-12-01T01:00:00Z"),
-            judge_review("b" * 40, [self.F17], "2026-12-01T02:00:00Z"),
-        ]
-        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c" * 40), 1)
-
-    def test_a_first_ask_for_the_ab_is_a_round(self):
-        reviews = [
-            judge_review("a" * 40, ["Fix the link in the second step."], "2026-12-01T01:00:00Z"),
-            judge_review("b" * 40, [self.F17], "2026-12-01T02:00:00Z"),
-        ]
-        self.assertEqual(send_back_rounds_since_a_person(reviews, [], "c" * 40), 2)
-
     def test_the_review_is_still_posted_so_the_author_wakes_after_its_own_edit(self):
         verdict = steps(decide(), "merge-floor")
         verdict.update({"wording_pending": [], "verified_wording": []})
-        self.assertEqual(verdict["send_back"], [self.F17])
+        self.assertEqual(verdict["send_back"], [decide().reason])
         self.assertTrue(posts_send_back_review(verdict, HEAD_SHA, ""))
 
 

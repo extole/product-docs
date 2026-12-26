@@ -49,7 +49,7 @@ only when no source can answer it. The reserved questions below list those cases
 | Verdict | Claim | What happens next |
 |---|---|---|
 | `merge-floor` | Every floor check passes. The judge settled every product claim from source at the scope the page states, except a sentence that only follows a contact route the standards list (R5). No reserved question applies | elza-bot reviews it, and reads the `claims` list for scope, because a source read can pass on a claim that is too wide (#107). When it approves a pull request from Ada or Garry, it merges it, unless a person has commented on it or reviewed it. A person merges every other one |
-| `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. It repeats each earlier ask that is still open (see "Earlier asks"), and it carries only suggested wording the source check verified (see "Suggested wording"). Ada and Garry act on that marker on their own pull requests. Each stops after two rounds that do not shrink the asks, or four in all, until a person comments, and posts a pause marker when it stops. When the author has stopped, the verdict is `needs-human` (step 7). Otherwise no person reads it first |
+| `send-back` | The judge found a defect that it can name and that the author can fix without a person deciding anything | The judge posts the list as a review that opens with `<!-- pr-review:docs-judge head=<sha> -->`, once per commit and not before the source check reports. It repeats each earlier ask that is still open (see "Earlier asks"), and it carries only suggested wording the source check verified (see "Suggested wording"). Ada and Garry act on that marker on their own pull requests. Each stops after two rounds that do not shrink the asks, or four in all, until a person restarts it. When the author has stopped, the verdict is `needs-human` (step 7). Otherwise no person reads it first |
 | `needs-human` | A reserved question applies, and the comment states it in one sentence | The docs owner answers that question, not the whole diff |
 | `consolidate` | Another open pull request changes the same section, or the same fact on another page | Held. Both fold into one change, and the pull request that does not stay closes with a link |
 | `route-elsewhere` | The content belongs somewhere other than customer docs | The change goes to its home, and this pull request closes with the link |
@@ -259,18 +259,21 @@ comment lists every finding, not only the one that decided.
    - an earlier ask that is still open
    - a failure on J1 to J8, except where J4 cannot decide
 
-   If the author's agent has stopped, the verdict is `needs-human` instead. An agent has stopped
-   when it posted its pause marker after the last comment by a person: Garry's
-   `<!-- garry:pr-review-paused -->`, or Ada's `<!-- ada-automated-review-paused -->` from either of
-   her accounts. Each keeps working while its rounds shrink the asks. As a backstop, an agent has
-   also stopped after 4 send-back reviews on earlier commits since a person last commented, which is
-   the agents' own cap. A person who authors a pull request never counts as stopped. A review whose
-   only item is F17, after a review that asked for F17 too, is still posted, because it is what wakes
-   the author after its own edit, but it is not a round. A post that opens with
-   `<!-- pr-review:elza-bot -->` is not a comment by a person, so elza-bot's answer does not
-   restart the count.
-   The question asks the docs owner to decide the open asks, or to comment so the author starts
-   again. The comment lists each item as one to send back after a person decides. The judge still
+   If the author's agent has stopped, the verdict is `needs-human` instead. Ada and Garry record each
+   round that no person started in a comment, with the number of asks. The judge counts those rounds
+   the way each agent does (`scripts/agent_rounds.py`). An agent has stopped when one of these holds:
+   - the next review asked for no fewer items after 2 of its rounds, and the review the judge is
+     writing now counts as the next one
+   - it has worked 4 rounds
+   - it posted its pause marker on this commit's review
+
+   The count starts again when a person restarts the agent. Any comment or review restarts Garry. Ada
+   restarts on a review, or on a comment that names `@extole-ada`. A person who authors a pull request
+   never counts as stopped. A review whose only item is F17 is still posted, because it is what wakes
+   the author after its own edit. A post that opens with `<!-- pr-review:elza-bot -->` is not a
+   comment by a person, so elza-bot's answer does not restart the count.
+   The question asks the docs owner to decide the open asks, or to restart the author.
+   The comment lists each item as one to send back after a person decides. The judge still
    posts the send-back review, so the author has the current list when a person restarts it.
 
    If a reserved question from R1 to R5 also applies, the verdict stays `send-back`. The comment's

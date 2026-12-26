@@ -13,9 +13,11 @@ import io
 from contextlib import redirect_stdout
 from unittest import mock
 
+import agent_rounds
 import pr_judge
 import pr_safe
 import reason_ab
+from agent_rounds import AgentRounds
 from pr_floor import FloorResult
 from pr_judge import apply_verdict_steps, floor_only_report, verdict_status, unparsed_reply
 
@@ -176,8 +178,7 @@ class FloorOnlyReportTest(unittest.TestCase):
 
 
 GARRY_LOGIN = "app/extole-garry"
-PAUSED = {"user": {"login": "extole-garry[bot]", "type": "Bot"}, "body": "I am not starting another round.\n\n<!-- garry:pr-review-paused -->",
-          "created_at": "2026-12-01T23:45:56Z"}
+STOPPED = AgentRounds(agent=agent_rounds.GARRY, paused=True)
 CARRIED = "Still open from `4fcc32560b3f`: salesforce-marketing-cloud-opt-ins.mdx: narrow the SFMC sentence."
 R5_QUESTION = "R5: Can the page state that Extole Support will set the integration to listen for `opted_in`?"
 
@@ -192,14 +193,8 @@ class AuthorStoppedTests(unittest.TestCase):
         return {"verdict": "needs-human", "reserved": "R5", "human_question": R5_QUESTION, "claims": [], "reasons": [],
                 "send_back": [], "carried_send_back": [CARRIED], **extra}
 
-    def test_the_paused_marker_counts_only_from_the_author_after_the_last_person(self):
-        person = {"user": {"login": "josmolets", "type": "User"}, "created_at": "2026-12-02T09:00:00Z"}
-        self.assertTrue(pr_judge.author_paused([PAUSED], GARRY_LOGIN, ""))
-        self.assertFalse(pr_judge.author_paused([PAUSED], GARRY_LOGIN, pr_judge.last_person_spoke_at([], [person])))
-        self.assertFalse(pr_judge.author_paused([PAUSED], "josmolets", ""))
-
     def test_a_send_back_to_an_author_that_paused_is_a_question_for_a_person(self):
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(author_paused=True))
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(agent_rounds=STOPPED))
         body = rendered(verdict)
         self.assertEqual(verdict["verdict"], "needs-human")
         self.assertIn("The author's agent has stopped: it posted that it paused", verdict["human_question"])
@@ -208,31 +203,52 @@ class AuthorStoppedTests(unittest.TestCase):
         self.assertNotIn("No person needs to read this yet", body)
 
     def test_the_review_still_carries_the_asks_for_when_a_person_restarts_the_author(self):
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(author_paused=True))
+        verdict = apply_verdict_steps(self.proposed(), FloorResult(agent_rounds=STOPPED))
         pr_judge.settle_wording(verdict, {"number": 309, "files": []}, None)
         self.assertTrue(pr_judge.posts_send_back_review(verdict, "a" * 40, ""))
         self.assertIn(f"- E1: {CARRIED}", pr_judge.send_back_review_body({"number": 309, "headRefOid": "a" * 40}, verdict))
 
-    def test_ada_pauses_with_her_own_marker_from_either_of_her_accounts(self):
-        ada_paused = {"user": {"login": "extole-ada", "type": "User"}, "created_at": "2026-12-02T10:00:00Z",
-                      "body": "I'm stopping here.\n\n<!-- ada-automated-review-paused -->"}
-        last_person = pr_judge.last_person_spoke_at([], [ada_paused])
-        self.assertTrue(pr_judge.author_paused([ada_paused], "app/extole-ada-lovelace", last_person))
-        self.assertFalse(pr_judge.author_paused([ada_paused], GARRY_LOGIN, ""))
-        self.assertFalse(pr_judge.author_paused([PAUSED], "app/extole-ada-lovelace", ""))
-
-    def test_only_an_agent_author_stops_by_round_count(self):
-        self.assertTrue(pr_judge.stops_by_round_count("app/extole-garry"))
-        self.assertTrue(pr_judge.stops_by_round_count("app/extole-ada-lovelace"))
-        self.assertFalse(pr_judge.stops_by_round_count("josmolets"))
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=9, author_stops_by_round_count=False))
-        self.assertEqual(verdict["verdict"], "send-back")
-
-    def test_rounds_short_of_the_agents_total_cap_do_not_stop_the_author(self):
-        self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=3))["verdict"], "send-back")
-        verdict = apply_verdict_steps(self.proposed(), FloorResult(send_back_rounds=4))
+    def test_the_ask_count_of_this_verdict_decides_whether_the_author_stopped(self):
+        floor = FloorResult(agent_rounds=AgentRounds(agent=agent_rounds.ADA, asked=[1, 1]))
+        verdict = apply_verdict_steps(self.proposed(), floor)
         self.assertEqual(verdict["verdict"], "needs-human")
-        self.assertIn("it has had 4 send-back rounds since a person last commented", verdict["human_question"])
+        self.assertIn("left no fewer asks", verdict["human_question"])
+        self.assertIn("name `@extole-ada` in a comment", verdict["human_question"])
+        floor.agent_rounds.asked = [3, 2]
+        self.assertEqual(apply_verdict_steps(self.proposed(), floor)["verdict"], "send-back")
+
+    def test_a_person_who_authors_the_pull_request_never_counts_as_stopped(self):
+        self.assertEqual(apply_verdict_steps(self.proposed(), FloorResult())["verdict"], "send-back")
+
+    def test_a_stopped_author_with_nothing_left_to_fix_is_judged_as_usual(self):
+        verdict = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": [], "send_back": []},
+                                      FloorResult(agent_rounds=STOPPED))
+        self.assertEqual(verdict["verdict"], "merge-floor")
+
+    def test_the_pull_request_carries_the_rounds_its_agent_recorded(self):
+        head = "c" * 40
+        garry = {"login": "extole-garry[bot]", "type": "Bot"}
+        posts = {
+            "comments": [
+                {"user": garry, "created_at": f"2026-12-01T0{hour}:00:00Z",
+                 "body": "<!-- garry:handled-through=x -->\n<!-- garry:pr-review-round -->\n<!-- garry:pr-review-items=2 -->"}
+                for hour in (1, 2, 4)
+            ],
+            "reviews": [{"user": {"login": "github-actions[bot]", "type": "Bot"}, "submitted_at": "2026-12-01T03:00:00Z",
+                         "body": f"<!-- pr-review:docs-judge head={head} -->"}],
+        }
+
+        def gh_json(arguments):
+            if arguments[:2] == ["pr", "view"]:
+                return {"number": 1, "author": {"login": GARRY_LOGIN}, "headRefOid": head, "body": "", "labels": []}
+            if "/issues/1/comments" in arguments[-1]:
+                return posts["comments"]
+            return posts["reviews"] if "/pulls/1/reviews" in arguments[-1] else []
+
+        with mock.patch.object(pr_judge, "gh_json", side_effect=gh_json), \
+             mock.patch.object(pr_judge, "head_commit_time", return_value="2026-12-01T00:00:00Z"):
+            pull = pr_judge.pull_request("extole/product-docs", 1)
+        self.assertEqual(pull["agent_rounds"].asked, [2, 2])
 
 
 class ReservedQuestionOnSendBackTests(unittest.TestCase):
