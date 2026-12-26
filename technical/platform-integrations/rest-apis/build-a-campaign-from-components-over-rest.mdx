@@ -409,11 +409,15 @@ curl --get "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/translatable.json"
 
 Each row is one setting: `absolute_name` is the path of the component, `name` is the setting, and each
 language has a key with its text. `exclude_inheriting` leaves out the text that a component takes from
-its parent or from the account. Do not add `exclude_disabled_creatives`. On a draft it also leaves out
-the terms page, the unsubscribe page, and calls-to-action. When the response is too long to read at
-once, `enabled_variants_only=true` returns only the languages that the campaign shows. The path has the
-names of components and not their ids. Take each id from
-[List components](/api-reference/components/list-components), with the campaign's id in `campaign_ids`.
+its parent or from the account. It keeps the text that a component brought from the library, also where
+the component's own settings show it with the source `INHERITED`, such as the header of the terms page.
+A list that you filter by that source leaves those texts out.
+
+Do not add `exclude_disabled_creatives`. On a draft it also leaves out the terms page, the unsubscribe
+page, and calls-to-action. When the response is too long to read at once, `enabled_variants_only=true`
+returns only the languages that the campaign shows. The path has the names of components and not their
+ids. Take each id from [List components](/api-reference/components/list-components), with the
+campaign's id in `campaign_ids`.
 
 [Make Every Word and Image Fit the Program](/technical/configuring-extole/building-a-marketing-campaign#make-every-word-and-image-fit-the-program)
 says what to look for in the list. A row can hold text that the draft does not show, such as the text
@@ -459,7 +463,10 @@ curl --request PUT "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/settings" 
     "settings": {
       "buttonColor": {"source": "LOCAL", "values": {"default": "#7A1FA2"}},
       "buttonTextColor": {"source": "LOCAL", "values": {"default": "#FFFFFF"}},
+      "buttonHoverColor": {"source": "LOCAL", "values": {"default": "#5C1780"}},
       "accentColor": {"source": "LOCAL", "values": {"default": "#7A1FA2"}},
+      "accentHoverColor": {"source": "LOCAL", "values": {"default": "#5C1780"}},
+      "linkColor": {"source": "LOCAL", "values": {"default": "#7A1FA2"}},
       "headerFontFamily": {"source": "LOCAL", "values": {"default": "Verdana, Arial, sans-serif"}},
       "bodyFontFamily": {"source": "LOCAL", "values": {"default": "Verdana, Arial, sans-serif"}},
       "isShowBannerImage": {"source": "LOCAL", "values": {"default": false}}
@@ -467,9 +474,10 @@ curl --request PUT "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/settings" 
   }'
 ```
 
-`buttonColor` and `buttonTextColor` style each button, `accentColor` the calls-to-action,
-`headerFontFamily` the headings, and `bodyFontFamily` the other text. Components that you add later take
-the same values. Read one of them in the built campaign to confirm the change.
+`buttonColor` and `buttonTextColor` style each button, `accentColor` the calls-to-action, `linkColor`
+the links, `headerFontFamily` the headings, and `bodyFontFamily` the other text. No color follows from
+another, so a color that you leave out keeps the account's value, or Extole's sample. Components that
+you add later take the same values. Read one of them in the built campaign to confirm the change.
 
 A component arrives with a sample image, which is a drawing with its size, or another program's offer,
 written on it:
