@@ -23150,6 +23150,23 @@
         },
         "type" : "object"
       },
+      "ComponentAssetDiffResponse" : {
+        "description" : "An asset that differs. `current_asset` is the one on the side of `component_id` and `other_asset` the one on the side of `other_component_id`. One of them is absent when only the other side has the asset.",
+        "properties" : {
+          "asset_name" : {
+            "description" : "Name of the asset.",
+            "type" : "string"
+          },
+          "current_asset" : {
+            "$ref" : "#/components/schemas/ComponentAssetResponse"
+          },
+          "other_asset" : {
+            "$ref" : "#/components/schemas/ComponentAssetResponse"
+          }
+        },
+        "required" : [ "asset_name" ],
+        "type" : "object"
+      },
       "ComponentAssetResponse" : {
         "properties" : {
           "description" : {
@@ -23276,10 +23293,62 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "ComponentDiffEntryResponse" : {
+        "description" : "One pair of components. `current` is the component in the tree of `component_id` and `other` the one in the tree of `other_component_id`. One of them is absent when only the other tree has a component.",
+        "properties" : {
+          "assets_diff" : {
+            "description" : "Assets that one side does not have or whose content differs, paired by name without regard to case. Content is compared by its recorded hash, so an asset with no recorded content hash equals only another with none. Empty when only one side has the component.",
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentAssetDiffResponse"
+            },
+            "type" : "array"
+          },
+          "changed_fields" : {
+            "description" : "Fields of the component that differ: `name`, `display_name`, `types`, `description`, `tags`, `install`, `socket_name`, `facets` or `operations`. Empty when only one side has the component.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/ComponentDiffSideResponse"
+          },
+          "elements_diff" : {
+            "description" : "Step elements of the component that differ: controllers, journey entries, flow steps and what they hold, such as actions, triggers and data fields. An element that differs is listed once, with its id on each side. What a step holds is not listed when it is equal to an element of the paired step, also when the step differs. Absent with `include_elements=false`. Empty when only one side has the component.",
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentElementDiffResponse"
+            },
+            "type" : "array"
+          },
+          "other" : {
+            "$ref" : "#/components/schemas/ComponentDiffSideResponse"
+          },
+          "path" : {
+            "description" : "Names of the components from the component of the request down to this one, separated by `/`. Uses the name on the side of `component_id`, or the other side's name where only that side has the component.",
+            "type" : "string"
+          },
+          "settings_diff" : {
+            "description" : "Settings that differ, sockets and images included, paired by name without regard to case. Two inherited settings of the same type are equal. Component ids in values are equal when they are the same id or their components are paired. Ids that the other campaign does not have are also equal when their components are at the same place in their campaigns. Empty when only one side has the component.",
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentSettingChangeResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "assets_diff", "changed_fields", "path", "settings_diff" ],
+        "type" : "object"
+      },
       "ComponentDiffResponse" : {
         "properties" : {
           "component_id" : {
             "type" : "string"
+          },
+          "components_diff" : {
+            "description" : "One entry for each pair of components: the two components of the request and, unless left out, the components under them. An entry is listed also when nothing in it differs. A component comes before the components under it, and components under the same one are ordered by socket, position and name.",
+            "items" : {
+              "$ref" : "#/components/schemas/ComponentDiffEntryResponse"
+            },
+            "type" : "array"
           },
           "other_component_id" : {
             "type" : "string"
@@ -23291,7 +23360,58 @@
             "type" : "array"
           }
         },
-        "required" : [ "component_id", "other_component_id", "settings_diff" ],
+        "required" : [ "component_id", "components_diff", "other_component_id", "settings_diff" ],
+        "type" : "object"
+      },
+      "ComponentDiffSideResponse" : {
+        "description" : "A component as it is in one of the two compared trees.",
+        "properties" : {
+          "campaign_version" : {
+            "description" : "Version of the campaign the component was read at.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "component_id" : {
+            "description" : "Id of the component.",
+            "type" : "string"
+          },
+          "component_version" : {
+            "description" : "Version of the component.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "display_name" : {
+            "$ref" : "#/components/schemas/DisplayNameInComponentDiffSideResponse"
+          },
+          "name" : {
+            "description" : "Name of the component.",
+            "type" : "string"
+          },
+          "origin" : {
+            "$ref" : "#/components/schemas/ComponentOriginResponse"
+          },
+          "parent_component_id" : {
+            "description" : "Id of the component it is listed under. For the component of the request, its first parent. Absent for the root component of a campaign.",
+            "type" : "string"
+          },
+          "socket_name" : {
+            "description" : "Socket of the parent the component is installed into. Absent when it is in no socket.",
+            "type" : "string"
+          },
+          "socket_position" : {
+            "description" : "Position of the component in that socket, from 0.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "types" : {
+            "description" : "Component types of the component.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "campaign_version", "component_id", "component_version", "display_name", "name", "types" ],
         "type" : "object"
       },
       "ComponentDisplayNameInCampaignComponentSocketAddComponentRequest" : {
@@ -23444,6 +23564,30 @@
           }
         },
         "required" : [ "target_component_path" ],
+        "type" : "object"
+      },
+      "ComponentElementDiffResponse" : {
+        "description" : "A step element that differs between the two compared components.",
+        "properties" : {
+          "current_element_id" : {
+            "description" : "Id of the element on the side of `component_id`. Absent when only the other side has the element.",
+            "type" : "string"
+          },
+          "element_type" : {
+            "description" : "Kind of the element.",
+            "enum" : [ "ACTION", "CONTROLLER", "CONTROLLER_STEP_DATA", "FLOW_STEP", "FLOW_STEP_APP", "FLOW_STEP_METRIC", "FRONTEND_CONTROLLER", "JOURNEY_ENTRY", "TRIGGER" ],
+            "type" : "string"
+          },
+          "other_element_id" : {
+            "description" : "Id of the element on the side of `other_component_id`. Absent when only the side of `component_id` has the element.",
+            "type" : "string"
+          },
+          "step_name" : {
+            "description" : "Name of the step the element is, or belongs to. For a journey entry, its journey name.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "element_type", "step_name" ],
         "type" : "object"
       },
       "ComponentFacetSettingFilterCreateRequest" : {
@@ -24324,6 +24468,30 @@
           }
         },
         "required" : [ "settings" ],
+        "type" : "object"
+      },
+      "ComponentSettingChangeResponse" : {
+        "description" : "A setting that differs. `current_setting` is the one on the side of `component_id` and `other_setting` the one on the side of `other_component_id`. One of them is absent when only the other side has the setting.",
+        "properties" : {
+          "changed_fields" : {
+            "description" : "Fields of the setting that differ, as named in `current_setting`, such as `values`, `source`, `type`, `display_name` or `allowed_values`. Description, tags and priority are not compared. Empty when only one side has the setting.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "current_setting" : {
+            "$ref" : "#/components/schemas/CampaignComponentSettingResponse"
+          },
+          "other_setting" : {
+            "$ref" : "#/components/schemas/CampaignComponentSettingResponse"
+          },
+          "setting_name" : {
+            "description" : "Name of the setting.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "changed_fields", "setting_name" ],
         "type" : "object"
       },
       "ComponentSettingDiffResponse" : {
@@ -28153,6 +28321,38 @@
         "oneOf" : [ {
           "description" : "Static display name",
           "nullable" : true,
+          "title" : "Static Value",
+          "type" : "string"
+        }, {
+          "description" : "Handlebars expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+          "example" : "handlebars@buildtime:{{displayName}}",
+          "externalDocs" : {
+            "description" : "CampaignBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+          },
+          "pattern" : "^handlebars@buildtime:.*",
+          "title" : "Buildtime - Handlebars",
+          "type" : "string"
+        }, {
+          "description" : "Javascript expression with [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+          "example" : "javascript@buildtime:function() { return context.getVariableContext().get('displayName');}",
+          "externalDocs" : {
+            "description" : "CampaignBuildtimeContext",
+            "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+          },
+          "pattern" : "^javascript@buildtime:.*",
+          "title" : "Buildtime - Javascript",
+          "type" : "string"
+        } ]
+      },
+      "DisplayNameInComponentDiffSideResponse" : {
+        "description" : "Display name of the component. Buildtime expressions use [CampaignBuildtimeContext](https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts).",
+        "externalDocs" : {
+          "description" : "CampaignBuildtimeContext",
+          "url" : "https://github.com/extole/extole-specification/blob/main/openapi/expression-context/com/extole/api/campaign/CampaignBuildtimeContext.d.ts"
+        },
+        "oneOf" : [ {
+          "description" : "Literal display name",
           "title" : "Static Value",
           "type" : "string"
         }, {
@@ -61922,7 +62122,7 @@
     },
     "/v1/components/{component_id}/diff/{other_component_id}" : {
       "get" : {
-        "description" : "Returns a diff between two component versions, showing added, removed, and changed settings.",
+        "description" : "Compares two components, each at a version of its campaign. `settings_diff` lists the added, removed and changed settings of the two components themselves, without sockets and images. `components_diff` compares the two component trees: it pairs each component of one with a component of the other, and says which component fields, settings, assets and step elements differ. The two components of the request are a pair. Under a pair, child components are paired by the same id, then by an `origin` that names the other component, then by the same name. A child with no pair is listed with one side only. A child moved under another parent is listed once for each side.",
         "parameters" : [ {
           "in" : "path",
           "name" : "component_id",
@@ -61950,6 +62150,22 @@
           "name" : "other_component_version",
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "description" : "Whether `components_diff` lists the components under the two components. With `false` it has one entry, for the two components themselves.",
+          "in" : "query",
+          "name" : "include_descendants",
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Whether each entry of `components_diff` has `elements_diff`, the step elements that differ.",
+          "in" : "query",
+          "name" : "include_elements",
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
           }
         } ],
         "responses" : {
