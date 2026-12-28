@@ -38,7 +38,7 @@ Then score it:
 | A new way to complete an action | 3 |
 | A new, changed or deprecated endpoint | 3 |
 | A major My Extole change (a small one gets 1) | 3 |
-| The pull request that made the change says to include it | 3 |
+| The pull request that made the change says to include it: a `changelog:` block with `audience: customer` | 3 |
 | A new docs page | 2 |
 | Several docs pages updated (one page gets 1) | 2 |
 | A user story | 2 |
