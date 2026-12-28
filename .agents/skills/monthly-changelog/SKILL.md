@@ -1,0 +1,165 @@
+---
+name: monthly-changelog
+description: Must be read before drafting, reviewing or approving a month's changelog, release notes, or product or technical updates under News > Recent Releases, for the current month or an earlier one.
+---
+
+# Monthly changelog
+
+Each month gets two entries on the year's page under **News** > **Recent Releases**: **Product
+Updates**, for marketers, and **Technical Updates**, for developers. They cover only changes that
+matter to a client. If one entry has nothing to report, leave it out.
+
+Read the two newest entries on the year's page first. They are the model for shape and voice.
+
+## Keep private material out
+
+This repository is public, and so are its pull requests. Client names, tickets, private repository
+names, people, incidents, security detail, scores, evidence and open questions stay out of the page,
+the commits and the pull request. Send the notes and the questions to the person who asked for the
+run, in the private thread or session they asked in.
+
+## What gets in
+
+An item passes every gate:
+
+- **Live.** Clients could use it by the last day of the month. A merged change is not proof: check
+  that it was deployed, and that no flag or account setting still hides it.
+- **General.** It is not built for one client.
+- **Visible.** A client can see it, use it, or must act on it.
+- **Safe.** It can be said without private material.
+
+A beta goes in, under **In Beta**, only when its own docs page labels it beta. When the docs drop the
+label, list it as a new release. A feature still in development stays out, even when it was announced.
+
+Then score it:
+
+| Signal | Points |
+|---|---|
+| A new way to complete an action | 3 |
+| A new, changed or deprecated endpoint | 3 |
+| A major My Extole change (a small one gets 1) | 3 |
+| The pull request that made the change says to include it | 3 |
+| A new docs page | 2 |
+| Several docs pages updated (one page gets 1) | 2 |
+| A user story | 2 |
+| The product team announced or discussed it | 2 |
+
+- 5 or more, from at least two kinds of source: a full item.
+- 3 or 4: one line.
+- Under 3: leave it out.
+- Always in: a removal, a deprecation, a breaking change, or anything a client must do.
+
+The score is a guide. When you move an item against it, say why in the notes.
+
+## Run the month
+
+1. **Collect.** Search each source for the whole month: this repository, My Extole, the platform and
+   the API, tickets and stories, team meetings and announcements, and AI and integrations. Compare the
+   published API bundles at the start and the end of the month. Keep a link to the evidence for each
+   item, and list any source you could not read.
+2. **Merge and score.** Join duplicates, then apply the gates and the score.
+3. **Verify.** Try to prove each item wrong. Was it live, and for whom? Is it new, or did an older
+   screen already do it? What are the exact labels today? Do the docs agree? A difference in the API
+   bundles can be a docs correction rather than a product change, so read the change behind it.
+4. **Write** both entries, as the next sections say.
+5. **Review** each entry as its reader, and once more for accuracy and private material. Use a
+   reviewer that did not write it when you can.
+6. **Open a draft pull request**, as **Get approval** says.
+
+When a docs page contradicts the product, do not repeat the page's claim. Leave the item out, or
+state what the product does, and report the page in the notes.
+
+### An earlier month
+
+- Use the labels that a client sees today, not the ones from that month.
+- Compare with the entries for the months around it. Leave out what a later month replaced, and
+  anything already listed.
+- Place the entry so that the page stays newest first.
+
+## Write the entries
+
+Write to [`.mintlify/AGENTS.md`](../../../.mintlify/AGENTS.md). In addition:
+
+- Say what the reader can do now, then where to find it. Leave out a start date unless the reader
+  needs it to act.
+- Put each "Learn more" link on its own line. Link to a page that describes the feature as it is today.
+- List each change once. A change with both a My Extole side and an API side can appear in both
+  entries, written for each reader.
+
+**Product Updates** order: updates that most marketers can use, then updates for clients of one
+product or partner, then **Also New** for the one-line items, then **In Beta**. When two are equally
+useful, the higher score goes first.
+
+**Technical Updates** sections, in order, leaving out an empty one: **Action Needed**, **New**,
+**Deprecated**, **Changed Behavior**, **New in the Docs**, **In Beta**. Under **Deprecated**, say what
+is deprecated, whether it still works, and what to use in its place, and nothing more.
+
+### The shape of an entry
+
+```mdx
+<Update
+  label="September Product"
+  rss={{
+    title: "September 2026 Product Updates",
+    description: "One or two plain sentences that name the main updates, in page order."
+  }}
+>
+  ## September 2026 Product Updates
+
+  One or two sentences on the main updates, in page order.
+
+  **In this update**
+
+  * [Name of the Update](#september-2026-product-name-of-the-update)
+
+  ### Name of the Update {#september-2026-product-name-of-the-update}
+</Update>
+```
+
+- `label` is the month and the audience. The **On this page** list is built from it, so each label on
+  a page is different. Do not add `tags`: they replace that list with filters.
+- Every `###` heading has its own ID, with the month and the audience in it, because headings such as
+  **New** repeat every month. **In this update** links to every one.
+- `rss.description` is plain text. The feed leaves out inline code.
+
+### The screenshot
+
+The first item in Product Updates has one screenshot. Others need none.
+
+- Take it in My Extole today, in Extole's demo account, and never in a client's. Look only: do not run,
+  apply or publish anything.
+- Crop to what the text describes. Leave out people's names and menus that only Extole staff see.
+- Save it in `images/extole/` under a descriptive name, in a `<Frame>` with a caption and alt text.
+- If you cannot sign in, ask the person who requested the run for one, or reuse a current picture from
+  the docs. Do not draw a screen, and do not reuse an announcement's picture without checking that the
+  screen still looks that way.
+
+### A new year
+
+An entry goes on the page for the month it covers, so December goes on that year's page. For the first
+entry of a year, add `news/recent-releases/<year>.mdx` with `rss: true` and list it first in its
+group in `docs.json`. Then point the `/news/recent-releases` and `/changelog` redirects at it, as
+[`moving-or-removing-a-page`](../moving-or-removing-a-page/SKILL.md) says.
+
+## Get approval
+
+The approver is the person who asked for the run, unless they name someone else.
+
+1. Follow [`before-ready.md`](../product-docs-authoring/references/before-ready.md) and open the pull
+   request **as a draft**.
+2. Send the approver the preview link, what is in each entry, what was held back and why, and each
+   open question with what happens if nobody answers it. By default, hold the item.
+3. Make their edits on the same branch.
+4. Mark the pull request ready only after the approver says, for the current version, that it can be
+   published. Silence is not approval, and neither is another agent's review. A ready pull request can
+   be approved and merged with no other person reading it, and a merge publishes the page.
+5. If a later commit changes what an entry says, ask again.
+
+A draft with no activity for 14 days is closed. Remind the approver before then.
+
+## Check the result
+
+- `mint validate`, `check_navigation.py` and `check_redirects.py` report nothing.
+- On the preview, **On this page** lists each entry once, every **In this update** link lands on its
+  section, and the screenshot loads.
+- The intro and the `rss` text name only updates that are still in the entry.
