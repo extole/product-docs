@@ -46,6 +46,11 @@ Flag production-like activity in sandbox/test, for example:
 - non-test emails
 - material step/reward volume outside production
 
+Also check for leakage in the opposite direction:
+
+- Flag staging or test orders, QA store domains, and test emails processed in `production`.
+- Rate a staging or test campaign that issued a real customer reward pair as an **Issue**.
+
 Say which container each finding came from when counts differ.
 
 ## Execution queue rule
@@ -231,6 +236,13 @@ Targeting chooses one campaign for each event, so another LIVE campaign on the s
 
 These are context, not findings. Do not rate them **Watch** or **Issue** and do not change the verdict for them. The reader decides whether they are intended.
 
+### Live Integration Campaigns and Recently Paused Siblings
+
+A single marketing campaign can look clean while an integration campaign or a recently paused sibling drops real conversions or rewards. Check both before finalizing findings:
+
+1. **Live integration and extension campaigns:** Inspect live ecommerce, CRM, consent, and file integration campaigns for the client. For ecommerce order integrations, verify that the reviewed program's production store is mapped rather than only a staging or sandbox store. For CRM or consent integrations, verify that payloads carry the reviewed program's label when required. Rate an unmapped production store that blocks conversion attribution as an **Issue**.
+2. **Recently paused, stopped, or ended sibling campaigns:** Check whether any paused, stopped, or ended campaign on the same program label received real traffic, conversions, or rejected/pending quality outcomes during or after launch. Confirm delayed conversion and qualification steps remain enabled in the `PAUSED` state while referred members are inside their qualification window (see [Pausing, Ending, and Scheduling Campaigns](/guides/programs-and-campaigns/managing-campaigns/pausing-ending-and-scheduling-campaigns)). Compare both incentive quality rules and step-level `QUALITY` triggers between paused and live sibling campaigns, and quantify any real members left unpaid under a divergent rule.
+
 ## Report reuse window
 
 Before submitting a new report, reuse an existing report of the same type with the same parameters when one was created in the last **2 days**, unless the requester explicitly asks for fresh data. Note in the review header when reused reports contributed evidence.
@@ -376,7 +388,7 @@ Deliver a short report with:
 - **Header** — client, program, review window, start and end dates, campaign id, V10 confirmed, and **Other live campaigns, not reviewed** (see [Campaign scope boundary](#campaign-scope-boundary))
 - **Legacy disclaimer** — required when the campaign is V8/legacy (see [Overview](/runbooks/functional-review/overview))
 - **Summary** — review verdict and one paragraph
-- **Re-run date** — required when the verdict is **Needs investigation** for lack of traffic, or when any section is Empty/Inconclusive because the window holds too little volume. Name the date to run the review again: 60 days after launch, or 30 days after this review, whichever is later. A review that ends in "too early to tell" without a date leaves the program unreviewed.
+- **Re-run date** — required when the verdict is **Needs investigation** for lack of traffic, when any section is Empty/Inconclusive because the window holds too little volume, or when a program has a delayed pending hold (for example 30, 45, or 60 days) with healthy upstream inputs and zero payouts yet. For lack of traffic, set the date to 60 days after launch or 30 days after this review, whichever is later. For a delayed qualification hold with healthy upstream inputs, rate the payout check **Watch** and set the re-run date to `launch_date + hold_days + 7 days`. A review that ends in "too early to tell" without a date leaves the program unreviewed.
 - **Findings by section** — observation, report links, flags, recommended next step
 - **Evidence gaps** — anything not checked, failed, pending, or not available from reports
 - **Execution errors** — assistant/tool execution mistakes, invalid parameters, missing required mappings, omitted graph-derived parameters, or incorrect rerun handling
