@@ -29,13 +29,13 @@ Integrating Extole and Salesforce CRM (also known as Salesforce Sales Cloud) all
 
 ### Send Lead Created Events
 
-When leads are created, trigger a RESTful API call to Extole.
+When leads are created, trigger a RESTful API call to Extole's [Events API](/api-reference/events/submit-an-event).
 
 #### Set Up Basic Configuration
 
 You must be a system administrator in order to complete the following steps.
 
-1. Navigate to Setup > Remote Site Settings > New and add `<https://api.extole.io`>.
+1. Navigate to Setup > Remote Site Settings > New and add `https://events.extole.io`.
 2. Go to Setup > Apex Classes > New and create an Apex class with an invocable method by copying and pasting the code below.
 3. Edit the code to query fields on your specific Lead object (line 9), and add those in to be sent to Extole in the request body (line 12)
 
@@ -59,7 +59,7 @@ public with sharing class ExtoleLeadController{
         '"company":"'+l.Company+'",'+
         '"advocate_code":'+l.AdvocateCode+', "app_type":"salesforce_crm"}}';
     
-      String endPoint = 'https://api.extole.io/v5/events';
+      String endPoint = 'https://events.extole.io/v6/events';
       HttpRequest http = new HttpRequest();
       http.setEndpoint(endPoint);
       http.setMethod('POST');
@@ -111,7 +111,7 @@ When created leads convert to an opportunity, trigger a RESTful API call to Exto
 
 You must be a system administrator in order to complete the following steps. The flow will be triggered when the lead will be converted (not on opportunity creation).
 
-1. Navigate to Setup > Remote Site Settings > New and add `<https://api.extole.io`>.
+1. Navigate to Setup > Remote Site Settings > New and add `https://events.extole.io`.
 2. Go to Setup > Apex Classes > New and create a new Apex class with an invocable method by copying and pasting the code below. 
 3. Edit the code to query fields on your specific Lead object (line 9), and add those in to be sent to Extole in the request body (line 12)
 
@@ -134,7 +134,7 @@ public with sharing class ExtoleConvertedLeadController{
         '"email":"'+l.Email+'",'+
         '"advocate_code":"'+l.AdvocateCode+',"app_type":"salesforce_crm"}}';
 
-      String endPoint = 'https://api.extole.io/v5/events';
+      String endPoint = 'https://events.extole.io/v6/events';
       HttpRequest http = new HttpRequest();
       http.setEndpoint(endPoint);
       http.setMethod('POST');
@@ -200,7 +200,7 @@ When an opportunity is closed or won, trigger a RESTful API call to Extole.
 
 You must be a system administrator in order to complete the following steps.
 
-1. Navigate to Setup > Remote Site Settings > New and add `<https://api.extole.io`>.
+1. Navigate to Setup > Remote Site Settings > New and add `https://events.extole.io`.
 2. Go to Setup > Apex Classes > New and create a new Apex class with an invocable method by copying and pasting the following code:
 3. Edit the code to query fields on your specific Opportunity object (line 9), and add those in to be sent to Extole in the request body (line 12). You may need to use an identifier in the Opportunity object to query a different Object to get the required data. This should happen inside of the for loop on line 11
 
@@ -221,7 +221,7 @@ public with sharing class ExtoleOpportunityController{
         '"first_name":"'+op.Name+'",'+
         '"email":'+op.Email+',"app_type":"salesforce_crm"}}';
 
-      String endPoint = 'https://api.extole.io/v5/events';
+      String endPoint = 'https://events.extole.io/v6/events';
       HttpRequest http = new HttpRequest();
       http.setEndpoint(endPoint);
       http.setMethod('POST');
@@ -324,7 +324,7 @@ There are two primary steps that must be set up for an event.
 
 You must be a system administrator in order to complete the following steps.
 
-1. Navigate to Setup > Remote Site Settings > New and add `<https://api.extole.io`>.
+1. Navigate to Setup > Remote Site Settings > New and add `https://events.extole.io`.
 2. Go to Setup > Apex Classes > New and create a new Apex class with an invocable method by copying and pasting the following code:
 
 ```json json
@@ -341,7 +341,7 @@ public with sharing class ExtoleController {
     for(OBJECT_NAME op: records){
       String jsonPayload = '{"<param 1>":"<value_1>","<param 2>":"<value 2>","app_type":"salesforce_crm"}';
       
-      String endPoint = 'https://api.extole.io/v5/events';
+      String endPoint = 'https://events.extole.io/v6/events';
       HttpRequest http = new HttpRequest();
       http.setEndpoint(endPoint);
       http.setMethod('POST');
