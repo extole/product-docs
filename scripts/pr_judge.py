@@ -26,6 +26,7 @@ if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
 from closing_references import armed_references
+import agent_rounds
 import author_replies
 import earlier_asks
 import pr_safe
@@ -217,9 +218,11 @@ def pull_request(repo, number):
             comments or [], review_comments or [], (pull.get("author") or {}).get("login", ""),
             pull["earlier_asks"].head, pull["earlier_asks"].submitted_at,
         )
-    pull["send_back_rounds"] = send_back_rounds_since_a_person(reviews or [], comments or [], pull.get("headRefOid") or "")
-    pull["author_stops_by_round_count"] = stops_by_round_count((pull.get("author") or {}).get("login", ""))
-    pull["author_paused"] = author_paused(comments or [], (pull.get("author") or {}).get("login", ""), last_person_spoke_at(reviews or [], comments or []))
+    pull["agent_rounds"] = agent_rounds.from_comments(
+        comments or [], person_posts(reviews or [], comments or []),
+        reason_ab.github_login((pull.get("author") or {}).get("login", "")),
+        first_sent_back_at(reviews or [], pull.get("headRefOid") or ""),
+    )
     return pull
 
 
@@ -531,25 +534,6 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
     claim_send_back, carried = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, carried)
     claim_send_back, judgment_send_back = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, judgment_send_back)
     all_send_back = floor_send_back + reason_ab_send_back + claim_send_back + carried + judgment_send_back
-    stopped = why_the_author_stopped(floor)
-    if all_send_back and stopped:
-        reserved = verdict.get("reserved") or ""
-        verdict.update({
-            "verdict": "needs-human",
-            "human_question": (
-                f"The author's agent has stopped: {stopped}. Decide each open ask under **Why**, or comment on the pull "
-                "request so the author starts again."
-            ),
-            "reserved": "",
-            "send_back": all_send_back,
-            "send_back_findings": floor_send_back + reason_ab_send_back + carried + judgment_send_back,
-            "send_back_claims": claim_send_back,
-            "send_back_held_for_a_person": True,
-            "reasons": reasons
-            + ([f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"] if reserved else [])
-            + [f"To send back after a person decides: {item}" for item in all_send_back],
-        })
-        return verdict
     if all_send_back:
         verdict.update({
             "verdict": "send-back",
@@ -701,6 +685,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     verdict["reasons"] = list(verdict.get("reasons") or []) + reconciled.reasons
     verdict = apply_verdict_steps(verdict, floor)
     settle_wording(verdict, pull, check)
+    hold_when_the_author_stopped(verdict, pull, floor)
     verdict["source_check_pending"] = checked and check is None
     verdict["usage"] = usage_of(response)
     return verdict
@@ -731,7 +716,7 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
     model_suggestions = verdict.pop("suggestions", None) or []
     verdict["wording_pending"] = []
     verdict["verified_wording"] = []
-    if verdict["verdict"] != "send-back" and not verdict.get("send_back_held_for_a_person"):
+    if verdict["verdict"] != "send-back":
         return
     settled = suggested_wording.settle(
         model_suggestions, verdict["send_back"], pull, check,
@@ -746,6 +731,28 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
         verdict["reasons"] = list(verdict.get("reasons") or []) + [
             f"Suggested wording withheld: {settled.withheld}. The source check did not verify it for this commit."
         ]
+
+
+def hold_when_the_author_stopped(verdict: dict, pull: dict, floor: FloorResult) -> None:
+    if verdict["verdict"] != "send-back" or floor.agent_rounds is None:
+        return
+    stopped = floor.agent_rounds.why_stopped(send_back_review_body(pull, verdict))
+    if not stopped:
+        return
+    reserved = verdict.get("reserved") or ""
+    if reserved:
+        verdict["reasons"] = list(verdict.get("reasons") or []) + [
+            f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"
+        ]
+    verdict.update({
+        "verdict": "needs-human",
+        "human_question": (
+            f"The author's agent has stopped: {stopped}. Decide each open ask in the send-back review, or "
+            f"{floor.agent_rounds.how_to_restart()} so the author starts again."
+        ),
+        "reserved": "",
+        "send_back_held_for_a_person": True,
+    })
 
 
 def usage_of(response) -> dict:
@@ -963,7 +970,7 @@ def render(pull, verdict, floor: FloorResult, safe: pr_safe.SafeClass):
     if claims:
         summary += f": claims {claim_summary(claims)}"
     lines += [f"<details><summary>{summary}</summary>", ""]
-    if verdict.get("send_back") and label == "send-back":
+    if verdict.get("send_back") and (label == "send-back" or verdict.get("send_back_held_for_a_person")):
         lines += ["**Send back**", ""] + [f"- {item}" for item in comment_send_back(verdict)] + [""]
         verified_wording = suggested_wording.review_lines(verdict.get("verified_wording") or [])
         if verified_wording:
@@ -1046,9 +1053,6 @@ def send_back_review_body(pull, verdict: dict) -> str:
     return "\n".join(lines + ["", "🤖 _Posted by an AI agent._"])
 
 
-AGENT_SEND_BACK_ROUNDS = 2
-AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
-PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
 AGENT_USER_ACCOUNTS = ("extole-ada",)
 ELZA_BOT_MARKER = "<!-- pr-review:elza-bot -->"
 
@@ -1061,51 +1065,24 @@ def is_from_elza_bot(post: dict) -> bool:
     return (post.get("body") or "").startswith(ELZA_BOT_MARKER)
 
 
+def person_posts(reviews: list[dict], comments: list[dict]) -> list[agent_rounds.PersonPost]:
+    return [
+        agent_rounds.PersonPost(at=post.get(time_field) or "", body=post.get("body") or "", is_review=posts is reviews)
+        for posts, time_field in ((reviews, "submitted_at"), (comments, "created_at"))
+        for post in posts
+        if is_a_person(post.get("user")) and not is_from_elza_bot(post)
+    ]
+
+
 def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
-    return max(
-        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user")) and not is_from_elza_bot(review)]
-        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user")) and not is_from_elza_bot(comment)],
+    return max((post.at for post in person_posts(reviews, comments)), default="")
+
+
+def first_sent_back_at(reviews: list[dict], head: str) -> str:
+    return min(
+        (review.get("submitted_at") or "" for review in reviews if (review.get("body") or "").startswith(send_back_review_marker(head))),
         default="",
     )
-
-
-def author_paused(comments: list[dict], author_login: str, last_person: str) -> bool:
-    login = reason_ab.github_login(author_login)
-    return any(
-        (comment.get("user") or {}).get("login") == login and PAUSED_MARKER in (comment.get("body") or "")
-        and (comment.get("created_at") or "") > last_person
-        for comment in comments
-    )
-
-
-def why_the_author_stopped(floor: FloorResult) -> str | None:
-    if floor.author_paused:
-        return "it posted that it paused after its send-back rounds, and no person has commented since"
-    if floor.author_stops_by_round_count and floor.send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
-        return f"it has had {floor.send_back_rounds} send-back rounds since a person last commented"
-    return None
-
-
-def stops_by_round_count(author_login: str) -> bool:
-    login = reason_ab.github_login(author_login)
-    return login in reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS and login not in AUTHORS_THAT_POST_A_PAUSE
-
-
-def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], head: str) -> int:
-    """The judge's send-back reviews on earlier commits since a person spoke, less each one that only asks again for the A/B."""
-    last_person = last_person_spoke_at(reviews, comments)
-    rounds, previous_asked_for_the_ab = 0, False
-    for review in reviews:
-        body = review.get("body") or ""
-        if not body.startswith(SEND_BACK_REVIEW_MARKER_PREFIX):
-            continue
-        asks_for_the_ab = [reason_ab.only_asks_for_the_ab(text) for _, text in earlier_asks.review_items(body)]
-        repeats_only_the_ab = previous_asked_for_the_ab and bool(asks_for_the_ab) and all(asks_for_the_ab)
-        previous_asked_for_the_ab = any(asks_for_the_ab)
-        if repeats_only_the_ab or body.startswith(send_back_review_marker(head)) or (review.get("submitted_at") or "") <= last_person:
-            continue
-        rounds += 1
-    return rounds
 
 
 def posts_send_back_review(verdict: dict, head: str, reviewed_heads: str) -> bool:
@@ -1174,6 +1151,7 @@ def floor_of(args, pull) -> FloorResult:
 
 def floor_only_report(pull, floor: FloorResult) -> str:
     forced = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, floor)
+    hold_when_the_author_stopped(forced, pull, floor)
     lines = [f"#{pull['number']} {pull.get('title')}", render_floor_context(floor), ""]
     if forced["verdict"] == "merge-floor":
         lines.append("No floor check blocks `merge-floor`. The model's reading of the claims and the rubric did not run.")
@@ -1185,6 +1163,13 @@ def floor_only_report(pull, floor: FloorResult) -> str:
         findings.insert(0, question)
     lines.extend(f"- {finding}" for finding in findings)
     return "\n".join(lines)
+
+
+def commit_history_patch(root: Path, pull: dict) -> str:
+    base, head = pull.get("baseRefOid"), pull.get("headRefOid")
+    if not base or not head:
+        return ""
+    return run(["git", "-C", str(root), "log", "-p", "--format=", f"{base}..{head}"], check=False).stdout
 
 
 def judge_one(args, rubric, standards, number):
@@ -1200,6 +1185,7 @@ def judge_one(args, rubric, standards, number):
     if not args.dry_run and pull.get("headRefOid"):
         post_status(args.repo, pull["headRefOid"], "pending", "The judge is reading this commit.")
     root = Path(args.root)
+    pull["commit_history_patch"] = commit_history_patch(root, pull)
     head_sha = pull.get("headRefOid") or "HEAD"
     floor = floor_of(args, pull)
     _, truncated = render_context(pull, floor)

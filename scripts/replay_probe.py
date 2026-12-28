@@ -6,9 +6,8 @@ Two probes, both with no credentials:
 - search: `search_extole_documentation` for each query. The response carries one content part for
   each returned section. For each query this prints the ranked section titles, and the ranks of the
   sections whose text contains each expected or unwanted string.
-- filesystem: `query_docs_filesystem_extole_documentation` with `rg -ilF <string> /`, which lists
-  the pages that contain a string as fixed text, the way the docs judge's F12 does. This is exact,
-  so it is what a gate can rely on.
+- filesystem: `query_docs_filesystem_extole_documentation` with `rg -lF <string> /`, which lists
+  the pages that contain the exact string, including its case. The docs judge uses this for F12.
 
     python3 replay_probe.py --branch eng-31874 \
         --query "when does the extole platform invite expire" --query "invitation link expired" \
@@ -40,7 +39,7 @@ def call(host: str, name: str, arguments: dict) -> list[str]:
 
 
 def filesystem_command(string: str) -> str:
-    return f"rg -ilF {shlex.quote(string)} /"
+    return f"rg -lF {shlex.quote(string)} /"
 
 
 def title_of(section: str) -> str:

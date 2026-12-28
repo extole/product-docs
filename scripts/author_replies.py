@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass
 
 import reason_ab
+from agent_rounds import AGENT_OF_ACCOUNT
 
 MACHINE_LINE = re.compile(r"<!-- author-asks review=([0-9a-f]{40}) (\{.*\}) -->")
 STATUSES = ("done", "disputed", "open")
@@ -23,6 +24,13 @@ COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 MAX_REPLIES = 5
 MAX_REPLY_CHARACTERS = 2000
 MAX_REASON_CHARACTERS = 500
+
+
+def accounts_of(login: str) -> tuple[str, ...]:
+    agent = AGENT_OF_ACCOUNT.get(login)
+    if agent is None:
+        return (login,)
+    return tuple(account for account, owner in AGENT_OF_ACCOUNT.items() if owner == agent)
 
 
 @dataclass
@@ -39,10 +47,11 @@ class AuthorReplies:
 def from_comments(comments: list[dict], review_comments: list[dict], author_login: str,
                   review_head: str, review_submitted_at: str) -> AuthorReplies:
     login = reason_ab.github_login(author_login)
+    accounts = accounts_of(login)
     replies = sorted(
         (
             comment for comment in comments + review_comments
-            if (comment.get("user") or {}).get("login") == login
+            if (comment.get("user") or {}).get("login") in accounts
             and (comment.get("created_at") or "") > review_submitted_at
             and reason_ab.MARKER not in (comment.get("body") or "")
         ),
