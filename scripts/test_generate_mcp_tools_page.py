@@ -50,7 +50,7 @@ class DescriptionCellTest(unittest.TestCase):
 
 
 class RenderTest(unittest.TestCase):
-    def test_groups_tools_and_marks_read_only_and_mode(self):
+    def test_groups_tools_and_names_the_call_tool_of_each(self):
         page = render(
             DIRECT,
             [
@@ -61,11 +61,22 @@ class RenderTest(unittest.TestCase):
             {"extole_tool_search": True},
         )
         self.assertIn("## Campaigns", page)
-        self.assertIn("| `extole_campaign_list` | Get a thing. | ✅ | Ask |", page)
-        self.assertIn("| `extole_campaign_duplicate` | Get a thing. |  | Build |", page)
-        self.assertIn("| `extole_rest_post` | Get a thing. |  | Ask to Full access, by request |", page)
+        self.assertIn("| `extole_campaign_list` | Get a thing. | Ask | `read` |", page)
+        self.assertIn("| `extole_campaign_duplicate` | Get a thing. | Build | `write_safe` |", page)
+        self.assertIn(
+            "| `extole_rest_post` | Get a thing. | Ask to Full access, by request "
+            "| `read` to `write`, by request |",
+            page,
+        )
         self.assertIn("| `extole_tool_search` | Get a thing. | ✅ | Ask |", page)
+        self.assertIn("| `extole_tool_call` | Run a tool that `extole_tool_search` returned.", page)
         self.assertIn("| The mode of the tool it calls |", page)
+
+    def test_the_overview_says_that_a_search_result_names_its_call_tool(self):
+        page = render(DIRECT, [tool("extole_campaign_list")], {})
+        self.assertIn("Each search result names the call tool that", page)
+        self.assertIn("- `extole_tool_call_read` runs a call that only reads data.", page)
+        self.assertNotIn("through `extole_tool_search` and `extole_tool_call`", page)
 
     def test_lists_a_directly_exposed_tool_once(self):
         page = render(DIRECT, [tool("extole_tool_search", tags=())], {})
