@@ -24,7 +24,7 @@ def tool(name, description="Get a thing.", tags=("publish", "read_only"), modes=
         "toolType": tool_type,
         "description": description,
         "tags": list(tags),
-        "policy": {"permissions": ["READ"] * len(modes), "minimumAgentMode": list(modes)},
+        "policy": [{"permission": "read", "mode": mode.lower()} for mode in modes],
     }
 
 
@@ -66,6 +66,11 @@ class RenderTest(unittest.TestCase):
         self.assertIn("| `extole_rest_post` | Get a thing. |  | Ask to Full access, by request |", page)
         self.assertIn("| `extole_tool_search` | Get a thing. | ✅ | Ask |", page)
         self.assertIn("| The mode of the tool it calls |", page)
+
+    def test_reads_the_policy_of_an_earlier_catalog_server(self):
+        modes = ["ASK", "FULL_ACCESS"]
+        earlier = {**tool("extole_rest_post"), "policy": {"permissions": ["READ", "PUBLISH"], "minimumAgentMode": modes}}
+        self.assertEqual(render(DIRECT, [earlier], {}), render(DIRECT, [tool("extole_rest_post", modes=modes)], {}))
 
     def test_lists_a_directly_exposed_tool_once(self):
         page = render(DIRECT, [tool("extole_tool_search", tags=())], {})
