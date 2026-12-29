@@ -135,11 +135,23 @@ that names the partner. Leave the section out when the month has none. A beta st
 - **In this update** comes straight after the heading, with no summary between them.
 - `rss.description` is plain text. The feed leaves out inline code. It shows only in the feed.
 
-### The screenshot
+### Screenshots
 
-Product Updates has one screenshot, in the first item that has a screen to show. Others need none.
+A section in Product Updates gets a screenshot when all of these are true:
 
-- Take it in My Extole today, in Extole's demo account, and never in a client's. Look only: do not run,
+- It has its own heading. A line under **Also New** gets none.
+- The screen is new, or looks clearly different.
+- The picture helps the reader find the update, or shows what they get, better than the text does.
+
+A single setting or menu item gets none, and neither does a partner's own screen, a screen that needs
+client data, or anything in Technical Updates.
+
+Use one for each section and at most three for each entry. When more qualify, Extole AI goes first,
+then the page order. When there is no good picture, leave it out and say so in the notes.
+
+To take one:
+
+- Use My Extole as it is today, in Extole's demo account, never a client's. Look only: do not run,
   apply or publish anything.
 - Crop to what the text describes. Leave out people's names and menus that only Extole staff see.
 - Save it in `images/extole/` under a descriptive name, in a `<Frame>` with a caption and alt text.
@@ -176,5 +188,5 @@ A draft with no activity for 14 days is closed. Remind the approver before then.
 
 - `mint validate`, `check_navigation.py` and `check_redirects.py` report nothing.
 - On the preview of each page, **On this page** lists each month once, every **In this update** link
-  lands on its section, and the screenshot loads.
+  lands on its section, and every screenshot loads.
 - The `rss` text names only updates that are still in the entry.
