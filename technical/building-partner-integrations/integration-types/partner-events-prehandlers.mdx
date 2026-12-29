@@ -150,7 +150,7 @@ A condition returns a boolean; an action returns nothing and mutates through the
 | `context.getVariable(name)` | A component setting | This instance's configuration |
 | `context.getCandidatePerson()` | The person, **or null** | Identity already resolved |
 | `context.log(message)` | — | A line in the event's log messages |
-| `context.getGlobalServices()` | The shared service set | `getJsonService()`, `getStringService()`, `getDateService()`, `getNotificationService()`, and the rest. See [Use a Platform Service, Not a Java Class](#use-a-platform-service-not-a-java-class) |
+| `context.getGlobalServices()` | The shared service set | `getPersonService()`, `getJsonService()`, `getStringService()`, `getDateService()`, `getNotificationService()`, and the rest. See [Look Up and Update a Person](#look-up-and-update-a-person) and [Use a Platform Service, Not a Java Class](#use-a-platform-service-not-a-java-class) |
 | `context.getEventBuilder()` | The builder, **actions only** | Every mutation below |
 
 | Builder call | Changes |
@@ -167,6 +167,49 @@ A condition returns a boolean; an action returns nothing and mutates through the
 `getHttpHeaders()` returns each header as an array, so read a single-valued header as `getHttpHeaders().get("x-example-signature")[0]`. `getData()` returns a map; scripts in maintained integrations read it as both `data.get("field_name")` and `data.field_name`, so use `.get(name)`.
 
 Guard every call on `getCandidatePerson()`: it returns null on anonymous and first-touch traffic, and an unguarded call is the most common cause of `prehandler_action_execution_failure` alerts.
+
+### Look Up and Update a Person
+
+A prehandler script can find an existing profile by a value the event carries, read that profile, and change it, through `context.getGlobalServices().getPersonService()`. `getCandidatePerson()` is whoever the event's identifiers resolve to. When you need the holder of one particular value, such as a phone number your account records as a person key, look that key up.
+
+| Call | Does |
+| :--- | :--- |
+| `lookupPerson().withPersonKey(name, value).lookup()` | Returns the profile that holds the person key, or null. It returns one profile at most. |
+| `lookupPerson()` with `withEmail(email)`, `withPersonId(id)`, `withIdentityKeyValue(value)` or `withRewardId(id)`, then `lookup()` | The same lookup by another identifier. |
+| `person.getEmail()`, `person.getSteps()` | The profile's email and recorded steps. Read a step's name with `getStepName()`. |
+| `updatePerson(person.getId()).withEmail(email).save()` | Changes the email on that profile. |
+
+A phone number key is matched ignoring case and surrounding spaces, and the number is not reformatted. Look it up in the format your account stores.
+
+`save()` writes to the stored profile when the script calls it. When email is your account's identity key, the new address becomes the identity key value, and `save()` raises an error if the address already identifies another profile. See [Changing the Email on a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile#changing-the-email-on-a-profile).
+
+This action replaces a placeholder address on the profile that holds the event's phone number, when that profile has a `quote_requested` step. Replace the key, step and addresses with yours:
+
+```javascript
+javascript@runtime:(function () {
+    var placeholders = ["unknown@example.com"];
+    var data = context.getProcessedRawEvent().getData();
+    var phone = data.get("phone_number");
+    var email = data.get("email");
+    if (phone == null || email == null || placeholders.indexOf(String(email).toLowerCase()) !== -1) {
+        return;
+    }
+    var personService = context.getGlobalServices().getPersonService();
+    var person = personService.lookupPerson().withPersonKey("phone_number", String(phone)).lookup();
+    if (person == null || placeholders.indexOf(String(person.getEmail()).toLowerCase()) === -1) {
+        return;
+    }
+    var steps = person.getSteps();
+    for (var i = 0; i < steps.length; i++) {
+        if (String(steps[i].getStepName()) === "quote_requested") {
+            personService.updatePerson(person.getId()).withEmail(String(email)).save();
+            return;
+        }
+    }
+})();
+```
+
+Test it on a profile you created for the test, because the change to the profile is real even when the event is a test.
 
 ### Use a Platform Service, Not a Java Class
 
