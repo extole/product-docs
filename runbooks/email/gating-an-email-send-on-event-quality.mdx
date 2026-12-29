@@ -11,18 +11,20 @@ How the sending controller pairs with the controller that renders the email is i
 <Info>
 **Audience**
 
-Extole operators and agents. The quality setting is an expert setting, and adding a trigger uses an expert API operation.
+Extole operators and agents. In My Extole, turn on **Show Expert** in the email's settings filter to see the quality setting. Adding a trigger uses an expert API operation.
 </Info>
 
 ## How the Quality Setting Works
 
-- A library email component has a `triggerEventQuality` setting. Its values are `HIGH`, `LOW` and `ALWAYS`.
-- The setting gates the send only through an expression trigger named **Event quality** on the email's sending controller. The trigger is in the `QUALIFYING` phase.
-- The trigger compares the setting with the quality of the step event that caused the send.
-- The trigger reads the setting when the campaign builds. A new value applies from the next build.
-- When the setting is `ALWAYS`, the trigger builds to `true` and gates nothing.
-- If the sending controller has no Event quality trigger, the setting gates nothing. The email sends for every quality.
-- The email action's own quality field labels the step that the send records. It does not gate the send.
+The `welcome_email` and `generic_promotion_email` library components use an expression trigger named **Event quality** on the sending controller. This `QUALIFYING` trigger reads `triggerEventQuality` when the campaign builds.
+
+- For `welcome_email`, a setting of `HIGH` or `LOW` requires the triggering event's quality in the selected campaign context to match that value.
+- For `generic_promotion_email`, the trigger makes the same comparison only if `triggerEventType` is `STEP`. For other event types, the expression builds to `true`.
+- For either component, `ALWAYS` makes the expression build to `true`.
+
+Without **Event quality**, `triggerEventQuality` alone doesn't filter signups. A low-quality signup can still qualify if it passes the sending controller's other enabled `MATCHING` and `QUALIFYING` triggers.
+
+The email action's `quality` field controls whether the action runs. For example, an action set to `HIGH` runs only if the sending controller's own `QUALITY` triggers pass.
 
 An email keeps the library version it was installed from. An email installed from an older version can lack the trigger, and other emails installed from the same version lack it too.
 
@@ -31,13 +33,13 @@ An email keeps the library version it was installed from. An email installed fro
 Work in the campaign's draft.
 
 1. **Read the email's sending controller from the built campaign.** Look for an expression trigger named **Event quality**.
-2. **If the trigger is there,** read the email's `triggerEventQuality` setting. If it already holds the quality you want, the email is gated. If it holds another value, change the setting.
+2. **Check the email settings.** For `generic_promotion_email`, confirm that `triggerEventType` is `STEP` before you continue. Set `triggerEventQuality` to `HIGH` for high-quality events only.
 3. **If the trigger is missing, look for an upgrade.** Read the email component's upgrade targets with [Get available component upgrades](/api-reference/components/get-available-component-upgrades). If a newer version is offered, save the source and value of each of the email's settings first. Then run [Upgrade a component](/api-reference/components/upgrade-a-component), restore each setting that the upgrade reset, and read the sending controller again.
-4. **If no upgrade adds the trigger, add it by hand.** Use the expert operation **Create an expression trigger**, `POST /v2/campaigns/{campaign_id}/controllers/{controller_id}/triggers/expressions`, on the sending controller. Send the body below.
-5. **Read the sending controller from the built campaign again.** Confirm that the Event quality trigger is there and enabled. Its built expression names the quality, for example `spel@runtime:'HIGH' == context.causeEvent?.selectedCampaignContext?.quality`.
+4. **If no upgrade adds the trigger, add it by hand.** Use the expert operation **Create an expression trigger**, `POST /v2/campaigns/{campaign_id}/controllers/{controller_id}/triggers/expressions`, on the sending controller. Use the expression for your email component.
+5. **Read the sending controller from the built campaign again.** Confirm that **Event quality** is enabled and its built expression checks for `HIGH`, for example `spel@runtime:'HIGH' == context.causeEvent?.selectedCampaignContext?.quality`.
 6. **Publish the campaign.**
 
-The body for step 4 is the trigger that the library email components carry:
+This example request for `welcome_email` uses its **Event quality** expression. Replace `<email_component_id>` with the email component's ID.
 
 ```json
 {
@@ -51,6 +53,8 @@ The body for step 4 is the trigger that the library email components carry:
 ```
 
 `component_references` binds the trigger to the email component. The expression then reads that component's `triggerEventQuality` setting.
+
+For `generic_promotion_email`, include the event type in the build condition. Insert `context.getVariableContext().get('triggerEventType') == 'STEP' &&` immediately after `spel@buildtime:`.
 
 ## Things to Know
 
