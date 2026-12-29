@@ -295,7 +295,8 @@ says which experiences a program needs. Each is a component that you copy into i
 | A promotion email | `generic_promotion_email` | `promotion_viewed` | `emailPromotions` |
 | A reward email | `reward_email` | The reward's `reward_issuer` | `sendActions` |
 | A progress message | `advocate_generic_email` | The business event that records the progress | `actions` |
-| A reminder a set time after an action | `generic_reminder_email` | The business event that starts the wait | `actions` |
+| A reminder a set time after an action, in a program that a person completes only once | `generic_reminder_email` | The business event that starts the wait | `actions` |
+| A reminder in a program that a person can complete more than once | `advocate_generic_email` | A business event of its own, which your systems send when the reminder is due | `actions` |
 | The terms page | `terms`, with the program's terms in `termsCopy` | `promotion_viewed` | `experiences` |
 | The unsubscribe page | `optout` | `promotion_viewed` | `experiences` |
 
@@ -311,15 +312,15 @@ program:
   child `brand_logo_header`.
 - On the unsubscribe page, replace `message` and `unsubscribedParagraph` on its child `optout_form`.
 
-On a reminder, set `delayPeriod` to a list of durations from the business event, such as `["PT48H"]`,
-one for each email, and `businessEvent` to the component id of the business event that stops it.
+On a `generic_reminder_email`, set `delayPeriod` to a list of durations from the business event, such as
+`["PT48H"]`, one for each email, and `businessEvent` to the component id of the business event that
+stops it.
 Give each reminder a `scheduleName` that no other reminder in the account uses, in any campaign. While
 one reminder waits for a person, Extole ignores another one with the same name for that person.
 
-The stop counts that business event at any time before the email, in any program. In a program that a
-person can complete more than once, a person who completed it before gets no reminder the next time.
-For such a program, copy the source of a progress message instead, onto a business event that your
-systems send when the reminder is due.
+The stop counts that business event at any time before the email, in any program. A person who
+completed the program before would get no reminder the next time, so the table gives another source for
+a program that a person can complete more than once.
 [How to Send an Email After a Delay](/guides/flow-campaigns/how-to-send-an-email-after-a-delay)
 describes the schedule and the stop.
 
