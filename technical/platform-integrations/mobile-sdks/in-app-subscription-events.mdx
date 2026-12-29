@@ -1,0 +1,136 @@
+---
+title: "Track In-App Subscriptions"
+description: "Send trial, paid subscription, and cancellation events from your server when your app sells subscriptions through the App Store, Google Play, or a subscription platform such as RevenueCat."
+---
+
+## Overview
+
+If your app sells subscriptions through the App Store or Google Play, the purchase happens in the store, not in your app. Your server learns about it from the store's notifications, or from a subscription platform such as RevenueCat that collects them for you. Extole doesn't connect to the store or to the subscription platform. Your server reads each subscription change and sends it to Extole as an event.
+
+This page covers how to split events between your app and your server, which fields each event carries, and how Extole puts them on one person's profile so your programs can reward and report on subscriptions.
+
+The same pattern works with any source of subscription changes:
+
+- [RevenueCat webhooks](https://www.revenuecat.com/docs/integrations/webhooks)
+- [App Store Server Notifications](https://developer.apple.com/documentation/appstoreservernotifications)
+- [Google Play real-time developer notifications](https://developer.android.com/google/play/billing/rtdn-reference)
+
+## How the Events Fit Together
+
+A subscription journey has two senders, and each one knows something the other doesn't.
+
+| Sender | What it knows | Events it sends |
+|---|---|---|
+| Your app, through an Extole mobile SDK | The advocate code from the share link, and who signed in | App events, such as an install or a finished onboarding |
+| Your server, after a subscription change | The subscription, its price, and the person who bought it | Subscription events, such as a trial start, a paid subscription, or a cancellation |
+
+The app events record the referral. When a friend installs your app from a share link, your deep link provider hands the advocate code to the app on first open. Send it on the app's first Extole event, as described in [Deep Link Integrations](/technical/platform-integrations/mobile-sdks/deep-link-integrations).
+
+The server events don't carry an advocate code. Extole attaches each one to the profile that matches its identifiers, in the order described in [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile). For a server event to reach the friend who was referred, the friend's profile needs an identifier the server also sends:
+
+- **Email**: send the person's email on an app event after they sign in, and on every server event.
+- **Partner user ID**: send your own user ID as `partner_user_id` from the app, with the SDK's identify call, and on every server event. If you use RevenueCat, this is usually the same value as RevenueCat's `app_user_id`.
+
+Send both when you have them. A server event that matches no existing profile creates a new one, which has no referral on it.
+
+## Choose Your Events
+
+Send one event for each subscription change a program rewards or reports on. Name each event after the outcome, and give each one a business event in your campaign that listens for it.
+
+This table shows one way to map RevenueCat's webhook events. The Extole event names are examples. Use the names your campaign listens for.
+
+| RevenueCat event | Condition | Example Extole event |
+|---|---|---|
+| `INITIAL_PURCHASE` | `period_type` is `TRIAL` | `free_trial` |
+| `RENEWAL` | `is_trial_conversion` is `true` | `trial_conversion` |
+| `INITIAL_PURCHASE` or `RENEWAL` | `period_type` is `NORMAL` | `paid_subscription` |
+| `CANCELLATION` | — | `cancelled_subscription` |
+
+A renewal that ends a free trial matches both the second and the third row. If your campaign uses both events, send both.
+
+RevenueCat's [event types and fields](https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields) page lists every event and field it sends. With App Store or Google Play notifications, map the notification types to the same outcomes.
+
+Send only the events that should count. For example, if a purchase shared through Family Sharing shouldn't earn a reward, don't send an event when RevenueCat sets `is_family_share` to `true`.
+
+## Fields on Each Server Event
+
+Each server event carries the same fields:
+
+| Field | What to send | Why |
+|---|---|---|
+| `email` | The subscriber's email address | Matches the event to the friend's profile |
+| `partner_user_id` | Your own user ID for the subscriber | Matches the event to the friend's profile |
+| A unique event key, such as `subscription_event_id` | A value that is the same when one notification is sent again, and different for each new notification. RevenueCat's event `id` works this way | Lets Extole record a repeated notification once |
+| `cart_value` | The price of the transaction, as a number, in one currency for all events | Becomes the event's value for rewards and reports |
+| `cart_type` | The plan, such as `monthly` or `annual` | Lets a reward rule pay differently for each plan |
+
+Your campaign declares which field is the unique event key, which field is the person key, and which field sets the value. The field names above are examples; send the names your campaign declares.
+
+### The Unique Event Key
+
+Extole records a step once for each person, event name, and key value. A notification that arrives twice with the same key value makes one step. You can use one field name for the key on every subscription event, because a trial and a paid subscription are distinct events even when they share the field. See [Duplicate Action Alerts and Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys) for how the key decides what is a repeat.
+
+To tie a later event, such as a cancellation, to the subscription it belongs to, also send an identifier of the subscription itself on every event. RevenueCat's `original_transaction_id` is one.
+
+### The Value
+
+Extole reads the event's value from the field your campaign marks as the value, `cart_value` in this example. Send it as a number. If Extole can't read the field as a number, the event's value is zero.
+
+Send every value in one currency. RevenueCat's `price` field is the price in US dollars, and `price_in_purchased_currency` is the price in the subscriber's own currency. For a free trial, the value is 0.
+
+## Send the Events
+
+Your server sends each event to the Server to Extole API with an access token from the [Security Center](https://my.extole.com/security-center):
+
+- [Submit an event](/api-reference/events/submit-an-event) (`POST /v6/events`) processes the event and returns the result.
+- [Submit an event asynchronously](/api-reference/events/submit-an-event-asynchronously) (`POST /v6/async-events`) accepts the event and processes it afterward. Use it for a high volume of events.
+
+A paid subscription event looks like this:
+
+```bash
+curl --request POST "https://api.extole.io/v6/async-events" \
+  --header "Authorization: Bearer $EXTOLE_ACCESS_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "event_name": "paid_subscription",
+    "data": {
+      "email": "julio@friend.com",
+      "partner_user_id": "user-48213",
+      "subscription_event_id": "c2f1a6e0-6d6b-4f1e-9a43-0f2b7d1c9e55",
+      "original_transaction_id": "2000000512345678",
+      "cart_value": "9.99",
+      "cart_type": "monthly"
+    }
+  }'
+```
+
+Store sandbox purchases are test data. Send them to the test container by adding `"container": "test"` to `data`. RevenueCat marks them with `environment` set to `SANDBOX`. See [Exclude Test Data from Analytics](/technical/operational-tasks/program-testing/exclude-test-data-from-analytics).
+
+## Rewards and Cancellations
+
+Each server event is a business event your campaign can reward:
+
+- A reward on the trial or paid subscription event pays when a referred friend subscribes.
+- A reward on an app event, such as a finished onboarding, pays for engagement before any purchase.
+- A reward rule can read `cart_type` to pay one amount for a monthly plan and another for an annual plan.
+
+Because each paid subscription event carries its price as its value, the price is available to a reward that pays a share of the subscription. To plan a reward like that, talk to your Customer Success Manager (CSM).
+
+Subscription programs often hold a reward until the free trial ends, and send Extole the trial cancellations in that time. See [Configuring the Rules of Your Program](/guides/rewards-management/rules-configuration/configuring-the-rules-of-your-program) for how to set the hold.
+
+## Check the Result
+
+Test the whole journey before launch:
+
+1. Open a share link on a test device, install the app, and finish signing in.
+2. Buy a sandbox subscription.
+3. Find the friend's profile in My Extole and confirm that the app events and the server events are on the same profile, under the same referral.
+
+If the server events are on a separate profile, the app and the server sent no identifier in common. Check that both send the same email or the same `partner_user_id`.
+
+## Related
+
+- [Mobile SDKs](/technical/platform-integrations/mobile-sdks/index)
+- [Deep Link Integrations](/technical/platform-integrations/mobile-sdks/deep-link-integrations)
+- [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile)
+- [REST APIs](/technical/platform-integrations/rest-apis/index)
