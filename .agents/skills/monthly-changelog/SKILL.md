@@ -5,11 +5,11 @@ description: Must be read before drafting, reviewing or approving a month's chan
 
 # Monthly changelog
 
-Each month gets two entries on the year's page under **News** > **Recent Releases**: **Product
-Updates**, for marketers, and **Technical Updates**, for developers. They cover only changes that
-matter to a client. If one entry has nothing to report, leave it out.
+Each year has two pages under **News** > **Recent Releases**: **Product Updates**, for marketers, and
+**Technical Updates**, for developers. Each month gets one entry on each page. They cover only changes
+that matter to a client. If one entry has nothing to report, leave it out.
 
-Read the two newest entries on the year's page first. They are the model for shape and voice.
+Read the newest entry on each page first. They are the model for shape and voice.
 
 ## Keep private material out
 
@@ -74,7 +74,7 @@ state what the product does, and report the page in the notes.
 - Use the labels that a client sees today, not the ones from that month.
 - Compare with the entries for the months around it. Leave out what a later month replaced, and
   anything already listed.
-- Place the entry so that the page stays newest first.
+- Place each entry so that its page stays newest first.
 
 ## Write the entries
 
@@ -107,7 +107,7 @@ that names the partner. Leave the section out when the month has none. A beta st
 
 ```mdx
 <Update
-  label="September Product"
+  label="September"
   rss={{
     title: "September 2026 Product Updates",
     description: "One or two plain sentences that name the main updates, in page order."
@@ -117,18 +117,17 @@ that names the partner. Leave the section out when the month has none. A beta st
 
   **In this update**
 
-  * [Name of the Update](#september-2026-product-name-of-the-update)
+  * [Name of the Update](#september-2026-name-of-the-update)
 
-  ### Name of the Update {#september-2026-product-name-of-the-update}
+  ### Name of the Update {#september-2026-name-of-the-update}
 </Update>
 ```
 
-- `label` is the month and the audience, and it ends in `Product` or `Technical`. The entry does not
-  show it, because the heading says the same. The **On this page** list is built from it, so each label
-  on a page is different. The filter at the top of the page reads the audience from it. Do not add
-  `tags`: in this theme, their filters replace that list.
-- Every `###` heading has its own ID, with the month and the audience in it, because headings such as
-  **New** repeat every month. **In this update** links to every one.
+- `label` is the month. The entry does not show it, because the heading says the same. The
+  **On this page** list is built from it. Do not add `tags`: in this theme, their filters replace that
+  list.
+- Every `###` heading has its own ID, with the month and year in it, because headings such as **New**
+  repeat every month. **In this update** links to every one.
 - **In this update** comes straight after the heading, with no summary between them.
 - `rss.description` is plain text. The feed leaves out inline code. It shows only in the feed.
 
@@ -146,10 +145,11 @@ The first item in Product Updates has one screenshot. Others need none.
 
 ### A new year
 
-An entry goes on the page for the month it covers, so December goes on that year's page. For the first
-entry of a year, add `news/recent-releases/<year>.mdx` with `rss: true`, copy the
-`extole-update-filter` block from the year before, and list the page first in its group in `docs.json`.
-Then point the `/news/recent-releases` and `/changelog` redirects at it, as
+An entry goes on the pages for the month it covers, so December goes on that year's pages. For the
+first entry of a year, add `news/recent-releases/<year>-product-updates.mdx` and
+`news/recent-releases/<year>-technical-updates.mdx`. Copy the frontmatter and the opening link from the
+year before, and list both pages first in their group in `docs.json`, product before technical. Then
+point the `/news/recent-releases` and `/changelog` redirects at the new Product Updates page, as
 [`moving-or-removing-a-page`](../moving-or-removing-a-page/SKILL.md) says.
 
 ## Get approval
@@ -171,7 +171,6 @@ A draft with no activity for 14 days is closed. Remind the approver before then.
 ## Check the result
 
 - `mint validate`, `check_navigation.py` and `check_redirects.py` report nothing.
-- On the preview, **On this page** lists each entry once, every **In this update** link lands on its
-  section, and the screenshot loads. The filter shows only the chosen audience, in the page and in
-  that list.
+- On the preview of each page, **On this page** lists each month once, every **In this update** link
+  lands on its section, and the screenshot loads.
 - The `rss` text names only updates that are still in the entry.
