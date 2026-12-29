@@ -90,9 +90,12 @@ Write to [`.mintlify/AGENTS.md`](../../../.mintlify/AGENTS.md). In addition:
 product or partner, then **Also New** for the one-line items, then **In Beta**. When two are equally
 useful, the higher score goes first.
 
-**Technical Updates** sections, in order, leaving out an empty one: **Action Needed**, **New**,
-**Deprecated**, **Changed Behavior**, **New in the Docs**, **In Beta**. Under **Deprecated**, say what
-is deprecated, whether it still works, and what to use in its place, and nothing more.
+**Technical Updates** sections, in order, leaving out an empty one: **New**, **Deprecated**,
+**Changed Behavior**, **New in the Docs**, **In Beta**. Under **Deprecated**, say what is deprecated,
+whether it still works, and what to use in its place, and nothing more.
+
+A removal or a breaking change goes first in **Changed Behavior**, with what to use in its place. Most
+affect few clients, so lead the intro with one only when most integrations must change.
 
 ### The shape of an entry
 

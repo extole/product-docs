@@ -82,27 +82,20 @@ rss: true
   label="November Technical"
   rss={{
     title: "November 2026 Technical Updates",
-    description: "Action needed: replace GET /v2/campaigns/duplicatable, which was removed on November 19. Also in November: a v2 endpoint that copies and changes a component in one request, temporary names for SFTP uploads, the read-only VIEWER scope, two deprecated v1 component endpoints, and changes to reward, campaign version and MCP behavior."
+    description: "Copy and change a component in one request, upload SFTP files under a temporary name, and create read-only access with the VIEWER scope. Also in November: two deprecated v1 component endpoints, the removal of GET /v2/campaigns/duplicatable, and changes to reward, campaign version and MCP behavior."
   }}
 >
   ## November 2026 Technical Updates
 
-  Replace one removed endpoint, and copy and change a component in one request.
+  Copy and change a component in one request, upload SFTP files under a temporary name, and create read-only access.
 
   **In this update**
 
-  * [Action Needed](#november-2026-technical-action-needed)
   * [New](#november-2026-technical-new)
   * [Deprecated](#november-2026-technical-deprecated)
   * [Changed Behavior](#november-2026-technical-changed-behavior)
   * [New in the Docs](#november-2026-technical-new-in-the-docs)
   * [In Beta](#november-2026-technical-in-beta)
-
-  ### Action Needed {#november-2026-technical-action-needed}
-
-  * **Replace `GET /v2/campaigns/duplicatable`.** This endpoint was removed on November 19, and requests to it return `400 invalid_campaign_id`. To find a template or component to copy, call `GET /v1/components/duplicatable/summaries`, which returns one short row per component instead of whole campaigns. To copy a whole campaign, send the row's `campaign_id` to `POST /v2/campaigns/{campaignId}/duplicate`.
-
-    Learn how to [find components over REST](/technical/platform-integrations/rest-apis/find-components-over-rest).
 
   ### New {#november-2026-technical-new}
 
@@ -137,6 +130,9 @@ rss: true
 
   ### Changed Behavior {#november-2026-technical-changed-behavior}
 
+  * **`GET /v2/campaigns/duplicatable` was removed on November 19.** Requests to it return `400 invalid_campaign_id`. To find a template or component to copy, call `GET /v1/components/duplicatable/summaries`, which returns one short row per component instead of whole campaigns. To copy a whole campaign, send the row's `campaign_id` to `POST /v2/campaigns/{campaignId}/duplicate`.
+
+    Learn how to [find components over REST](/technical/platform-integrations/rest-apis/find-components-over-rest).
   * When you mark a [custom reward fulfilled](/api-reference/rewards/mark-custom-reward-fulfilled), the reward link and image must be valid HTTP or HTTPS URLs. Other values return `400` with `reward_link_is_an_invalid_url` or `reward_image_is_an_invalid_url`.
   * `GET /v5/persons/{person_id}/rewards` returns the most recently updated reward first, not the most recently earned.
   * `GET /v2/campaigns/{campaignId}/versions` returns 100 versions by default and at most 1,000 per request. A higher `limit` returns `400 max_fetch_size_1000`. Use `offset` to page.
@@ -230,30 +226,20 @@ rss: true
   label="October Technical"
   rss={{
     title: "October 2026 Technical Updates",
-    description: "Action needed: remove face_value and face_value_type from custom reward requests, and replace the GET /v4/persons endpoints, which were removed, with /v5/persons. Also in October: separate fields for a reward's code, link, instructions, and image, new ways to list and connect components, one deprecated token endpoint, and changes to the MCP server and one report."
+    description: "Read a reward's code, link, instructions, and image from separate fields, and use new ways to find and connect components. Also in October: one deprecated token endpoint, two fields that custom reward requests no longer accept, the removal of the older GET /v4/persons endpoints, and changes to the MCP server and one report."
   }}
 >
   ## October 2026 Technical Updates
 
-  Check your integration for two removed request fields and the removed `/v4/persons` endpoints, and read a reward's code or link from its own field.
+  Read a reward's code or link from its own field, find and connect components, and declare the events your campaigns can select.
 
   **In this update**
 
-  * [Action Needed](#october-2026-technical-action-needed)
   * [New](#october-2026-technical-new)
   * [Deprecated](#october-2026-technical-deprecated)
   * [Changed Behavior](#october-2026-technical-changed-behavior)
   * [New in the Docs](#october-2026-technical-new-in-the-docs)
   * [In Beta](#october-2026-technical-in-beta)
-
-  ### Action Needed {#october-2026-technical-action-needed}
-
-  * **Remove `face_value` and `face_value_type` from custom reward requests.** `POST /v2/rewards/custom-reward/{reward_id}/fulfilled` and `POST /v2/rewards/custom-reward/{reward_id}/fulfilled_and_sent` no longer accept these fields. A request that includes either one returns `400`. Reward responses still include both.
-
-    Read the [API reference](/api-reference/rewards/mark-custom-reward-fulfilled).
-  * **Replace the removed `/v4/persons` endpoints.** We removed the `GET /v4/persons/{person_id}` endpoints for a person's profile, shares, shareables, journeys, rewards, relationships, audience memberships, stats, and network stats. If you still call them, use the matching `/v5/persons/{person_id}` endpoints. For audience memberships, use `/v5/persons/{person_id}/memberships`. The `/v5` list endpoints for this data return 100 rows by default, so use `limit` and `offset` to page. The `/api/v4/persons/{personId}/assets` endpoints in the Consumer to Extole API haven't changed.
-
-    Learn more about [paging and filtering](/technical/platform-integrations/rest-apis/paging-and-filtering-list-endpoints).
 
   ### New {#october-2026-technical-new}
 
@@ -285,6 +271,12 @@ rss: true
 
   ### Changed Behavior {#october-2026-technical-changed-behavior}
 
+  * **Custom reward requests no longer accept `face_value` and `face_value_type`.** If you send either field to `POST /v2/rewards/custom-reward/{reward_id}/fulfilled` or `POST /v2/rewards/custom-reward/{reward_id}/fulfilled_and_sent`, the request returns `400`. Remove both fields from your requests. Reward responses still include them.
+
+    Read the [API reference](/api-reference/rewards/mark-custom-reward-fulfilled).
+  * **The older `/v4/persons` endpoints were removed.** This covers the `GET /v4/persons/{person_id}` endpoints for a person's profile, shares, shareables, journeys, rewards, relationships, audience memberships, stats, and network stats. If you still call them, use the matching `/v5/persons/{person_id}` endpoints. For audience memberships, use `/v5/persons/{person_id}/memberships`. The `/v5` list endpoints for this data return 100 rows by default, so use `limit` and `offset` to page. The `/api/v4/persons/{personId}/assets` endpoints in the Consumer to Extole API haven't changed.
+
+    Learn more about [paging and filtering](/technical/platform-integrations/rest-apis/paging-and-filtering-list-endpoints).
   * The Monitoring: Program Events Summary report (`summary_per_program`) now shows the metrics of each program's current campaign by default. To include metrics that exist only on older campaigns, set `flow_filter` to `ALL_FLOWS`.
   * The Extole MCP server no longer offers three tools. If you saved prompts or rules that name them, update them:
     * In place of `extole_account_overview`, use `extole_campaign_list` and `extole_component_built_list`.
