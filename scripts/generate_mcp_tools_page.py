@@ -2,9 +2,9 @@
 """Write the Extole MCP server's Available Tools page.
 
 The page lists what an MCP client can reach at https://mcp.extole.com: the
-tools the connection lists directly, and every tool it reaches through
-`extole_tool_search` and `extole_tool_call`, grouped by category, with whether
-each one only reads and the lowest agent mode it runs in.
+tools the connection lists directly, and every tool it finds with
+`extole_tool_search` and runs through a call tool, grouped by category, with
+whether each one only reads and the lowest agent mode it runs in.
 
 The tools, their descriptions, tags and agent modes come from the catalog the
 MCP server reads. For a directly listed tool, the read-only mark is the
@@ -50,7 +50,7 @@ CATEGORIES = (
     ("Documentation", ("extole_docs_",)),
     ("Test Emails", ("extole_test_email_",)),
     ("Support and Feedback", ("extole_ticket_", "extole_intercom_", "extole_feedback_", "extole_notification_")),
-    ("Web and Files", ("extole_web_", "extole_asset_")),
+    ("Web and Files", ("extole_web_", "extole_asset_", "generate_image")),
     ("Platform Status", ("extole_status_",)),
     ("Conversation", ("extole_agent_", "extole_conversation_", "extole_tool_result", "extole_time_", "extole_python_")),
 )
@@ -65,7 +65,9 @@ INTERNAL_TERMS = re.compile(r"\b(langfuse|jira|confluence|slack|beep boop|ENG|PR
 AGENT_MODE_OVERRIDES = {"extole_tool_call": "The mode of the tool it calls"}
 
 DESCRIPTION_OVERRIDES = {
-    "extole_tool_call": "Call a tool that `extole_tool_search` returned, by name.",
+    "extole_tool_call": (
+        "Run a tool that `extole_tool_search` returned. Prefer the call tool that the search result names."
+    ),
     "extole_feedback_ticket_create": "Send Extole a report of a bug in the platform, or a suggestion to improve it.",
     "extole_runbook_functional_review": "Run a doc-driven functional review on one live program.",
     "extole_runbook_duplicate_action_by_action_id_skill": "Investigate `duplicate_action_by_action_id` alerts.",
@@ -252,17 +254,25 @@ def render(direct: list[dict], callable_tools: list[dict], read_only_hints: dict
         "# Overview",
         "",
         "The Extole MCP server at `https://mcp.extole.com` gives your AI tool a small set of tools directly,",
-        f"and reaches {tool_count} more tools and {skill_count} skills through `extole_tool_search` and `extole_tool_call`.",
-        "Your AI tool searches for the tool that fits your request, then calls it by name. The tables below list",
-        "every tool it can reach, grouped by category.",
+        f"and reaches {tool_count} more tools and {skill_count} skills through `extole_tool_search`.",
+        "Your AI tool searches for the tool that fits your request. Each search result names the call tool that",
+        "runs it:",
+        "",
+        "- `extole_tool_call_read` runs a call that only reads data.",
+        "- `extole_tool_call_write_safe` runs a call that changes a draft, or creates a report, a file or a ticket.",
+        "- `extole_tool_call_write` runs a call that publishes, deletes, issues rewards, administers the account,",
+        "  or changes something that is live.",
+        "",
+        "A tool whose search result names no call tool cannot run through the MCP server. The tables below list",
+        "every tool your AI tool can reach, grouped by category.",
         "",
         "Every tool runs under your own Extole permissions, in the client you select with `extole_client_select`.",
         "",
         "Use the columns to understand how each tool behaves:",
         "",
         "- **Read only**: the tool only reads data and does not change your Extole account.",
-        "- **Agent mode**: the lowest agent mode the conversation needs before the tool runs. **Ask** reads data",
-        "  and creates new records without changing existing ones, **Build** also changes drafts, and",
+        "- **Agent mode**: the lowest agent mode the conversation needs before the tool runs. **Ask** reads data,",
+        "  **Build** also creates reports, files and tickets and changes drafts, and",
         "  **Full access** also publishes, issues rewards, and administers the account. Your AI tool raises the",
         "  mode with `extole_agent_mode_set` when a request needs it. A tool that calls the Extole API needs the",
         "  mode of the API request it sends.",
