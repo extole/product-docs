@@ -101,7 +101,8 @@ route is under `/v2/components`. To change a component later, see
 List the sources that fit the parent's socket, as
 [Find a Component That Fits a Socket](/technical/platform-integrations/rest-apis/find-components-over-rest#find-a-component-that-fits-a-socket)
 describes. One list serves every component you add to that kind of socket. When two rows share a
-name, keep the row whose `source_client_short_name` is `extole-components-v10`.
+name, keep the row whose `source_client_short_name` is `extole-components-v10`. Read each row's
+`description` with its name before you choose: it says when the component sends or shows.
 
 | Component | Source |
 |---|---|
@@ -202,7 +203,8 @@ the same request:
 | **Publish Event Data** | `internal_event_publisher` | `actions` on a business event | `targetRole`: the component id of the role that receives the event. Its `personIdentification` socket arrives with `person_identified_by_referral_relationship`. To use another, delete that one and copy `person_identified_by_identity_key`, `person_identified_by_alternate_person_key`, or `person_identified_by_extole_person_id`. |
 | A key that finds another person | `business_event_data`, with the key's name, such as `partner_user_id`, as the copy's `name` | `data` on the business event of the person who acts | `keyType`: `PARTNER_PROFILE_KEY`. Add it, and the data item that holds the other person's ID, before you copy `person_identified_by_alternate_person_key`. On that copy, set `personKey` to the key's name, and `personKeyField` to the component id of the other person's data item. For a key other than `partner_user_id`, choose an ID that belongs to one person: once the campaign is published, Extole [matches events by it](/technical/integration-overview/how-extole-matches-an-event-to-a-profile#when-two-people-share-one-identifier) across the account. |
 
-- A duration, such as a window or a delay, is an ISO 8601 duration: `PT720H` is 30 days.
+- A duration, such as a window or a delay, is an ISO 8601 duration in days, hours, minutes, or
+  seconds: `P30D` and `PT720H` are both 30 days. Write two weeks as `P14D`, and five months as `P150D`.
 - `calendarPeriod` is `MONTH`, `QUARTER`, or `YEAR`.
 - `countMatches` is a list of numbers. `[1]` requires that no other event is in the window. For a
   reward at a count, use `countMin`.
@@ -287,6 +289,9 @@ says which experiences a program needs. Each is a component that you copy into i
 | The terms page | `terms`, with the program's terms in `termsCopy` | `promotion_viewed` | `experiences` |
 | The unsubscribe page | `optout` | `promotion_viewed` | `experiences` |
 
+Copy the email that this table names. Each one has a zone of its own, so you can open it in the draft
+before you publish.
+
 The footer of every email links to the campaign's terms page and to its unsubscribe page. A campaign
 built from the Custom Campaign Template has neither, and both links then open a blank page, so add
 the two pages to every campaign that sends an email. Both can arrive with the text of a referral
@@ -310,8 +315,10 @@ For a call-to-action:
    `display_name` to a label, such as `Homepage Banner`.
 2. Declare the zone on the **JavaScript SDK** extension, under its `zoneEvents` socket (**Tagged
    CTAs**): copy the named zone, such as `homepage_banner`, or `sdk_zone_event` for a zone of your
-   own, then publish the extension.
-3. Select the declaration in the call-to-action's `triggerEvent`, as for a business event.
+   own, then publish the extension. A campaign can select a declaration only after its extension is
+   published.
+3. Select the declaration in the call-to-action's `triggerEvent`, as for a business event. The
+   call-to-action shows only on the zone that this setting selects.
 4. Set the text for the program, and `popupZoneName` to the experience that a click opens. A copy
    arrives with referral text and default reward amounts. The text is in `heading`, in `ctaText`, or
    on the source's children, so list the settings of the source and of its children first.
