@@ -78,11 +78,10 @@ curl --request POST "$EXTOLE_API_HOST/v2/components/$SOURCE_COMPONENT_ID/duplica
   with text for each language, such as an email's `subject`, has language keys, such as `en`.
   `triggerEvent` takes a list of objects, as in the request above. A setting that names one
   component, such as `businessEvent` or `targetRole`, takes the component's id as text.
-- **A setting that comes from the campaign's root** cannot be changed in this request: a color, a font,
-  the logo, a detail of the company, or the email banner's `isShowBannerImage`. The copy ignores your
-  value with no error, and it refuses the property `source`. For one value in the whole campaign,
-  [set it on the root](#set-the-images-and-styles). For one component, send the request in that section
-  with the id of the copy.
+- **Leave out of every copy** a color, a font, the logo, a detail of the company, and the email banner's
+  `isShowBannerImage`. They come from the campaign's root, so
+  [set each one there, once](#set-the-images-and-styles). This request ignores a value for them, with
+  no error, and does not accept the property `source`.
 - **`components`** changes the settings of children that arrive with the copy. Its keys are paths
   from the copy, such as `.rewardRules/annual_reward_value_limit`, and each value has its own
   `settings`.
@@ -478,8 +477,11 @@ component, and the root takes them from the account. Set them in one place:
 - **For every campaign**, set them on the account, as
   [Set the Company Details on the Account](#set-the-company-details-on-the-account) describes for the
   company's name.
-- **For this campaign only**, set them on its root component, with `"source": "LOCAL"` on each setting.
-  Then read the value in the built campaign to confirm it.
+- **For this campaign only**, set them on its root component, as in the request below.
+- **For one component only**, send the same request with that component's id.
+
+Put `"source": "LOCAL"` on each setting. Without it, Extole accepts the request and keeps the inherited
+value. A read of the component can still show your value, so confirm each one in the built campaign.
 
 ```bash
 curl --request PUT "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/settings" \
@@ -503,7 +505,7 @@ curl --request PUT "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/settings" 
 `buttonColor` and `buttonTextColor` style each button, `accentColor` the calls-to-action, `linkColor`
 the links, `headerFontFamily` the headings, and `bodyFontFamily` the other text. No color follows from
 another, so a color that you leave out keeps the account's value, or Extole's sample. Components that
-you add later take the same values. Read one of them in the built campaign to confirm the change.
+you add later take the same values.
 
 A component arrives with a sample image, which is a drawing with its size, or another program's offer,
 written on it:
