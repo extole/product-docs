@@ -87,15 +87,21 @@ Write to [`.mintlify/AGENTS.md`](../../../.mintlify/AGENTS.md). In addition:
   entries, written for each reader.
 
 **Product Updates** order: updates that most marketers can use, then updates for clients of one
-product or partner, then **Also New** for the one-line items, then **In Beta**. When two are equally
-useful, the higher score goes first.
+product, then **Partner Integrations**, then **Also New** for the one-line items, then **In Beta**.
+When two are equally useful, the higher score goes first.
 
 **Technical Updates** sections, in order, leaving out an empty one: **New**, **Deprecated**,
-**Changed Behavior**, **New in the Docs**, **In Beta**. Under **Deprecated**, say what is deprecated,
-whether it still works, and what to use in its place, and nothing more.
+**Changed Behavior**, **Partner Integrations**, **New in the Docs**, **In Beta**. Under
+**Deprecated**, say what is deprecated, whether it still works, and what to use in its place, and
+nothing more.
 
 A removal or a breaking change goes first in **Changed Behavior**, with what to use in its place. Most
 affect few clients, so lead the `rss` text with one only when most integrations must change.
+
+**Partner Integrations**, in either entry, holds every change to an integration with one partner,
+such as Salesforce or Tango, one-line items and removals included. Start each item with a bold phrase
+that names the partner. Leave the section out when the month has none. A beta stays under
+**In Beta**, and a change that only adds a guide stays under **New in the Docs**.
 
 ### The shape of an entry
 
