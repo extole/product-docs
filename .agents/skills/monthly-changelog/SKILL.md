@@ -22,7 +22,7 @@ run, in the private thread or session they asked in.
 
 An item passes every gate:
 
-- **Live.** Clients could use it by the last day of the month. A merged change is not proof: check
+- **Live.** It belongs to the month it became available to clients, not the month it was merged. Check
   that it was deployed, and that no flag or account setting still hides it.
 - **General.** It is not built for one client.
 - **Visible.** A client can see it, use it, or must act on it.
@@ -51,6 +51,8 @@ Then score it:
   deprecation like any change.
 - A breaking change that affects one client stays out. Name it in the notes, so that someone can tell
   that client. If you cannot tell how many clients use what changed, score it and ask the approver.
+- A fix that changes numbers clients have already seen goes in with at least one line. Say which
+  numbers changed and what was wrong before. Do not hold it.
 
 The score is a guide. When you move an item against it, say why in the notes.
 
