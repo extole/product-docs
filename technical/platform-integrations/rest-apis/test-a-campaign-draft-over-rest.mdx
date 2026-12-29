@@ -64,17 +64,21 @@ curl -X POST "https://api.extole.io/v6/events" \
                    "sandbox": "campaign-<campaign id>-production"}}'
 ```
 
-The response has the `person_id` of the profile that received the event. One person can have more
-than one profile, and those profiles share an `identity_id`. To check that two events reached the same
-person, compare the `identity_id` that [Get a person](/api-reference/persons/get-a-person) returns for
-each `person_id`. A profile without an email address has no `identity_id`, and events with the same
-`partner_user_id` then return the same `person_id`. Extole ignores an email address whose domain does
-not exist, such as one that ends in `.invalid`. The call still succeeds, but without another
-identifier each event lands on a new profile, so no count adds up.
+The response has a `person_id`. Two events of one person can return two values, because the value can
+be the ID of a device that is linked to the person's profile. To check that two events reached the
+same person, compare the `identity_id` that [Get a person](/api-reference/persons/get-a-person) returns for
+each. A profile with no value for your account's identity key, which is the email address on most
+accounts, has no `identity_id`. Events with the same `partner_user_id` then return the same
+`person_id`. Use an email address at a domain that receives mail, because Extole ignores one whose
+domain does not exist.
 
 Test with the identifiers that your systems will send. When live events carry `partner_user_id`, send
 it with `email` on each test event. Then send one event with `partner_user_id` alone, and check that
 it reaches the same person.
+
+To test a reward for a person whom another person's event names by an ID, first send an event of the
+person who gets the reward, with `email` and `partner_user_id`. Then send the other person's event,
+with that ID in a field of its own.
 
 A consumer event can carry `sandbox` in its data too. Extole ignores a value that does not match a
 sandbox format in [Sandboxes](/technical/integration-overview/sandboxes) and processes the event as if it named no sandbox.
@@ -123,9 +127,8 @@ curl -X POST "https://api.extole.io/v6/events" \
 
 A reminder's delay counts from the time of the event that starts it. To see a reminder without
 waiting for it and without changing the delay, back-date that event to a little more than the delay
-ago, such as 15 days for a delay of 14 days. The reminder is sent within a minute. Read only that
-first send: a back-dated event also schedules a second one, one delay after you sent the event,
-which an event that arrives when it happens does not.
+ago, such as 15 days for a delay of 14 days. The reminder is sent within a minute. Read that first
+send, because a back-dated event also schedules one for a delay after you sent the event.
 
 To test the stop, date the first event a few minutes less than the delay ago, send the action that
 should stop the reminder, and read the person's steps after the delay ends.

@@ -200,7 +200,7 @@ the same request:
 | **Pending Period** | `pending_period` | `rewardRules` | `delay` |
 | **Rule Group** | `rule_group` | `triggerRules` or `rewardRules` | `allRulesMustMatch`. Its rules go in its own `rules` socket. |
 | **Publish Event Data** | `internal_event_publisher` | `actions` on a business event | `targetRole`: the component id of the role that receives the event. Its `personIdentification` socket arrives with `person_identified_by_referral_relationship`. To use another, delete that one and copy `person_identified_by_identity_key`, `person_identified_by_alternate_person_key`, or `person_identified_by_extole_person_id`. |
-| A key that finds another person | `business_event_data`, with the key's name, such as `partner_user_id`, as the copy's `name` | `data` on the business event of the person who acts | `keyType`: `PARTNER_PROFILE_KEY`. On `person_identified_by_alternate_person_key`, set `personKey` to that name, and `personKeyField` to the component id of the data item that holds the other person's ID. |
+| A key that finds another person | `business_event_data`, with the key's name, such as `partner_user_id`, as the copy's `name` | `data` on the business event of the person who acts | `keyType`: `PARTNER_PROFILE_KEY`. Add it, and the data item that holds the other person's ID, before you copy `person_identified_by_alternate_person_key`. On that copy, set `personKey` to the key's name, and `personKeyField` to the component id of the other person's data item. For a key other than `partner_user_id`, choose an ID that belongs to one person: once the campaign is published, Extole [matches events by it](/technical/integration-overview/how-extole-matches-an-event-to-a-profile#when-two-people-share-one-identifier) across the account. |
 
 - A duration, such as a window or a delay, is an ISO 8601 duration: `PT720H` is 30 days.
 - `calendarPeriod` is `MONTH`, `QUARTER`, or `YEAR`.
@@ -454,7 +454,7 @@ component, and the root takes them from the account. Set them in one place:
   [Set the Company Details on the Account](#set-the-company-details-on-the-account) describes for the
   company's name.
 - **For this campaign only**, set them on its root component, with `"source": "LOCAL"` on each setting.
-  Without `source`, the response shows your value, and the built campaign keeps the account's.
+  Then read the value in the built campaign to confirm it.
 
 ```bash
 curl --request PUT "$EXTOLE_API_HOST/v1/components/$ROOT_COMPONENT_ID/settings" \

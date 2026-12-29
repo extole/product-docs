@@ -391,19 +391,25 @@ invited the actor. To send the event to a person named in the event data, replac
 | **Person Identified By Alternate Person Key** | The person with the person key in the event data. | Your systems know that person by an ID of their own. |
 | **Person Identified by Extole Person ID** | The person with the Extole person ID in the event data. | Your systems already store Extole person IDs. |
 
-**Person Key** accepts only a key that a campaign declares. To find the other person by the ID that
-your systems send as `partner_user_id`:
+**Person Key** accepts only a key that this campaign or a published one declares. To find the other
+person by the ID that your systems send as `partner_user_id`:
 
 1. On the business event of the person who acts, add a data item named `partner_user_id`, with
-   `keyType` set to `PARTNER_PROFILE_KEY`. This declares the key.
+   `keyType` set to `PARTNER_PROFILE_KEY`. This declares the key. A business event holds one data
+   item of each name, so if this one already has a `partner_user_id`, declare the key on another
+   business event of the campaign that the person who acts starts.
 2. On the same business event, add a data item for the field that holds the other person's ID. Give
    that field a name of its own, such as `other_person_id`, because `partner_user_id` on an event
    identifies the person who acts.
 3. On **Person Identified By Alternate Person Key**, set **Person Key** to `partner_user_id`, and
    **Person Key Field** to the data item from step 2.
 
+Extole finds the other person when an event of their own carried that ID as `partner_user_id`. If
+none did, **Create Person If Missing** creates a profile with the ID and no email address. For a
+reward email to reach them, first send an event of theirs with `email` and `partner_user_id`.
+
 [How to Set Up Bonus Rewards on a Specific Referral Count](/guides/flow-campaigns/how-to-set-up-bonus-rewards-on-a-specific-referral-count-2nd-3rd-5th-etc)
-shows steps 3 to 5 in Flow Builder.
+shows how to publish the event, receive it, and add the reward rule in Flow Builder.
 
 ## Connect Your Systems
 
@@ -442,8 +448,9 @@ Give your developers these facts for each event:
 - What to send when the record is changed or undone later.
 - Which records from before the launch to send, when a rule reads earlier activity.
 - The field that identifies the person, the same on every event and channel. Extole finds a profile by
-  `email`, by `partner_user_id` for an ID from your own system, or by a person key that a campaign
-  declares, as [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile)
+  your account's identity key, which is `email` on most accounts, by `partner_user_id` for an ID from
+  your own system, or by a person key that a campaign declares, as
+  [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile)
   describes. Any other field is event data. Send `email` as well when the program sends email. For an
   account or a card, use an ID from your own system, not its full number.
 - The identifier of the other person, in a field of its own, when the event counts toward someone
