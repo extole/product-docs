@@ -304,7 +304,9 @@ on the reward unless another business event depends on the condition:
   second business event that the counted business event triggers, and the profile holds it.
 
 This expression passes for every fifth purchase that a person makes. It finds the position of the
-current event among the person's events, so it holds when events arrive together:
+current event in the order in which Extole recorded the person's events. Extole gives each event one
+position, which does not change, so the rule holds when events arrive together and when an older
+event arrives after a newer one:
 
 ```javascript
 javascript@runtime:(function () {
@@ -320,14 +322,15 @@ javascript@runtime:(function () {
     }).map(function (step) {
         return {
             event: String(step.getRootEventId()),
-            time: Date.parse(String(step.getEventDate()).replace(/(\.\d{3})\d+/, '$1'))
+            recorded: Date.parse(String(step.getCreatedDate()).replace(/(\.\d{3})\d+/, '$1'))
         };
     });
 
     var current = counted.filter(function (item) { return item.event === thisEvent; })[0];
     if (!current) { return false; }
     var position = counted.filter(function (item) {
-        return item.time < current.time || (item.time === current.time && item.event <= current.event);
+        return item.recorded < current.recorded
+            || (item.recorded === current.recorded && item.event <= current.event);
     }).length;
     context.log('Position of this event: ' + position);
     return position % EVERY === 0;
@@ -337,26 +340,29 @@ javascript@runtime:(function () {
 Keep this structure for other conditions. Change the event it collects, the fields that each item
 keeps, and what the last lines compare:
 
-- **A position in a period**: count only the events in the period of the current one. For the first
-  few, compare the position with a maximum, such as `position <= 2`.
+- **A position in a period**: count only the events whose event date is in the period of the current
+  one. For the first few, compare the position with a maximum, such as `position <= 2`.
 - **A number of distinct values**: add the field to each item, and compare how many values differ.
-- **A total**: add the values up to the current event, and compare the total before it with the total
-  after it, so that only the event that crosses the amount passes.
-- **A sequence or a gap**: sort the items by time, and compare each one with the one before it.
+- **A total**: add the values up to the current event, in the order Extole recorded them, and compare
+  the total before it with the total after it, so that only the event that crosses the amount passes.
+- **A sequence or a gap**: add the event date to each item, sort the items by it, and compare each one
+  with the one before it.
 
 Each item in `getSteps()` is one recorded business event:
 
 | Read | What it holds |
 |---|---|
 | `getStepName()` | The business event's name. |
-| `getEventDate()` | When the action took place, as text in ISO 8601. Shorten the fraction of a second to three digits before you parse it, as the example does. |
+| `getEventDate()` | When the action took place, as text in ISO 8601. Use it for a window, a period, a sequence, or a gap. |
+| `getCreatedDate()` | When Extole recorded the event, as text in ISO 8601. Use it for a position or a running total, because an older event that arrives later does not move the events already recorded. |
 | `getValue()` | The value, as text, or `null` when the event has none. Use `Number()` to compare or add it. |
 | `getData().get('<name>')` | The data item with that name. The business event needs a data item for each field you read. |
 | `getQuality()` | `HIGH` when the event passed its quality rules. |
 | `getCampaignId()`, `getContainer()` | Where the event was recorded. Compare both, so that a test and another campaign stay out of the count. |
 | `getRootEventId()` | The event from your systems that started this business event. It finds the event being evaluated on the profile. |
 
-Read each value through `String()` or `Number()` before you compare it. Write what the rule counted
+Read each value through `String()` or `Number()` before you compare it. Shorten the fraction of a
+second in a date to three digits before you parse it, as the example does. Write what the rule counted
 with `context.log`, which shows in the rule's result for the event. `context.getClientContext().getTimezone()`
 returns your account's time zone, for a condition on a calendar date.
 
