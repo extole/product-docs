@@ -64,14 +64,17 @@ curl -X POST "https://api.extole.io/v6/events" \
                    "sandbox": "campaign-<campaign id>-production"}}'
 ```
 
-The response has the `person_id` of the profile that received the event. Check that it is the same
-for each event of one test person. Extole ignores an email address whose domain does not exist, such
-as one that ends in `.invalid`. The call still succeeds, but without another identifier each event
-lands on a new profile, so no count adds up.
+The response has the `person_id` of the profile that received the event. One person can have more
+than one profile, and those profiles share an `identity_id`. To check that two events reached the same
+person, compare the `identity_id` that [Get a person](/api-reference/persons/get-a-person) returns for
+each `person_id`. A profile without an email address has no `identity_id`, and events with the same
+`partner_user_id` then return the same `person_id`. Extole ignores an email address whose domain does
+not exist, such as one that ends in `.invalid`. The call still succeeds, but without another
+identifier each event lands on a new profile, so no count adds up.
 
 Test with the identifiers that your systems will send. When live events carry `partner_user_id`, send
 it with `email` on each test event. Then send one event with `partner_user_id` alone, and check that
-its `person_id` is the same.
+it reaches the same person.
 
 A consumer event can carry `sandbox` in its data too. Extole ignores a value that does not match a
 sandbox format in [Sandboxes](/technical/integration-overview/sandboxes) and processes the event as if it named no sandbox.
