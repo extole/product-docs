@@ -119,9 +119,10 @@ affect few clients, so lead the intro with one only when most integrations must 
 </Update>
 ```
 
-- `label` is the month and the audience, and it ends in `Product` or `Technical`. The **On this page**
-  list is built from it, so each label on a page is different. The filter at the top of the page reads
-  the audience from it. Do not add `tags`: in this theme, their filters replace that list.
+- `label` is the month and the audience, and it ends in `Product` or `Technical`. The entry does not
+  show it, because the heading says the same. The **On this page** list is built from it, so each label
+  on a page is different. The filter at the top of the page reads the audience from it. Do not add
+  `tags`: in this theme, their filters replace that list.
 - Every `###` heading has its own ID, with the month and the audience in it, because headings such as
   **New** repeat every month. **In this update** links to every one.
 - `rss.description` is plain text. The feed leaves out inline code.
