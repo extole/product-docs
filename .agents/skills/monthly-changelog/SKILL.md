@@ -95,7 +95,7 @@ useful, the higher score goes first.
 whether it still works, and what to use in its place, and nothing more.
 
 A removal or a breaking change goes first in **Changed Behavior**, with what to use in its place. Most
-affect few clients, so lead the intro with one only when most integrations must change.
+affect few clients, so lead the `rss` text with one only when most integrations must change.
 
 ### The shape of an entry
 
@@ -108,8 +108,6 @@ affect few clients, so lead the intro with one only when most integrations must 
   }}
 >
   ## September 2026 Product Updates
-
-  One or two sentences on the main updates, in page order.
 
   **In this update**
 
@@ -125,7 +123,8 @@ affect few clients, so lead the intro with one only when most integrations must 
   `tags`: in this theme, their filters replace that list.
 - Every `###` heading has its own ID, with the month and the audience in it, because headings such as
   **New** repeat every month. **In this update** links to every one.
-- `rss.description` is plain text. The feed leaves out inline code.
+- **In this update** comes straight after the heading, with no summary between them.
+- `rss.description` is plain text. The feed leaves out inline code. It shows only in the feed.
 
 ### The screenshot
 
@@ -169,4 +168,4 @@ A draft with no activity for 14 days is closed. Remind the approver before then.
 - On the preview, **On this page** lists each entry once, every **In this update** link lands on its
   section, and the screenshot loads. The filter shows only the chosen audience, in the page and in
   that list.
-- The intro and the `rss` text name only updates that are still in the entry.
+- The `rss` text names only updates that are still in the entry.
