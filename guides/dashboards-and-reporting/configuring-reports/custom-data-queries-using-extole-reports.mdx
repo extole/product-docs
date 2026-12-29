@@ -126,6 +126,23 @@ count(collection(person(event.personId).steps, filter:stepName=="converted", fil
 
 In a mapping, one `filter:` argument can join its conditions with `and` or `or`, as shown under [COLLECTION](#collection).
 
+### Comparing Dates in a Collection Filter
+
+A `filter` inside `COLLECTION` or `PERSON_COLLECTION` compares values as text, not as numbers or dates. A step's `eventDate` there is an ISO-8601 UTC string, such as `2026-11-09T00:51:47.179Z`. Compare it only with a value in the same format:
+
+- `eventDate >= event.eventTime` keeps the steps on or after the row's event.
+- `eventDate >= <epoch milliseconds>` keeps every step. The text `"2026-…"` sorts after `"1790…"`, so the filter is true on every element. The report still finishes, but the date condition never removes a step, so it does not limit the column to any dates.
+
+To compare against a cutoff, such as seven days after the event, build the cutoff in epoch milliseconds and format it back into the ISO string:
+
+```
+hidden(t0)=event.eventTime; hidden(t7)=date_format(replace(concatenate("", number_format(sum(date_format(event.eventTime, format:"epoch"), "604800000"))), search:".00", replacement:""), timezone:"UTC"); Shares Within 7 Days=person_collection(person(event.personId).id, collection:"steps", filter:stepName=="shared" and eventDate >= t0 and eventDate < t7, extracting:eventId, reduce:"count")
+```
+
+<Tip>
+Check a date cutoff on one person who has steps on both sides of it. If the count inside the window equals the person's all-time count, the comparison is not working.
+</Tip>
+
 # Sort Order
 
 Comma-separated sort expressions applied in order:
@@ -319,6 +336,8 @@ start_date(event.eventTime, period:"DAY")
 start_date(event.eventTime, period:"WEEK")
 start_date(event.eventTime, period:report_parameters().defaultPeriod)
 ```
+
+A `WEEK` period starts on Sunday at midnight in the client account's timezone, not in the timezone of the report's time range. The first period never starts before the time range does: when the range starts after Sunday midnight, the first week is labeled with the range's start time, shown in the client account's timezone. For example, for a client account set to UTC, a time range from `2024-03-24T10:12:30Z` to `2024-04-09T10:12:30Z` has three weeks, starting at `2024-03-24T10:12:30Z`, `2024-03-31T00:00:00Z`, and `2024-04-07T00:00:00Z`. For a client account in another timezone, the first week still starts at the range's start time, shown in that timezone, and each later week starts at Sunday midnight in that timezone.
 
 ### END_DATE
 
@@ -1117,8 +1136,10 @@ hidden(step)=FIRST(COLLECTION(PERSON(event.personId).steps, filter:stepName=="ap
 ## Compare a Step Date Against a Rolling 45-Day Window
 
 ```
-ACH_Event_Date=event.eventTime; hidden(45_Days_Offset)=DATE_FORMAT(replace(concatenate(number_format(SUBTRACT(date_format(ACH_Event_Date, format:"epoch"), "3888000000")), ""), search:".00", replacement:""), format:"YYYY-MM-dd'T'hh:mm:ss", timezone:"Z"); Application Completed Within 45 Days=LAST(COLLECTION(PERSON(event.personId).steps, filter:stepName=="application_completed" and programLabel=="refer-a-friend" and eventDate>=45_Days_Offset and quality=="HIGH"), sortBy:"createdDate").eventDate;
+ACH_Event_Date=event.eventTime; hidden(45_Days_Offset)=DATE_FORMAT(replace(concatenate(number_format(SUBTRACT(date_format(ACH_Event_Date, format:"epoch"), "3888000000")), ""), search:".00", replacement:""), format:"yyyy-MM-dd'T'HH:mm:ss", timezone:"Z"); Application Completed Within 45 Days=LAST(COLLECTION(PERSON(event.personId).steps, filter:stepName=="application_completed" and programLabel=="refer-a-friend" and eventDate>=45_Days_Offset and quality=="HIGH"), sortBy:"createdDate").eventDate;
 ```
+
+The offset is formatted back into a date string because a collection filter compares text. See [Comparing Dates in a Collection Filter](#comparing-dates-in-a-collection-filter).
 
 ## Compare an Aggregated Date Against a Rolling Window
 

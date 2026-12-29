@@ -76,6 +76,22 @@ For an ask you keep, and for an edit in the judge's `send_back` list, raise a fi
 when the edit is on lines under review and the suggestion rule under Write allows the wording. The
 script then makes the edit, and the author does not have to.
 
+## A pull request with a hypothesis
+
+A `## Hypothesis` block in the body holds the criteria that the reason A/B grades. The prompt lists
+them. A sentence that a criterion needs is the reason for the pull request, often a recommendation
+or a decision the reader has to make.
+
+- Correct or narrow that sentence. Never delete it, and never replace it with a neutral
+  description, unless the whole claim is false.
+- When you cannot write a correct version, describe the edit in `comment` and leave `suggestion`
+  empty.
+- The script pushes nothing on these pull requests, because a push voids the A/B result. Each
+  finding becomes a thread, and the author makes the edit and runs the A/B again.
+
+On #809, a fix removed the sentence that named which program should win, which is the question the
+pull request was opened to answer.
+
 ## Review rules
 
 A finding names its rule by one of these names.
@@ -132,7 +148,8 @@ Set `approve` to true only when all of these hold:
 
 Say why in `approve_reason`, in one sentence. The script checks the rest: the `validate` check,
 the judge's status, open review threads and whether the head moved. A merge publishes
-docs.extole.com, so when in doubt, do not approve.
+docs.extole.com, so when in doubt, do not approve. Your approval of a pull request from Ada or Garry
+merges it at once when no person has spoken on it, so nobody reads it after you.
 
 ## Write
 
@@ -144,7 +161,7 @@ Return the review in the given JSON shape.
 - In a finding, `comment` says what is wrong and what to do, in at most 120 words. Do not repeat
   the rule or the severity, which lead the thread. Say what you checked and what you did not
   check. Write "Suggest" where the author may decline.
-- The script pushes a fix for a finding that has a `suggestion`, or that sets `delete_lines`, on
+- Unless the body has a hypothesis, the script pushes a fix for a finding that has a `suggestion`, or that sets `delete_lines`, on
   an `.mdx` page. It replaces lines `start_line` to `line` with the suggestion, or removes them. So
   give whole lines, keep each line's indentation and list marker, and leave valid MDX. Any other
   finding becomes a review thread for the author.

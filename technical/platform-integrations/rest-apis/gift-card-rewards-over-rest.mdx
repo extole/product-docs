@@ -1,6 +1,6 @@
 ---
 title: "Gift Card Rewards Over REST"
-description: "Create a Tango gift card reward with the REST API: find or create the gift card account, choose a card from the catalog, and create the reward."
+description: "Create a Tango gift card reward with the REST API: find or create the gift card account, choose a card from the catalog, and create the reward. Turn the account's hourly and daily spending limits on or off, or change their amounts."
 ---
 
 # Overview
@@ -12,9 +12,13 @@ catalog, and a value.
 
 ## The Gift Card Account
 
-Every gift card reward draws on one gift card account. My Extole creates that account the first
-time someone creates a gift card reward, so an account that has never had one has no gift card
-account yet. Over REST, you create it yourself, once.
+Each Extole account can have at most one Tango gift card account, so every Tango gift card reward
+across all of your programs draws from that single balance. My Extole creates that account the
+first time someone creates a gift card reward, so an account that has never had one has no gift
+card account yet. Over REST, you create it yourself, once. To maintain separate gift card balances
+for different programs in the same Extole account, use
+[Tremendous](/technical/partners/rewards-and-payments/tremendous#multiple-funding-sources) or
+[BHN](/technical/partners/rewards-and-payments/bhn).
 
 A new gift card account has a balance of zero. A reward on it can be attached to a campaign and
 published, but it sends no gift card until the balance is funded. Extole funds the balance by
@@ -33,8 +37,9 @@ invoice or by credit card; see
    { "funds_amount_warn_limit": 2500 }
    ```
 
-   The response carries the new `account_id`. An account can hold only a limited number of gift
-   card accounts, and a request past the limit returns `account_limit_reached`.
+   The response carries the new `account_id`. Each Extole account is limited to one Tango gift card
+   account; calling this endpoint when one already exists returns `account_limit_reached` with
+   `account_limit` set to `1`.
 3. **Choose the card.** `GET /v2/reward-suppliers/tango/catalog` returns the cards Tango sells
    today. Each brand lists its `items`. Pick the item in the currency you want and note its `utid`.
    An item with a `face_value` has a fixed value. An item with `min_value` and `max_value` takes
@@ -62,6 +67,39 @@ invoice or by credit card; see
 
 You can't change the card on a gift card reward after you create it. To use a different card,
 create a new reward and attach it in place of the old one.
+
+## Change the Spending Limits
+
+The gift card account holds the hourly and daily spending limits that **Edit Spending Limits** sets
+in My Extole. Each limit has a switch and a saved amount:
+
+| Field | What it holds |
+|---|---|
+| `hourly_amount_limit_enabled` | Whether the hourly limit is on. |
+| `hourly_amount_limit` | The hourly limit's amount. |
+| `daily_amount_limit_enabled` | Whether the daily limit is on. |
+| `daily_amount_limit` | The daily limit's amount. |
+
+Turning a limit off keeps its amount, so you can turn it back on without sending the amount again.
+[How the Spending Limits Are Measured](/technical/troubleshooting/gift-card-reward-fails-with-a-partner-error#how-the-spending-limits-are-measured)
+explains what each limit is checked against.
+
+To turn both limits back on at their saved amounts:
+
+1. **Read the account.** `GET /v2/settings/tango/accounts` lists the gift card accounts. Note the
+   `account_id`, and check the switches and amounts.
+2. **Update the account.** `PUT /v2/settings/tango/accounts/{account_id}` with only the fields you
+   want to change. Fields you leave out keep their values:
+
+   ```json
+   { "hourly_amount_limit_enabled": true, "daily_amount_limit_enabled": true }
+   ```
+
+   To change an amount, send the amount with its switch, for example
+   `{ "hourly_amount_limit": 500, "hourly_amount_limit_enabled": true }`. To turn a limit off, send
+   its switch as `false`.
+3. **Check the result.** The response is the updated account. Confirm that each switch and amount
+   is what you sent. `GET /v2/settings/tango/accounts/{account_id}` reads the account again.
 
 ## Related Documentation
 

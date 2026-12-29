@@ -71,7 +71,7 @@ On the webhook creation page, fill in the following information:
 
 <img src="/images/extole/0c54ef68d48ab01da1a92aa8840aca2f793cf2ae731a1557a998349616470126.png" alt="Screenshot showing URL: https://[SFMC instance].rest.marketingcloudapis.com/hub/v1/dataevents/key:marketing/rowset" width="60%" />
 
-Extole Support will then configure the opt-in event to send into the SFMC Webhook. The default JSON looks like the following, but can be updated by Extole Support:
+Extole Support will then configure the opt-in event to send into the SFMC Webhook. [Build an Extole to Partner Integration](/technical/building-partner-integrations/integration-types/integration-build-extole-to-partner#choose-the-build-path) describes the `opted_in` and `opted_out` events a global campaign records. The default JSON looks like the following, but can be updated by Extole Support:
 
 ```json
 [{
@@ -88,6 +88,16 @@ Extole Support will then configure the opt-in event to send into the SFMC Webhoo
 	}
 }]
 ```
+
+### Renew the SFMC Client Secret
+
+SFMC client secrets [expire 180 days after they're generated](https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/rotate-oauth2-secret.html). To keep your data flowing to SFMC, give Extole a new secret before the current one expires. An SFMC administrator generates the new secret. A My Extole user with full Admin access puts it in Extole.
+
+1. **Find the key and its webhooks in Extole.** Look for each key with the algorithm `OAUTH_SALESFORCE` in [List Client Keys](/api-reference/security-keys/list-client-keys) (`GET /v2/settings/security/keys`). Then look for each webhook with that key's `id` as its `client_key_id` in [List Built Webhooks](/api-reference/webhooks/list-built-webhooks) (`GET /v6/webhooks/built`). To look in My Extole instead, see [Find the Key and Its Webhooks](/technical/platform-integrations/webhooks/webhook-creation#find-the-key-and-its-webhooks). If your brands have separate Extole accounts, check each account.
+2. **Stage a new secret in SFMC.** In SFMC **Setup**, open the package in **Installed Packages**, then generate and stage a new client secret. Copy the new secret before you finish, because SFMC doesn't show it again. SFMC accepts both the current secret and the staged one until you activate the staged one. Wait five minutes before you use it.
+3. **Put the new secret in Extole.** Either update the existing key with [Update Client Key](/api-reference/security-keys/update-client-key) (`PUT /v2/settings/security/keys/{key_id}`), or create a new `OAUTH_SALESFORCE` key in the [Security Center](https://my.extole.com/security-center) and choose it on every webhook that used the old key. [Put the New Secret in Extole](/technical/platform-integrations/webhooks/webhook-creation#put-the-new-secret-in-extole) has the steps for both. The Client ID, Authorization URL, Scope, and Account ID stay the same.
+4. **Check the webhook.** Open its [Live View](/technical/platform-integrations/webhooks/webhook-alerts#reading-the-live-view) and look for a successful attempt that uses the new secret. If you updated the existing key, wait at least 20 minutes, then look for a successful attempt sent after that. Until shortly before its current SFMC access token expires, Extole keeps using that token. SFMC access tokens [last 20 minutes](https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/access-token-s2s.html).
+5. **Activate the staged secret in SFMC.** Do this only after that successful attempt. Activating the staged secret deactivates the previous secret, and a deactivated secret can't be reactivated.
 
 [//]: ___
 

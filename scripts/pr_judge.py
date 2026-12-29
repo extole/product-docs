@@ -26,6 +26,7 @@ if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
 from closing_references import armed_references
+import agent_rounds
 import author_replies
 import earlier_asks
 import pr_safe
@@ -187,7 +188,7 @@ def pull_request(repo, number):
     pull = gh_json([
         "pr", "view", str(number), "--repo", repo, "--json",
         "number,title,body,author,isDraft,state,headRefName,baseRefName,additions,deletions,"
-        "changedFiles,url,createdAt,headRepository,baseRefOid,headRefOid",
+        "changedFiles,url,createdAt,headRepository,baseRefOid,headRefOid,labels",
     ])
     files = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/files?per_page=100"])
     pull["files"] = files or []
@@ -195,6 +196,12 @@ def pull_request(repo, number):
     pull["source_check"] = source_check.from_comments(comments or [], pull.get("headRefOid") or "")
     pull["reason_ab"] = reason_ab.from_comments(
         comments or [], (pull.get("author") or {}).get("login", ""), head_commit_time(repo, pull["headRefOid"]),
+    )
+    if pull["reason_ab"] and pull["reason_ab"].companion:
+        pull["reason_ab"].companion.merged = companion_merged(pull["reason_ab"].companion)
+    pull["labels_a_person_added"] = labels_a_person_added(repo, pull)
+    pull["agent_conversation"] = reason_ab.conversation_named_by_its_agent(
+        comments or [], (pull.get("author") or {}).get("login", ""),
     )
     if pull["reason_ab"] and not reason_ab.posted_after_head(pull["reason_ab"]):
         commits = gh_json(["api", "--paginate", f"repos/{repo}/pulls/{number}/commits?per_page=100"]) or []
@@ -211,34 +218,86 @@ def pull_request(repo, number):
             comments or [], review_comments or [], (pull.get("author") or {}).get("login", ""),
             pull["earlier_asks"].head, pull["earlier_asks"].submitted_at,
         )
-    pull["send_back_rounds"] = send_back_rounds_since_a_person(reviews or [], comments or [], pull.get("headRefOid") or "")
-    pull["author_stops_by_round_count"] = stops_by_round_count((pull.get("author") or {}).get("login", ""))
-    pull["author_paused"] = author_paused(comments or [], (pull.get("author") or {}).get("login", ""), last_person_spoke_at(reviews or [], comments or []))
+    pull["agent_rounds"] = agent_rounds.from_comments(
+        comments or [], person_posts(reviews or [], comments or []),
+        reason_ab.github_login((pull.get("author") or {}).get("login", "")),
+        first_sent_back_at(reviews or [], pull.get("headRefOid") or ""),
+    )
     return pull
+
+
+def companion_merged(companion: reason_ab.Companion) -> bool | None:
+    """Whether the companion change both arms read has merged as they read it, or None when that cannot be told.
+
+    Both arms read a pull request's test merge, whose parent is the head they replayed. A pull request that
+    merged with a later head, or a branch that was squashed, needs a person to compare.
+    """
+    repository = companion.full_repository()
+    number = companion.pull_request_number()
+    if number is not None:
+        read = run(["gh", "api", f"repos/{repository}/pulls/{number}"], check=False)
+        if read.returncode != 0:
+            return None
+        pull = json.loads(read.stdout)
+        if not pull["merged_at"]:
+            return False
+        if pull["merge_commit_sha"].startswith(companion.commit):
+            return True
+        replayed = run(["gh", "api", f"repos/{repository}/commits/{companion.commit}", "--jq", ".parents[].sha"], check=False)
+        if replayed.returncode != 0:
+            return None
+        if pull["head"]["sha"] in replayed.stdout.split():
+            return True
+        return True if comparison(repository, pull["merge_commit_sha"], companion.commit) in ("ahead", "identical") else None
+    default = run(["gh", "api", f"repos/{repository}", "--jq", ".default_branch"], check=False)
+    if default.returncode != 0 or not default.stdout.strip():
+        return None
+    return True if comparison(repository, default.stdout.strip(), companion.commit) in ("behind", "identical") else None
+
+
+def comparison(repository: str, base: str, commit: str) -> str:
+    """Where `commit` stands against `base`: `ahead`, `behind`, `identical` or `diverged`; empty when unreadable."""
+    read = run(["gh", "api", f"repos/{repository}/compare/{base}...{commit}", "--jq", ".status"], check=False)
+    return read.stdout.strip() if read.returncode == 0 else ""
+
+
+def labels_a_person_added(repo: str, pull: dict) -> list[str]:
+    """The pull request's F17 label when a person added it last. The author it would excuse may be an agent."""
+    label = reason_ab.CONVERSATION_UNPROVEN_LABEL
+    if label not in [present["name"] for present in pull.get("labels") or []]:
+        return []
+    events = gh_json(["api", "--paginate", f"repos/{repo}/issues/{pull['number']}/events?per_page=100"]) or []
+    added_by = [event["actor"]["type"] for event in events
+                if event["event"] == "labeled" and event["label"]["name"] == label and event.get("actor")]
+    return [label] if added_by and added_by[-1] == "User" else []
 
 
 def head_commit_time(repo: str, head_sha: str) -> str:
     return run(["gh", "api", f"repos/{repo}/commits/{head_sha}", "--jq", ".commit.committer.date"]).stdout.strip()
 
 
-COMPARE_FILE_LIMIT = 300
-
-
 def changed_paths(files: list[dict]) -> set[str]:
     return {entry["filename"] for entry in files} | {entry["previous_filename"] for entry in files if entry.get("previous_filename")}
+
+
+def blobs_at(repo: str, commit: str) -> dict[str, str] | None:
+    result = run(["gh", "api", f"repos/{repo}/git/trees/{commit}?recursive=1"], check=False)
+    if result.returncode != 0:
+        return None
+    tree = json.loads(result.stdout or "{}")
+    if tree.get("truncated") or "tree" not in tree:
+        return None
+    return {entry["path"]: entry["sha"] for entry in tree["tree"]}
 
 
 def files_unchanged_since(repo: str, commits: list[dict], posted_at: str, head: str, paths: set[str]) -> str | None:
     graded = reason_ab.commit_when_posted(commits, posted_at)
     if not graded:
         return None
-    result = run(["gh", "api", f"repos/{repo}/compare/{graded}...{head}"], check=False)
-    if result.returncode != 0:
+    blobs_when_graded, blobs_at_head = blobs_at(repo, graded), blobs_at(repo, head)
+    if blobs_when_graded is None or blobs_at_head is None:
         return None
-    files = json.loads(result.stdout or "{}").get("files") or []
-    if len(files) >= COMPARE_FILE_LIMIT:
-        return None
-    return None if changed_paths(files) & paths else graded
+    return graded if all(blobs_when_graded.get(path) == blobs_at_head.get(path) for path in paths) else None
 
 
 CODEX_LOGIN = "chatgpt-codex-connector[bot]"
@@ -466,33 +525,15 @@ def apply_verdict_steps(verdict: dict, floor: FloorResult) -> dict:
         return verdict
 
     floor_send_back = send_back_reasons(floor)
-    claim_send_back = [
-        f"Claim `{row.get('sentence', '')[:120]}`: {row.get('status')} ({row.get('source')})"
-        for row in verdict.get("claims") or []
-        if row.get("status") in ("contradicted", "partly")
-    ]
+    claim_rows = [row for row in verdict.get("claims") or [] if row.get("status") in ("contradicted", "partly")]
+    claim_send_back = [f"Claim `{row.get('sentence', '')[:120]}`: {row.get('status')} ({row.get('source')})" for row in claim_rows]
     judgment_send_back = send_back if verdict.get("verdict") == "send-back" else []
     reason_ab_send_back = [floor.reason_ab_reason] if floor.reason_ab_decision == reason_ab.RUN else []
+    if reason_ab_send_back:
+        judgment_send_back = [item for item in judgment_send_back if not reason_ab.only_asks_for_the_ab(item)]
+    claim_send_back, carried = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, carried)
+    claim_send_back, judgment_send_back = earlier_asks.fold_into_claim_lines(claim_rows, claim_send_back, judgment_send_back)
     all_send_back = floor_send_back + reason_ab_send_back + claim_send_back + carried + judgment_send_back
-    stopped = why_the_author_stopped(floor)
-    if all_send_back and stopped:
-        reserved = verdict.get("reserved") or ""
-        verdict.update({
-            "verdict": "needs-human",
-            "human_question": (
-                f"The author's agent has stopped: {stopped}. Decide each open ask under **Why**, or comment on the pull "
-                "request so the author starts again."
-            ),
-            "reserved": "",
-            "send_back": all_send_back,
-            "send_back_findings": floor_send_back + reason_ab_send_back + carried + judgment_send_back,
-            "send_back_claims": claim_send_back,
-            "send_back_held_for_a_person": True,
-            "reasons": reasons
-            + ([f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"] if reserved else [])
-            + [f"To send back after a person decides: {item}" for item in all_send_back],
-        })
-        return verdict
     if all_send_back:
         verdict.update({
             "verdict": "send-back",
@@ -587,6 +628,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
         context += "\n\n" + author_replies.render_context(replies)
     author_statuses = replies.statuses if replies else {}
     context += "\n\n" + reason_ab.render_context(floor.reason_ab_decision, floor.reason_ab_reason, pull.get("reason_ab"))
+    context += "\n\n" + reason_ab.render_criteria(pull.get("body") or "")
     context += "\n\n" + product_gaps.render_context(pull.get("filed_gaps") or [])
 
     try:
@@ -643,6 +685,7 @@ def classify(pull, rubric, standards, floor: FloorResult, repo: str, root: str):
     verdict["reasons"] = list(verdict.get("reasons") or []) + reconciled.reasons
     verdict = apply_verdict_steps(verdict, floor)
     settle_wording(verdict, pull, check)
+    hold_when_the_author_stopped(verdict, pull, floor)
     verdict["source_check_pending"] = checked and check is None
     verdict["usage"] = usage_of(response)
     return verdict
@@ -673,7 +716,7 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
     model_suggestions = verdict.pop("suggestions", None) or []
     verdict["wording_pending"] = []
     verdict["verified_wording"] = []
-    if verdict["verdict"] != "send-back" and not verdict.get("send_back_held_for_a_person"):
+    if verdict["verdict"] != "send-back":
         return
     settled = suggested_wording.settle(
         model_suggestions, verdict["send_back"], pull, check,
@@ -688,6 +731,28 @@ def settle_wording(verdict: dict, pull: dict, check: source_check.SourceCheck | 
         verdict["reasons"] = list(verdict.get("reasons") or []) + [
             f"Suggested wording withheld: {settled.withheld}. The source check did not verify it for this commit."
         ]
+
+
+def hold_when_the_author_stopped(verdict: dict, pull: dict, floor: FloorResult) -> None:
+    if verdict["verdict"] != "send-back" or floor.agent_rounds is None:
+        return
+    stopped = floor.agent_rounds.why_stopped(send_back_review_body(pull, verdict))
+    if not stopped:
+        return
+    reserved = verdict.get("reserved") or ""
+    if reserved:
+        verdict["reasons"] = list(verdict.get("reasons") or []) + [
+            f"Reserved question {reserved} also applies: {verdict.get('human_question') or reserved}"
+        ]
+    verdict.update({
+        "verdict": "needs-human",
+        "human_question": (
+            f"The author's agent has stopped: {stopped}. Decide each open ask in the send-back review, or "
+            f"{floor.agent_rounds.how_to_restart()} so the author starts again."
+        ),
+        "reserved": "",
+        "send_back_held_for_a_person": True,
+    })
 
 
 def usage_of(response) -> dict:
@@ -761,7 +826,7 @@ def comment_send_back(verdict: dict) -> list[str]:
 
 
 NEXT_STEP = {
-    "merge-floor": "The docs owner approves it from the weekly digest.",
+    "merge-floor": "elza-bot reviews it. When it approves a pull request from Ada or Garry that no person has spoken on, it merges it. A person merges the rest.",
     "send-back": "The author, `{author}`, makes the edits in the send-back review. No person needs to read this yet.",
     "needs-human": "The docs owner answers one question. Nobody needs to read the whole diff.",
     "consolidate": "Held. This and {related} fold into one pull request, and the older one closes with a link.",
@@ -769,7 +834,7 @@ NEXT_STEP = {
     "close": "This pull request closes. The reason is under **Why** in the details.",
 }
 PERSON_ACTION = {
-    "merge-floor": "Read the claims below for scope, then approve.",
+    "merge-floor": "Nothing if elza-bot merges it. Otherwise read the claims below for scope, then approve.",
     "send-back": "Nothing yet.",
     "consolidate": "Nothing yet.",
     "route-elsewhere": "Nothing yet.",
@@ -905,7 +970,7 @@ def render(pull, verdict, floor: FloorResult, safe: pr_safe.SafeClass):
     if claims:
         summary += f": claims {claim_summary(claims)}"
     lines += [f"<details><summary>{summary}</summary>", ""]
-    if verdict.get("send_back") and label == "send-back":
+    if verdict.get("send_back") and (label == "send-back" or verdict.get("send_back_held_for_a_person")):
         lines += ["**Send back**", ""] + [f"- {item}" for item in comment_send_back(verdict)] + [""]
         verified_wording = suggested_wording.review_lines(verdict.get("verified_wording") or [])
         if verified_wording:
@@ -943,12 +1008,15 @@ LABELS = {
 }
 SHADOW_SAFE_LABEL = ("shadow-safe", "c2e0c6", "Safe class would auto-merge this (shadow; nothing merges)")
 VERSION_ONE_LABELS = ("minor", "needs-human-review")
+CONVERSATION_UNPROVEN_LABEL = (reason_ab.CONVERSATION_UNPROVEN_LABEL, "bfd4f2",
+                               "A plain correction a conversation replay did not prove; a person adds it")
 
 
 def ensure_labels(repo):
-    name, color, description = SHADOW_SAFE_LABEL
-    run(["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", description, "--force"],
-        check=False)
+    """Create the judge's labels, and the one a person adds that F17 reads. `apply` sets only the judge's own."""
+    for name, color, description in (SHADOW_SAFE_LABEL, CONVERSATION_UNPROVEN_LABEL):
+        run(["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", description, "--force"],
+            check=False)
     for name, (color, description) in LABELS.items():
         run([
             "gh", "label", "create", name, "--repo", repo, "--color", color,
@@ -985,57 +1053,35 @@ def send_back_review_body(pull, verdict: dict) -> str:
     return "\n".join(lines + ["", "🤖 _Posted by an AI agent._"])
 
 
-AGENT_SEND_BACK_ROUNDS = 2
-AUTHORS_THAT_POST_A_PAUSE = ("extole-garry[bot]",)
-PAUSED_MARKER = "<!-- garry:pr-review-paused -->"
+AGENT_USER_ACCOUNTS = ("extole-ada",)
 ELZA_BOT_MARKER = "<!-- pr-review:elza-bot -->"
 
 
 def is_a_person(account: dict | None) -> bool:
-    return (account or {}).get("type") == "User"
+    return (account or {}).get("type") == "User" and account.get("login") not in AGENT_USER_ACCOUNTS
 
 
 def is_from_elza_bot(post: dict) -> bool:
     return (post.get("body") or "").startswith(ELZA_BOT_MARKER)
 
 
+def person_posts(reviews: list[dict], comments: list[dict]) -> list[agent_rounds.PersonPost]:
+    return [
+        agent_rounds.PersonPost(at=post.get(time_field) or "", body=post.get("body") or "", is_review=posts is reviews)
+        for posts, time_field in ((reviews, "submitted_at"), (comments, "created_at"))
+        for post in posts
+        if is_a_person(post.get("user")) and not is_from_elza_bot(post)
+    ]
+
+
 def last_person_spoke_at(reviews: list[dict], comments: list[dict]) -> str:
-    return max(
-        [review.get("submitted_at") or "" for review in reviews if is_a_person(review.get("user")) and not is_from_elza_bot(review)]
-        + [comment.get("created_at") or "" for comment in comments if is_a_person(comment.get("user")) and not is_from_elza_bot(comment)],
+    return max((post.at for post in person_posts(reviews, comments)), default="")
+
+
+def first_sent_back_at(reviews: list[dict], head: str) -> str:
+    return min(
+        (review.get("submitted_at") or "" for review in reviews if (review.get("body") or "").startswith(send_back_review_marker(head))),
         default="",
-    )
-
-
-def author_paused(comments: list[dict], author_login: str, last_person: str) -> bool:
-    login = reason_ab.github_login(author_login)
-    return any(
-        (comment.get("user") or {}).get("login") == login and PAUSED_MARKER in (comment.get("body") or "")
-        and (comment.get("created_at") or "") > last_person
-        for comment in comments
-    )
-
-
-def why_the_author_stopped(floor: FloorResult) -> str | None:
-    if floor.author_paused:
-        return "it posted that it paused after its send-back rounds, and no person has commented since"
-    if floor.author_stops_by_round_count and floor.send_back_rounds >= AGENT_SEND_BACK_ROUNDS:
-        return f"it has had {floor.send_back_rounds} send-back rounds since a person last commented"
-    return None
-
-
-def stops_by_round_count(author_login: str) -> bool:
-    login = reason_ab.github_login(author_login)
-    return login in reason_ab.AGENT_AUTHORS_TRUSTED_ON_THEIR_OWN_PULL_REQUESTS and login not in AUTHORS_THAT_POST_A_PAUSE
-
-
-def send_back_rounds_since_a_person(reviews: list[dict], comments: list[dict], head: str) -> int:
-    last_person = last_person_spoke_at(reviews, comments)
-    return sum(
-        1 for review in reviews
-        if (review.get("body") or "").startswith(SEND_BACK_REVIEW_MARKER_PREFIX)
-        and not (review.get("body") or "").startswith(send_back_review_marker(head))
-        and (review.get("submitted_at") or "") > last_person
     )
 
 
@@ -1105,6 +1151,7 @@ def floor_of(args, pull) -> FloorResult:
 
 def floor_only_report(pull, floor: FloorResult) -> str:
     forced = apply_verdict_steps({"verdict": "merge-floor", "claims": [], "reasons": []}, floor)
+    hold_when_the_author_stopped(forced, pull, floor)
     lines = [f"#{pull['number']} {pull.get('title')}", render_floor_context(floor), ""]
     if forced["verdict"] == "merge-floor":
         lines.append("No floor check blocks `merge-floor`. The model's reading of the claims and the rubric did not run.")
@@ -1118,11 +1165,27 @@ def floor_only_report(pull, floor: FloorResult) -> str:
     return "\n".join(lines)
 
 
+def commit_history_patch(root: Path, pull: dict) -> str:
+    base, head = pull.get("baseRefOid"), pull.get("headRefOid")
+    if not base or not head:
+        return ""
+    return run(["git", "-C", str(root), "log", "-p", "--format=", f"{base}..{head}"], check=False).stdout
+
+
 def judge_one(args, rubric, standards, number):
+    """Judge one pull request, or return None for a draft, which is judged once it is marked ready.
+
+    A dispatch can name a draft: the A/B post and the source check start the judge on the pull request
+    they posted to. A dry run still judges a draft, so its author can run the judge before marking it ready.
+    """
     pull = pull_request(args.repo, number)
+    if pull.get("isDraft") and not args.dry_run:
+        print(f"#{number} is a draft; the judge reads it once it is marked ready.")
+        return None
     if not args.dry_run and pull.get("headRefOid"):
         post_status(args.repo, pull["headRefOid"], "pending", "The judge is reading this commit.")
     root = Path(args.root)
+    pull["commit_history_patch"] = commit_history_patch(root, pull)
     head_sha = pull.get("headRefOid") or "HEAD"
     floor = floor_of(args, pull)
     _, truncated = render_context(pull, floor)
@@ -1175,12 +1238,17 @@ def main():
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futures = {pool.submit(work, n): n for n in numbers}
             for future in as_completed(futures):
-                _record_result(args, *future.result(), results, spend)
+                _record_judged(args, future.result(), results, spend)
     else:
         for number in numbers:
-            _record_result(args, *judge_one(args, rubric, standards, number), results, spend)
+            _record_judged(args, judge_one(args, rubric, standards, number), results, spend)
 
     _write_summary(results, spend)
+
+
+def _record_judged(args, judged, results, spend):
+    if judged is not None:
+        _record_result(args, *judged, results, spend)
 
 
 def _record_result(args, pull, floor, verdict, safe, results, spend):
@@ -1198,6 +1266,8 @@ def _record_result(args, pull, floor, verdict, safe, results, spend):
         print(f"#{pull['number']}: {verdict['verdict']} -- {verdict.get('one_line', '')}")
     results.append({
         "number": pull["number"],
+        "head": pull["headRefOid"],
+        "dry_run": args.dry_run,
         "title": pull.get("title"),
         "author": (pull.get("author") or {}).get("login"),
         "url": pull.get("url"),
