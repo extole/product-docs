@@ -56,17 +56,31 @@ The score is a guide. When you move an item against it, say why in the notes.
 
 ## Run the month
 
-1. **Collect.** Search each source for the whole month: this repository, My Extole, the platform and
-   the API, tickets and stories, team meetings and announcements, and AI and integrations. Compare the
-   published API bundles at the start and the end of the month. Keep a link to the evidence for each
-   item, and list any source you could not read.
+Collecting, verifying and reviewing each go to agents of their own, so that nobody checks their own
+work. You do the rest. If you cannot start agents, make the same passes yourself, one at a time, and
+say so in the notes.
+
+Write an agent's brief before you start it. Give it the month, its one source or its list of items,
+**What gets in**, **Keep private material out**, and the entries already written for the months
+around it. Tell each agent to only read, never to post, edit or publish, and to make one GitHub
+call at a time, because they share one limit.
+
+1. **Collect.** Start six agents in parallel, one for each source: this repository, My Extole, the
+   platform and the API, tickets and stories, team meetings and announcements, and AI and
+   integrations. Each searches the whole month. It returns one item for each change a client would
+   notice, not one for each pull request, with a link to the evidence, and lists what it held back and
+   what it could not read. The API agent also compares the published API bundles at the start and the
+   end of the month.
 2. **Merge and score.** Join duplicates, then apply the gates and the score.
-3. **Verify.** Try to prove each item wrong. Was it live, and for whom? Is it new, or did an older
-   screen already do it? What are the exact labels today? Do the docs agree? A difference in the API
-   bundles can be a docs correction rather than a product change, so read the change behind it.
-4. **Write** both entries, as the next sections say.
-5. **Review** each entry as its reader, and once more for accuracy and private material. Use a
-   reviewer that did not write it when you can.
+3. **Verify.** Split the items that are left between four agents. Each tries to prove its items wrong.
+   Was it live? Who gets it: which roles and plans, and existing campaigns or only new ones? Is it
+   new, or did an older screen already do it? What are the exact labels today? Do the docs agree? A
+   difference in the API bundles can be a docs correction rather than a product change, so read the
+   change behind it. For each item that holds, the agent returns wording that the evidence supports.
+4. **Write** both entries as the next sections say, and claim no more than that wording does.
+5. **Review.** Start three agents that did not write the entries: one reads Product Updates as a
+   marketer, one reads Technical Updates as a developer, and one checks both for accuracy and private
+   material. Correct what they find.
 6. **Open a draft pull request**, as **Get approval** says.
 
 When a docs page contradicts the product, do not repeat the page's claim. Leave the item out, or
