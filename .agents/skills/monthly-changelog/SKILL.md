@@ -89,9 +89,10 @@ Write to [`.mintlify/AGENTS.md`](../../../.mintlify/AGENTS.md). In addition:
 - List each change once. A change with both a My Extole side and an API side can appear in both
   entries, written for each reader.
 
-**Product Updates** order: updates that most marketers can use, then updates for clients of one
-product, then **Partner Integrations**, then **Also New** for the one-line items, then **In Beta**.
-When two are equally useful, the higher score goes first.
+**Product Updates** order: Extole AI, in any month that has an update to it, then updates that most
+marketers can use, then updates for clients of one product, then **Partner Integrations**, then
+**Also New** for the one-line items, then **In Beta**. When two are equally useful, the higher score
+goes first.
 
 **Technical Updates** sections, in order, leaving out an empty one: **New**, **Deprecated**,
 **Changed Behavior**, **Partner Integrations**, **New in the Docs**, **In Beta**. Under
@@ -136,7 +137,7 @@ that names the partner. Leave the section out when the month has none. A beta st
 
 ### The screenshot
 
-The first item in Product Updates has one screenshot. Others need none.
+Product Updates has one screenshot, in the first item that has a screen to show. Others need none.
 
 - Take it in My Extole today, in Extole's demo account, and never in a client's. Look only: do not run,
   apply or publish anything.
