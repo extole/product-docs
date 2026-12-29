@@ -119,8 +119,9 @@ affect few clients, so lead the intro with one only when most integrations must 
 </Update>
 ```
 
-- `label` is the month and the audience. The **On this page** list is built from it, so each label on
-  a page is different. Do not add `tags`: they replace that list with filters.
+- `label` is the month and the audience, and it ends in `Product` or `Technical`. The **On this page**
+  list is built from it, so each label on a page is different. The filter at the top of the page reads
+  the audience from it. Do not add `tags`: in this theme, their filters replace that list.
 - Every `###` heading has its own ID, with the month and the audience in it, because headings such as
   **New** repeat every month. **In this update** links to every one.
 - `rss.description` is plain text. The feed leaves out inline code.
@@ -140,8 +141,9 @@ The first item in Product Updates has one screenshot. Others need none.
 ### A new year
 
 An entry goes on the page for the month it covers, so December goes on that year's page. For the first
-entry of a year, add `news/recent-releases/<year>.mdx` with `rss: true` and list it first in its
-group in `docs.json`. Then point the `/news/recent-releases` and `/changelog` redirects at it, as
+entry of a year, add `news/recent-releases/<year>.mdx` with `rss: true`, copy the
+`extole-update-filter` block from the year before, and list the page first in its group in `docs.json`.
+Then point the `/news/recent-releases` and `/changelog` redirects at it, as
 [`moving-or-removing-a-page`](../moving-or-removing-a-page/SKILL.md) says.
 
 ## Get approval
@@ -164,5 +166,6 @@ A draft with no activity for 14 days is closed. Remind the approver before then.
 
 - `mint validate`, `check_navigation.py` and `check_redirects.py` report nothing.
 - On the preview, **On this page** lists each entry once, every **In this update** link lands on its
-  section, and the screenshot loads.
+  section, and the screenshot loads. The filter shows only the chosen audience, in the page and in
+  that list.
 - The intro and the `rss` text name only updates that are still in the entry.
