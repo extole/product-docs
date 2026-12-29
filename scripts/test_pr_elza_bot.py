@@ -168,7 +168,7 @@ class FixTests(unittest.TestCase):
         self.assertFalse(elza_bot.may_push_fixes(HYPOTHESIS_BODY, [], ""))
 
     def test_the_fix_rounds_are_bounded(self):
-        fixes = [commit("elza-bot: scope in a.mdx")] * elza_bot.MAXIMUM_FIX_COMMITS_SINCE_A_PERSON
+        fixes = [commit("elza-bot: scope in a.mdx")] * 2
         self.assertTrue(elza_bot.may_push_fixes("", fixes[1:], ""))
         self.assertFalse(elza_bot.may_push_fixes("", fixes, ""))
 
@@ -397,10 +397,12 @@ class ReviewOneTests(unittest.TestCase):
             self.assertEqual(self.review(judge_run=judge_run), [])
 
     def test_a_judge_run_started_on_main_counts_for_the_commit_it_names(self):
-        started_on_main = {"event": "workflow_dispatch", "head_sha": "b" * 40, "head_branch": "main"}
-        self.assertEqual(len(self.merges(self.review(judge_run=started_on_main))), 1)
-        self.assertIsNotNone(elza_bot.why_the_run_does_not_count(started_on_main, {"head": "c" * 40}, HEAD))
-        self.assertIsNotNone(elza_bot.why_the_run_does_not_count(started_on_main, {}, HEAD))
+        for event in ("workflow_dispatch", "issue_comment"):
+            with self.subTest(event):
+                started_on_main = {"event": event, "head_sha": "b" * 40, "head_branch": "main"}
+                self.assertEqual(len(self.merges(self.review(judge_run=started_on_main))), 1)
+                self.assertIsNotNone(elza_bot.why_the_run_does_not_count(started_on_main, {"head": "c" * 40}, HEAD))
+                self.assertIsNotNone(elza_bot.why_the_run_does_not_count(started_on_main, {}, HEAD))
 
     def test_a_pull_request_sent_back_after_an_approval_loses_it(self):
         changes = self.review(verdict="send-back", reviews=[self.APPROVAL])

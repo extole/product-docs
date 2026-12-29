@@ -14,6 +14,10 @@ name: pr-judge
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]
+  # Ada or Garry posts a comment when it stops on a review, after the verdict. The judge runs again to
+  # say `needs-human`, which is what brings elza-bot (scripts/agent_rounds.py). Every other comment is skipped.
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       pull_request:
@@ -27,7 +31,7 @@ on:
         required: false
         default: false
 
-run-name: "judge ${{ github.event.pull_request.number || inputs.pull_request }}"
+run-name: "judge ${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}"
 
 permissions:
   contents: read
@@ -37,7 +41,10 @@ permissions:
   statuses: write
 
 concurrency:
-  group: pr-judge-${{ github.event.pull_request.number || inputs.pull_request }}${{ github.event.label && github.event.label.name != 'conversation-unproven' && '-other-label' || '' }}
+  group: >-
+    pr-judge-${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request
+    }}${{ github.event.label && github.event.label.name != 'conversation-unproven' && '-other-label' || ''
+    }}${{ github.event_name == 'issue_comment' && !(github.event.issue.pull_request && contains(fromJSON('["extole-garry[bot]", "extole-ada", "extole-ada-lovelace[bot]"]'), github.event.comment.user.login) && (contains(github.event.comment.body, '<!-- garry:pr-review-paused -->') || contains(github.event.comment.body, '<!-- garry:automated-stalled -->') || contains(github.event.comment.body, '<!-- ada-automated-review-paused -->'))) && '-other-comment' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -45,7 +52,14 @@ jobs:
     name: Docs PR judge (v2)
     if: >-
       github.event_name == 'workflow_dispatch'
-      || (github.event.pull_request.draft == false
+      || (github.event_name == 'issue_comment'
+          && (github.event.issue.pull_request
+              && contains(fromJSON('["extole-garry[bot]", "extole-ada", "extole-ada-lovelace[bot]"]'), github.event.comment.user.login)
+              && (contains(github.event.comment.body, '<!-- garry:pr-review-paused -->')
+                  || contains(github.event.comment.body, '<!-- garry:automated-stalled -->')
+                  || contains(github.event.comment.body, '<!-- ada-automated-review-paused -->'))))
+      || (github.event_name == 'pull_request'
+          && github.event.pull_request.draft == false
           && (!github.event.label || github.event.label.name == 'conversation-unproven'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -53,7 +67,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      PR: ${{ github.event.pull_request.number || inputs.pull_request }}
+      PR: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}
       PR_JUDGE_ROOT: ${{ github.workspace }}
 
     steps:
@@ -90,7 +104,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pr-judge-${{ github.event.pull_request.number || inputs.pull_request }}
+          name: pr-judge-${{ github.event.pull_request.number || github.event.issue.number || inputs.pull_request }}
           path: |
             pr-judge-results.json
             pr-judge-summary.md
