@@ -147,7 +147,7 @@ The first item in Product Updates has one screenshot. Others need none.
 
 An entry goes on the pages for the month it covers, so December goes on that year's pages. For the
 first entry of a year, add `news/recent-releases/<year>-product-updates.mdx` and
-`news/recent-releases/<year>-technical-updates.mdx`. Copy the frontmatter and the opening link from the
+`news/recent-releases/<year>-technical-updates.mdx`. Copy the frontmatter and the opening note from the
 year before, and list both pages first in their group in `docs.json`, product before technical. Then
 point the `/news/recent-releases` and `/changelog` redirects at the new Product Updates page, as
 [`moving-or-removing-a-page`](../moving-or-removing-a-page/SKILL.md) says.
