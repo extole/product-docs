@@ -47,7 +47,10 @@ Then score it:
 - 5 or more, from at least two kinds of source: a full item.
 - 3 or 4: one line.
 - Under 3: leave it out.
-- Always in: a removal, a deprecation, a breaking change, or anything a client must do.
+- Always in: a breaking change that affects more than one client. Score every other removal and
+  deprecation like any change.
+- A breaking change that affects one client stays out. Name it in the notes, so that someone can tell
+  that client. If you cannot tell how many clients use what changed, score it and ask the approver.
 
 The score is a guide. When you move an item against it, say why in the notes.
 
