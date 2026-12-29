@@ -447,24 +447,28 @@ compares them.
 - **Cover every place the action happens.** Choose the system that records the action in every
   channel, or list each system that sends the event.
 
-Give your developers these facts for each event:
+Give your developers the exact name of each event, with these facts:
 
-- Its name, and the exact moment to send it.
-- Which occurrences to send, and which to leave out, such as an action that failed.
-- What to send when the record is changed or undone later.
-- Which records from before the launch to send, when a rule reads earlier activity.
-- The field that identifies the person, the same on every event and channel. Extole finds a profile by
-  your account's identity key, which is `email` on most accounts, by `partner_user_id` for an ID from
-  your own system, or by a person key that a campaign declares, as
+- **Sent by:** the system that records the action, and each place the action happens that this system
+  covers or misses.
+- **Route, and why:** the route from the table above, and the reason for it.
+- **Send it when:** the exact moment, and which occurrences count.
+- **Do not send it when:** the occurrences to leave out, such as an action that failed.
+- **Records from before the launch:** which ones to send, when a rule reads earlier activity.
+- **If the record changes or is undone:** what to send then, and what happens to a reward that the
+  person already earned.
+- **Person:** the field that identifies the person who acts, the same on every event and channel.
+  Extole finds a profile by your account's identity key, which is `email` on most accounts, by
+  `partner_user_id` for an ID from your own system, or by a person key that a campaign declares, as
   [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile)
   describes. Any other field is event data. Send `email` as well when the program sends email. For an
-  account or a card, use an ID from your own system, not its full number.
-- The identifier of the other person, in a field of its own, when the event counts toward someone
-  else and no share link ties the two.
-- The other fields your rules read, such as the value and the unique event key, and the values that
-  each one can hold. For an amount, say what it includes, such as tax.
-- `event_time` in ISO 8601 with its UTC offset, when they send an event after it took place. For a
-  condition on a calendar period, say which time zone the period uses.
+  account or a card, use an ID from your own system, not its full number. When the event counts toward
+  someone else and no share link ties the two, name the field that holds the other person's identifier
+  too.
+- **Other fields:** each field your rules read, such as the value and the unique event key, and the
+  values that it can hold. For an amount, say its unit and what it includes, such as tax.
+- **Dates:** `event_time` in ISO 8601 with its UTC offset, when they send an event after it took place.
+  For a condition on a calendar period, say which time zone the period uses.
 
 A test is the same call with the campaign sandbox in its data, as
 [Test a Campaign Draft Over REST](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest)
@@ -560,8 +564,13 @@ has the calls that list all the text of a campaign and set its images and styles
 Before you publish, test the draft with test people:
 
 - For each reward, a test person whose events earn it.
-- For each condition, a test person whose events fall just outside it and earn nothing. Back-date
-  events with `event_time` to put them where a time window needs them.
+- For each condition, a test person who meets every other condition and misses only this one, by the
+  smallest step it can tell apart, such as one cent or one minute. This person does not earn the
+  reward. Back-date events with `event_time` to put them where a time window needs them.
+- For each action that counts once, a test person whose event arrives twice with the same
+  identifiers. The second one does not count.
+- For each reward at a count or a total, a test person whose events arrive together. This person earns
+  the reward as many times as your design says.
 
 Send the test events to `campaign-<campaign id>-production`. The draft stays unpublished, and each
 reward comes from its own supplier, so give the rewards placeholder suppliers before you test. The
