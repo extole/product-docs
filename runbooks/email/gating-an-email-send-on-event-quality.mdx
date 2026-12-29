@@ -26,7 +26,7 @@ Without **Event quality**, `triggerEventQuality` alone doesn't filter signups. A
 
 The email action's `quality` field controls whether the action runs. For example, an action set to `HIGH` runs only if the sending controller's own `QUALITY` triggers pass.
 
-An email keeps the library version it was installed from. An email installed from an older version can lack the trigger, and other emails installed from the same version lack it too.
+An email keeps the library version it was installed from. An older installation of `welcome_email` can have the setting without the trigger.
 
 ## Steps
 
@@ -34,7 +34,7 @@ Work in the campaign's draft.
 
 1. **Read the email's sending controller from the built campaign.** Look for an expression trigger named **Event quality**.
 2. **Check the email settings.** For `generic_promotion_email`, confirm that `triggerEventType` is `STEP` before you continue. Set `triggerEventQuality` to `HIGH` for high-quality events only.
-3. **If the trigger is missing, look for an upgrade.** Read the email component's upgrade targets with [Get available component upgrades](/api-reference/components/get-available-component-upgrades). If a newer version is offered, save the source and value of each of the email's settings first. Then run [Upgrade a component](/api-reference/components/upgrade-a-component), restore each setting that the upgrade reset, and read the sending controller again.
+3. **If the trigger is missing, look for an upgrade.** Check [Get available component upgrades](/api-reference/components/get-available-component-upgrades). If a newer version is available, run [Upgrade a component](/api-reference/components/upgrade-a-component) and read the sending controller again. The upgrade keeps the setting values and sources you changed.
 4. **If no upgrade adds the trigger, add it by hand.** Use the expert operation **Create an expression trigger**, `POST /v2/campaigns/{campaign_id}/controllers/{controller_id}/triggers/expressions`, on the sending controller. Use the expression for your email component.
 5. **Read the sending controller from the built campaign again.** Confirm that **Event quality** is enabled and its built expression checks for `HIGH`, for example `spel@runtime:'HIGH' == context.causeEvent?.selectedCampaignContext?.quality`.
 6. **Publish the campaign.**
@@ -59,7 +59,6 @@ For `generic_promotion_email`, include the event type in the build condition. In
 ## Things to Know
 
 - An upgrade brings the library version and its later fixes. A trigger added by hand is a change to this one campaign.
-- Prefer the hand-added trigger when no newer version is offered, or when the email's local changes are too many to restore safely.
 - Other emails in the same campaign often come from the same library version. Read their sending controllers too, and change only the emails that the request names.
 
 ## Related
