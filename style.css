@@ -1124,28 +1124,14 @@ a[href="#request-sandbox"]:focus-visible,
    Mintlify puts each entry's label in a column of its own, but the heading
    already says the same. The label still builds "On this page". An entry's
    date, where it has one, goes above the heading.
-   Mintlify renders a <Frame> as a figure only when it has a caption. The image
-   background is for those, so the uncaptioned 2023 and 2024 images keep theirs.
    ========================================================================== */
-:root {
-  --update-divider: #ded9d1;
-  --update-image-background: #c0d4e6;
-  --update-image-shadow: 0 6px 24px rgb(56 56 72 / 0.18);
-}
-
-html.dark {
-  --update-divider: #46403d;
-  --update-image-background: #3c4260;
-  --update-image-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
-}
-
 .update {
   flex-direction: column;
-  gap: 0.5rem;
+  gap: calc(var(--spacing) * 2);
 }
 
 .update:not(:last-child) {
-  border-bottom: 1px solid var(--update-divider);
+  border-bottom: 1px solid var(--api-rule);
 }
 
 .update > div:has(> [data-component-part="update-label"]) {
@@ -1163,6 +1149,90 @@ html.dark {
   padding-inline: 0;
 }
 
+/* --- Entry text ----------------------------------------------------------
+   Mintlify sets an entry in its small type (.prose-sm). These are the sizes
+   and spacing that .prose gives every other docs page. The two --spacing-*
+   variables are Mintlify's own, and set the space around paragraphs. ------- */
+.update .prose-sm {
+  --spacing-16-14: 1.25em;
+  --spacing-8-14: 0.75em;
+  font-size: var(--text-base);
+  line-height: calc(var(--spacing) * 7);
+}
+
+.update .prose-sm :is(ul, ol, dl) {
+  margin-block: calc(var(--spacing) * 5);
+}
+
+.update .prose-sm li {
+  margin-block: calc(var(--spacing) * 2);
+}
+
+.update .prose-sm :is(ul, ol) :is(ul, ol) {
+  margin-block: calc(var(--spacing) * 3);
+}
+
+.update .prose-sm h2 {
+  margin-block: calc(var(--spacing) * 9) calc(var(--spacing) * 4.5);
+  font-size: var(--text-2xl);
+  line-height: calc(var(--spacing) * 8);
+}
+
+.update .prose-sm h3 {
+  margin-block: calc(var(--spacing) * 8) calc(var(--spacing) * 3.5);
+  font-size: var(--text-xl);
+  line-height: calc(var(--spacing) * 7);
+}
+
+.update .prose-sm h4 {
+  margin-block: 1.6em 0.6em;
+  font-size: var(--text-lg);
+  line-height: var(--leading-normal);
+}
+
+.update .prose-sm :is(h5, h6) {
+  margin-block: 1.6em 0.6em;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}
+
+.update .prose-sm blockquote {
+  margin-block: 1.6em;
+  padding-inline-start: calc(var(--spacing) * 6);
+}
+
+.update .prose-sm img:not(.not-prose *) {
+  margin-block: calc(var(--spacing) * 8);
+}
+
+.update .prose-sm code {
+  font-size: var(--text-sm);
+}
+
+.update .prose-sm :is(h2, h3, h4) + :not(h2, h3, h4, h5, h6),
+.update .prose-sm > :first-child {
+  margin-top: 0;
+}
+
+.update .prose-sm > :last-child {
+  margin-bottom: 0;
+}
+
+/* --- Entry images --------------------------------------------------------
+   Sky and slate are Extole design colors that no shared docs variable holds;
+   --extole-slate is a different, grayer blue. The background alternates by
+   calendar month, so a new month never changes the color of an older one.
+   Mintlify renders a <Frame> as a figure only when it has a caption, so the
+   uncaptioned 2023 and 2024 images keep Mintlify's background. ------------- */
+:root {
+  --update-sky: #c0d4e6;
+  --update-slate: #3c4260;
+}
+
+html.dark {
+  --update-sky: var(--extole-slate);
+}
+
 .update figure[data-name="frame"] {
   padding: 0;
   overflow: visible;
@@ -1174,16 +1244,20 @@ html.dark {
 }
 
 .update figure[data-name="frame"] > div.relative {
-  padding: 2rem;
-  background: var(--update-image-background);
+  padding: calc(var(--spacing) * 8);
+  background: var(--update-sky);
+}
+
+.update:is(#february, #april, #june, #august, #october, #december) figure[data-name="frame"] > div.relative {
+  background: var(--update-slate);
 }
 
 .update figure[data-name="frame"] img {
-  box-shadow: var(--update-image-shadow);
+  box-shadow: var(--extole-shadow);
 }
 
 @media (max-width: 640px) {
   .update figure[data-name="frame"] > div.relative {
-    padding: 1rem;
+    padding: calc(var(--spacing) * 4);
   }
 }
