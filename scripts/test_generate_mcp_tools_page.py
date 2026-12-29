@@ -61,11 +61,11 @@ class RenderTest(unittest.TestCase):
             {"extole_tool_search": True},
         )
         self.assertIn("## Campaigns", page)
-        self.assertIn("| `extole_campaign_list` | Get a thing. | Ask | `extole_tool_call_read` |", page)
-        self.assertIn("| `extole_campaign_duplicate` | Get a thing. | Build | `extole_tool_call_write_safe` |", page)
+        self.assertIn("| `extole_campaign_list` | Get a thing. | Ask | `read` |", page)
+        self.assertIn("| `extole_campaign_duplicate` | Get a thing. | Build | `write_safe` |", page)
         self.assertIn(
             "| `extole_rest_post` | Get a thing. | Ask to Full access, by request "
-            "| `extole_tool_call_read` to `extole_tool_call_write`, by request |",
+            "| `read` to `write`, by request |",
             page,
         )
         self.assertIn("| `extole_tool_search` | Get a thing. | ✅ | Ask |", page)

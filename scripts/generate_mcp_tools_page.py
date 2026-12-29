@@ -58,11 +58,8 @@ CATEGORIES = (
 INVESTIGATIONS = "Investigations"
 SKILLS = "Skills"
 
-CALL_TOOLS = {
-    "ASK": "extole_tool_call_read",
-    "BUILD": "extole_tool_call_write_safe",
-    "FULL_ACCESS": "extole_tool_call_write",
-}
+CALL_TOOL_PREFIX = "extole_tool_call_"
+CALL_TOOLS = {"ASK": "read", "BUILD": "write_safe", "FULL_ACCESS": "write"}
 AGENT_MODE_LABELS = {"ASK": "Ask", "BUILD": "Build", "FULL_ACCESS": "Full access"}
 AGENT_MODE_ORDER = tuple(AGENT_MODE_LABELS)
 
@@ -299,7 +296,8 @@ def render(direct: list[dict], callable_tools: list[dict], read_only_hints: dict
         "Use the columns to understand how each tool behaves:",
         "",
         "- **Read only**: the tool only reads data and does not change your Extole account.",
-        "- **Call tool**: the call tool that runs the tool when your AI tool connects over MCP.",
+        "- **Call tool**: the call tool that runs the tool when your AI tool connects over MCP, without the",
+        f"  `{CALL_TOOL_PREFIX}` at the start of its name. `write_safe` means `{CALL_TOOL_PREFIX}write_safe`.",
         "- **Agent mode**: the lowest agent mode that Extole Chat, or another of Extole's own agents, needs before",
         "  the tool runs. **Ask** reads data, **Build** also creates reports, files and tickets and changes drafts,",
         "  and **Full access** also publishes, issues rewards, and administers the account. A tool that calls the",
