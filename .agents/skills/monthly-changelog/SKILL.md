@@ -154,6 +154,10 @@ To take one:
 - Use My Extole as it is today, in Extole's demo account, never a client's. Look only: do not run,
   apply or publish anything.
 - Crop to what the text describes. Leave out people's names and menus that only Extole staff see.
+- Make the type on every picture about the size of the page's own text. A picture shows at most
+  about 620 pixels wide, so a capture much wider than its text needs shrinks to unreadable type:
+  crop it narrower, or narrow the window or panel and take it again. Give a small capture a `width`
+  on its `<img>`, so its type does not show larger than the page's.
 - Save it in `images/extole/` under a descriptive name, in a `<Frame>` with a caption and alt text.
 - If you cannot sign in, ask the person who requested the run for one, or reuse a current picture from
   the docs. Do not draw a screen, and do not reuse an announcement's picture without checking that the
