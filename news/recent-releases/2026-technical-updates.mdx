@@ -28,7 +28,7 @@ rss: true
 
   ### New {#december-2026-new}
 
-  * **Send a reward again.** [`POST /v2/rewards/{reward_id}/send`](/api-reference/rewards/send-a-reward) sends a reward again, such as a reward email that didn't arrive. It's what **Resend** in My Extole uses.
+  * **Send a reward again.** [`POST /v2/rewards/{reward_id}/send`](/api-reference/rewards/send-a-reward) sends a reward again, such as a reward email that didn't arrive. It does the same as **Resend** in My Extole.
   * **Opt an email address out.** [`POST /v4/optouts`](/api-reference/optout/opt-out-an-email-address) adds an email address to your opt-out list, so it stops receiving your emails. If a person with that address exists, Extole also records a `list_optout` event for them. It needs a token with `USER_SUPPORT` access.
   * **Tie a managed access token to a component.** Set `component_ids` or `component_references` when you create a token with `POST /v4/tokens/managed`, or change them with the new `PUT /v4/tokens/managed/{access_token_id}`. The token is copied when you duplicate the component, and deleted when you remove the component from its campaign and save the campaign. That delete can't be undone. `GET /v4/tokens/managed/built` lists tokens with their names built for their component.
 
@@ -55,16 +55,16 @@ rss: true
   * **Extole AI and the Extole MCP server need Full access to change a live campaign.** Setting a campaign live, pausing, ending, scheduling, or archiving it now needs **Full access**, as publishing already did. If your AI tool works in **Build**, raise it to **Full access** for these changes.
   * A component reference setting can now select any matching component in your account, whatever its `boundary`.
   * In CSV output of the `summary`, `summary_per_campaign`, `summary_per_program`, and `summary_per_dimensions` report types, a metric you add with `mappings` or `account_mappings` is now headed with its name alone, not its name followed by `(null)`. If you read these files by column name, update the names. The values don't change.
-  * A controller or step data value created without a `scope` is now `PRIVATE`, as the [docs](/technical/integration-overview/key-concepts) already said, instead of `PUBLIC`. Set `scope` to `PUBLIC` when consumers should be able to read it.
+  * A controller or step data value created without a `scope` is now [`PRIVATE`](/technical/integration-overview/key-concepts) instead of `PUBLIC`. Set `scope` to `PUBLIC` when consumers should be able to read it.
   * [`POST /v4/erasures`](/api-reference/erasure/create-an-erasure-request) no longer rejects an email address that fails Extole's email checks. It records a `COMPLETED` erasure and erases any person under that address. Only a blank address, or one longer than 255 characters, returns `400 invalid_erasure_email`.
-  * Duplicating a component that holds an element Extole can't copy into your account returns `400 external_element_duplicate_refused`, naming the element, instead of `500`.
+  * Duplicating a component that holds an element Extole can't copy into your account returns `400 external_element_duplicate_refused`, naming the element.
 
   ### Partner Integrations {#december-2026-partner-integrations}
 
   * **Salesforce.** In the Extole app for Salesforce, the Person Card's **Referred by** lists every referrer, grouped by program. To get this update, pull the latest version from GitHub and deploy it again.
 
     Learn more about [Extole to Salesforce CRM](/technical/partners/crm/extole-to-salesforce-crm).
-  * **Shopify.** In new and upgraded Shopify integrations, if Shopify doesn't answer, or answers `429` or a `5xx`, while Extole creates a discount code, Extole retries. If the last try fails, or Shopify refuses the request, the reward is marked failed instead of staying open with no code.
+  * **Shopify.** If Shopify is busy or unavailable when Extole creates a discount code, Extole now tries again. If the code still can't be created, the reward is marked failed instead of staying open with no code. Existing integrations need an upgrade to get this.
 
   ### New in the Docs {#december-2026-new-in-the-docs}
 
@@ -137,7 +137,7 @@ rss: true
 
   ### Partner Integrations {#november-2026-partner-integrations}
 
-  * **See referred friends in Salesforce.** In the Extole app for Salesforce, the Person Card shows the friends a person referred, with each reward's status. The app can also create a separate Lead for each program and campaign, and it sends events through `/v6/async-events` to support higher volume. To get these updates, pull the latest version from GitHub and deploy it again.
+  * **See referred friends in Salesforce.** In the Extole app for Salesforce, the Person Card shows the friends a person referred, with each reward's status. The app can also create a separate Lead for each program and campaign, and it supports a higher volume of events. To get these updates, pull the latest version from GitHub and deploy it again.
 
     Learn more about [Extole to Salesforce CRM](/technical/partners/crm/extole-to-salesforce-crm).
 
@@ -270,10 +270,10 @@ rss: true
   * The Extole MCP server no longer offers `extole_docs_get`, `extole_docs_api_search`, `extole_docs_api_get`, or `extole_docs_api_reference_get`. Use `extole_docs_search` and `extole_docs_query` in their place. If you saved prompts or rules that name the old tools, update them.
   * `extole_web_fetch` in the Extole MCP server now returns a page exactly as it is served. To get a page's readable text, which `extole_web_fetch` used to return, use `extole_web_text`. If you saved prompts or rules that use `extole_web_fetch` for a page's text, update them.
   * You can't delete or archive a component that another component still references, in the same campaign or in another published or draft campaign. The request returns `400 component_reference_still_pinned`, and the error lists what still references it.
-  * **Network statistics now count everyone a person referred.** They used to read only the first 100 referral records for each person, so totals were too low for anyone with more.
-  * The report, report runner, and report type list endpoints, such as `GET /v7/report-runners`, accept `order=ASC` or `order=DESC`. These requests used to return `500`.
+  * **Network statistics now count everyone a person referred.** Totals used to be too low for people with many referrals. The endpoint is now `GET /v5/persons/{person_id}/network-stats`.
+  * The report, report runner, and report type list endpoints, such as `GET /v7/report-runners`, now accept `order=ASC` or `order=DESC`.
   * Data comparison rules in new Flow Builder campaigns ignore case, so a rule set to `gold` matches `GOLD`. Rules in earlier campaigns keep the old behavior until they're upgraded to their latest version.
-  * Reports read an event's operating system with an updated user agent parser, so some `deviceOs` values changed. Columns that use `device_type(..., mode:"OS_TYPE")` change for older events too, because they read the user agent when the report runs. Device type and browser values didn't change.
+  * Some `deviceOs` values in reports changed. Columns that use `device_type(..., mode:"OS_TYPE")` change for older events too. Device type and browser values didn't change.
 
   ### Partner Integrations {#september-2026-partner-integrations}
 
@@ -329,7 +329,7 @@ rss: true
   * The Extole MCP server no longer offers `extole_program_growth_forecast_get`. Use `extole_program_growth_forecast_skill` in its place. If you saved prompts or rules that name the old tool, update them.
   * A client key name must be unique among your active keys. Creating, updating, or unarchiving a key with a name an active key already uses returns `400 client_key_duplicate_name`.
   * A share link `key` can be at most 255 characters. A longer key returns `shareable_key_length_out_of_range`: `400` when you create or update a shareable with [`/v5/persons/{person_id}/shareables`](/api-reference/persons/create-a-person-shareable), and `403` from `/api/v6/me/shareables` in the Consumer to Extole API.
-  * Scheduled reports whose time range is set to `LAST_REPORT_RUN` now cover exactly their schedule slot. Before, each run's range ended at the moment the report ran, so consecutive reports overlapped by a few minutes and events in that window appeared in both.
+  * Scheduled reports whose time range is set to `LAST_REPORT_RUN` now cover exactly their scheduled period. Before, consecutive reports could overlap by a few minutes, so the same event could appear in both.
 
   ### Partner Integrations {#august-2026-partner-integrations}
 

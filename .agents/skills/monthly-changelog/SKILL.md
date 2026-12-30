@@ -52,7 +52,7 @@ Then score it:
 - A breaking change that affects one client stays out. Name it in the notes, so that someone can tell
   that client. If you cannot tell how many clients use what changed, score it and ask the approver.
 - A fix that changes numbers clients have already seen goes in with at least one line. Say which
-  numbers changed and what was wrong before. Do not hold it.
+  numbers changed and whether they were too high or too low. Do not hold it.
 
 The score is a guide. When you move an item against it, say why in the notes.
 
@@ -99,15 +99,17 @@ state what the product does, and report the page in the notes.
 
 Write to [`.mintlify/AGENTS.md`](../../../.mintlify/AGENTS.md). In addition:
 
-- Say what the reader can do now, then where to find it. Leave out a start date unless the reader
-  needs it to act.
+- Say what the reader can do now, then where to find it. Leave out how Extole built or fixed it, and
+  any release date the reader does not need to act on. When existing accounts, campaigns or rules do
+  not get a change, say so in one plain sentence with no date, such as "Existing accounts can request
+  an upgrade."
 - Put each "Learn more" link on its own line. Link to a page that describes the feature as it is today.
 - List each change once. A change with both a My Extole side and an API side can appear in both
   entries, written for each reader.
 
-**Product Updates** order: Extole AI, in any month that has an update to it, then updates that most
-marketers can use, then updates for clients of one product, then **Partner Integrations**, then
-**Also New** for the one-line items, then **In Beta**. When two are equally useful, the higher score
+**Product Updates** order: **Extole AI Updates**, under that same heading in any month that has one,
+then updates that most marketers can use, then updates for clients of one product, then
+**Partner Integrations**, then **Also New** for the one-line items, then **In Beta**. When two are equally useful, the higher score
 goes first.
 
 **Technical Updates** sections, in order, leaving out an empty one: **New**, **Deprecated**,
