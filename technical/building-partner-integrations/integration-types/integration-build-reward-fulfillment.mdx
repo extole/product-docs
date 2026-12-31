@@ -369,10 +369,12 @@ Create the client key only once the partner's secret exists — for certificate 
 | Response | Cause | What to do |
 | :------- | :---- | :--------- |
 | Schema validation rejects an array item | The template has no `rewardSupplierId` setting, which the platform reward-supplier type requires. | Add it; `GET /v1/component-types/$TYPE_NAME` shows what a type requires. |
-| Malformed JSON on the `variables` property | A setting used a type outside the platform vocabulary, such as `DECIMAL` or `DOUBLE`, or `enum_values` instead of `allowed_values`. | Use a platform type. |
+| `invalid_json_malformed` on `variables` | A setting uses an unsupported type, such as `DECIMAL` or `DOUBLE`. | Use a supported type, such as `INTEGER` for whole numbers. |
+| `invalid_json_unrecognized_property` on `enum_values` | An `ENUM` setting uses `enum_values` to list the choices. | Rename the property to `allowed_values`. |
 | Unrecognized property | The create body used `elements` or `webhook_filters`. | Both are build-layer syntax; create those resources separately. |
 | `invalid_component_reference` | A reward supplier, webhook, or subscription referenced a component in an unpublished campaign. | Publish once, then create the resource. |
-| `access_denied` on the subscription | `client_id` names a client the token is not authenticated as. | Read this account's identifier from `GET /v2/me`. |
+| `access_denied` on the subscription | `client_id` names a client that doesn't exist. | Use your account's `client_id` from `GET /v2/me`. |
+| `missing_required_grant` on the subscription | `client_id` names another client that hasn't granted your account access. | For a support campaign in your own account, use your own `client_id`. Otherwise, request a component grant from the other client. |
 | `webhook_missing_name` | The webhook body had no `name`. | Set `name`. It is not defaulted from the URL or the type. |
 | `variable_value_invalid_type` | `reportColumnsMapping` was sent as an object. | Send it serialized to an escaped JSON string. |
 | `campaign_build_failed` naming a variable | A buildtime expression iterated a Java collection without `Java.from`. Settings are evaluated during the create, so the whole component is refused. | Wrap every collection in `Java.from`. |
