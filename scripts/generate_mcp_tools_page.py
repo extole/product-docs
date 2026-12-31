@@ -50,7 +50,7 @@ CATEGORIES = (
     ("Documentation", ("extole_docs_",)),
     ("Test Emails", ("extole_test_email_",)),
     ("Support and Feedback", ("extole_ticket_", "extole_intercom_", "extole_feedback_", "extole_notification_")),
-    ("Web and Files", ("extole_web_", "extole_asset_")),
+    ("Web and Files", ("extole_web_", "extole_asset_", "generate_image")),
     ("Platform Status", ("extole_status_",)),
     ("Conversation", ("extole_agent_", "extole_conversation_", "extole_tool_result", "extole_time_", "extole_python_")),
 )
@@ -60,9 +60,9 @@ SKILLS = "Skills"
 AGENT_MODE_LABELS = {"ASK": "Ask", "BUILD": "Build", "FULL_ACCESS": "Full access"}
 AGENT_MODE_ORDER = tuple(AGENT_MODE_LABELS)
 
-INTERNAL_TERMS = re.compile(r"\b(langfuse|jira|confluence|slack|beep boop|ENG|PROD|v8|v9|v10)\b", re.IGNORECASE)
-
 AGENT_MODE_OVERRIDES = {"extole_tool_call": "The mode of the tool it calls"}
+
+INTERNAL_TERMS = re.compile(r"\b(langfuse|jira|confluence|slack|beep boop|ENG|PROD|v8|v9|v10)\b", re.IGNORECASE)
 
 DESCRIPTION_OVERRIDES = {
     "extole_tool_call": "Call a tool that `extole_tool_search` returned, by name.",
@@ -238,8 +238,6 @@ def render(direct: list[dict], callable_tools: list[dict], read_only_hints: dict
     for tool in listed:
         by_category.setdefault(category(tool), []).append(tool)
     order = [name for name, _ in CATEGORIES] + [INVESTIGATIONS, SKILLS]
-    tool_count = sum(len(tools) for name, tools in by_category.items() if name != SKILLS)
-    skill_count = len(by_category.get(SKILLS, []))
 
     lines = [
         "---",
@@ -252,20 +250,22 @@ def render(direct: list[dict], callable_tools: list[dict], read_only_hints: dict
         "# Overview",
         "",
         "The Extole MCP server at `https://mcp.extole.com` gives your AI tool a small set of tools directly,",
-        f"and reaches {tool_count} more tools and {skill_count} skills through `extole_tool_search` and `extole_tool_call`.",
-        "Your AI tool searches for the tool that fits your request, then calls it by name. The tables below list",
-        "every tool it can reach, grouped by category.",
+        "and reaches many more tools and skills through `extole_tool_search` and `extole_tool_call`.",
+        "Your AI tool searches for the tool that fits your request, then calls it by name.",
+        "",
+        "The tables below list the tools your AI tool can reach, grouped by category. Extole adds tools often,",
+        "so search returns the current set.",
         "",
         "Every tool runs under your own Extole permissions, in the client you select with `extole_client_select`.",
         "",
         "Use the columns to understand how each tool behaves:",
         "",
         "- **Read only**: the tool only reads data and does not change your Extole account.",
-        "- **Agent mode**: the lowest agent mode the conversation needs before the tool runs. **Ask** reads data",
-        "  and creates new records without changing existing ones, **Build** also changes drafts, and",
-        "  **Full access** also publishes, issues rewards, and administers the account. Your AI tool raises the",
-        "  mode with `extole_agent_mode_set` when a request needs it. A tool that calls the Extole API needs the",
-        "  mode of the API request it sends.",
+        "- **Agent mode**: the lowest agent mode the conversation needs before the tool runs. **Ask** reads data,",
+        "  **Build** also creates reports, files and tickets and changes drafts, and **Full access** also",
+        "  publishes, issues rewards, and administers the account. Your AI tool raises the mode with",
+        "  `extole_agent_mode_set` when a request needs it. A tool that calls the Extole API needs the mode of",
+        "  the API request it sends.",
         "",
         "## Tools Your AI Tool Sees Directly",
         "",

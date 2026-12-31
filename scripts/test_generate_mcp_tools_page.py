@@ -65,7 +65,13 @@ class RenderTest(unittest.TestCase):
         self.assertIn("| `extole_campaign_duplicate` | Get a thing. |  | Build |", page)
         self.assertIn("| `extole_rest_post` | Get a thing. |  | Ask to Full access, by request |", page)
         self.assertIn("| `extole_tool_search` | Get a thing. | ✅ | Ask |", page)
+        self.assertIn("| `extole_tool_call` | Call a tool that `extole_tool_search` returned, by name.", page)
         self.assertIn("| The mode of the tool it calls |", page)
+
+    def test_the_overview_names_search_and_one_call_tool(self):
+        page = render(DIRECT, [tool("extole_campaign_list")], {})
+        self.assertIn("through `extole_tool_search` and `extole_tool_call`", page)
+        self.assertNotIn("extole_tool_call_", page)
 
     def test_lists_a_directly_exposed_tool_once(self):
         page = render(DIRECT, [tool("extole_tool_search", tags=())], {})
