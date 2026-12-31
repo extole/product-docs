@@ -232,7 +232,7 @@ if (targetSteps.length) {
 Publish the campaign once before creating any webhook whose name or URL expression calls `context.getComponent()`, and create those webhooks with `component_ids` naming the integration component. The reshape cannot complete without that publish, so get any release approval first.
 
 <Warning>
-A published integration campaign has no supported route back to a draft: there is no stop or unpublish action, and archiving takes the integration out of use entirely.
+You can't unpublish an `INTEGRATION` campaign to return it to draft. If you try to stop it, Extole returns `non_marketing_state_change` and the campaign stays live. Archiving the campaign takes the integration out of use.
 </Warning>
 
 Publishing validates every webhook the campaign already owns, so keep a valid placeholder host in any account-URL setting that feeds a webhook URL. The maintained source's own default is one. Set `enabled` to `false` while a webhook points at that placeholder — enabled, it sends live program data to a host that should never receive it, unsigned when the client key is also missing. Enabling it is the step that puts the partner connection into service.
@@ -309,7 +309,7 @@ Create the webhook client key once you have the partner's API secret, then set t
 | `missing_request_body` | The duplicate request had no body. | Send a JSON object with at least one property, such as `component_display_name`. |
 | Unrecognized property | The body used `display_name`. | Use `component_display_name`. |
 | `invalid_null` | `target_campaign_id` was sent as null. | Omit the attribute. An install creates a new campaign by leaving it off. |
-| `invalid_component_reference` | A webhook calling `context.getComponent()` was created before the campaign was published. | Publish once, then create the webhook with `component_ids`. |
+| `invalid_component_reference` | An ID in the webhook's `component_ids` doesn't match a component in a published campaign. | Check the integration component ID. If the component is still in draft, publish the campaign before creating the webhook. |
 | Campaign validation rejects the publish | An account-URL setting that feeds a webhook URL is empty or not a valid host. | Keep a valid placeholder host there. |
 | Webhook setting evaluates to `null` | The `WEBHOOK_ID` expression filters on a tag no webhook carries, or several webhooks share the tag and `[0]` is arbitrary. | Give each webhook its own purpose tag. |
 | The installed component is the wrong source | The listing returns the maintained source plus copies installed in client accounts, in no reliable order. | Choose the Extole-owned source by owner and type. |
