@@ -71,8 +71,13 @@ accounts.
 
 - `time_interval` is one parameter carrying both ends of the window, in the form
   `time_interval=<from>/<to>`. Separate start and end parameters are ignored.
-- `success_only` defaults to `true`, so an unqualified count is the count of successfully
-  fulfilled rewards, not of all rewards. Pass `success_only=false` to include the rest.
+- `success_only` applies only together with `state`. Without `state`, the list holds every reward,
+  whatever its state. With `state`, the default of `true` compares `state` with the reward's latest
+  successful state change. Pass `success_only=false` to compare it with the latest attempt, successful
+  or not: `state=FULFILLED&success_only=false` includes rewards whose fulfillment is failing.
+- `limit` defaults to 100, so page with `offset` before you trust a count. See
+  [Default Page Sizes](#default-page-sizes). `GET /v5/persons/{person_id}/rewards`, which lists one
+  person's rewards, has the same default.
 - `rewardee_role` in a reward's `data` comes from the reward action. When the action sets no
   role, the platform derives it from the action's tags: a tag that contains `friend` gives
   `friend`, and any other tag gives `advocate`. To report by role, group on the journey name, which
