@@ -29,10 +29,12 @@ current state. To end or stop a campaign now, send no body.
 
 ## Schedule a Start
 
-`POST /v2/campaigns/{campaign_id}/schedule` with a `start_date` sets the start date and clears the
-campaign's pause date in the same update. A campaign with a start date and no pause date is in the
-Not Launched state, and the platform serves a Not Launched campaign as live: its live controllers
-serve traffic and its journeys continue.
+`POST /v2/campaigns/{campaign_id}/schedule` with a future `start_date` sets the start date and
+clears the campaign's pause, end, and stop dates in the same update. Until the start date arrives,
+the campaign is in the Not Launched state: it serves no live traffic, and none of its controllers
+run. This also applies to a campaign that is already live, so scheduling a new start takes it out of
+service until that date. To run a campaign before it starts,
+[test it in a sandbox](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest).
 
 To hand over from one campaign to another at a fixed time, schedule the end of the current campaign
 with `POST /end {"date": ...}` and set the new campaign live at that time. Use `/schedule` for a
