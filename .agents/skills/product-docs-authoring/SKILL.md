@@ -226,8 +226,8 @@ reading before you write: the exact label on the control, and the condition arou
 tells you **which paths already warn the reader and which leave them on their own**. That
 difference is usually the most useful sentence on the page, and no screenshot shows it.
 
-Read the condition around a field too. A block behind `isSuperUser` shows only to Extole staff, so a
-client who follows the page never finds it. Describe what a client sees, and leave out the rest.
+Read the condition around a field too. A block that only Extole staff can see never appears for a
+client who follows the page. Describe what a client sees, and leave out the rest.
 
 [#163](https://github.com/extole/product-docs/pull/163) is the worked example. The subject was
 publishing a campaign that is not live yet, and the flat version — "remember to publish" — is
