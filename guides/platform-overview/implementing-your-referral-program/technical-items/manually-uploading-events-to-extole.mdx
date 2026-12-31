@@ -39,18 +39,24 @@ Each row should represent a single event tied to a participant’s email address
 
 #### Attributing the Event to a Program
 
-An uploaded event that carries no program label is still processed, but it isn't attributed to a campaign. On the **User Support** page it appears with no program, no campaign, and no journey, at **Quality = NONE**, and no reward rule evaluates it.
+Name the program in the file, so that each event goes to the program you mean. The column to add depends on your account's targeting version. [What Happens When a Campaign Is Paused](/guides/programs-and-campaigns/managing-campaigns/what-happens-when-a-campaign-is-paused) says how to find out which version your account uses.
 
-To attribute the event, add a `required_labels` column and set it to your program label. Find the program label on the **Programs** page.
-
-| Column | Example | Description |
+| Targeting version | Column | Value |
 |---|---|---|
-| `event_name` | `outcome` | The event name your campaign listens for. |
-| `email` | `jane@example.com` | The participant's email address. |
-| `required_labels` | `offer` | The program label of the program the event belongs to. |
+| V4, the default for new accounts | `journey.campaign_id` | The ID of the campaign the event belongs to. |
+| V4, the default for new accounts | `journey.label` | The program label, when any campaign in the program can take the event. |
+| V3 | `required_labels` | The program label of the program the event belongs to. |
+
+Find the program label on the **Programs** page.
+
+With V4 targeting, `required_labels` doesn't choose the program. Extole tries the campaign or program you name in `journey.campaign_id` or `journey.label` first. If the person doesn't qualify there, another live campaign that has the same business event can take the event.
+
+If the campaign's entry rules compare a field on the event, add a column for that field too, with the value the rule expects.
+
+When no campaign takes an event, it appears on the **User Support** page with no program, no campaign, and no journey, at **Quality = NONE**, and no reward rule evaluates it. Upload a few rows first, and check on **User Support** which program each person joined before you upload the rest.
 
 <Warning>
-`program_label` is not a column Extole reads. Attribution comes from `required_labels`, `labels`, or `campaign_id`. A header with any other name is treated as ordinary event data, so the upload succeeds, no error is reported, and the event arrives unattributed.
+Extole doesn't use a `program_label` column to choose the program. It treats that column as ordinary event data, so the upload succeeds and no error is reported, but the event can arrive with no program or in a different one.
 </Warning>
 
 For a worked example, see [How to Set Up a Reward for Action Offer Program](/guides/programs-and-campaigns/other-acquisition-and-engagement-programs/how-to-set-up-a-reward-for-action-offer-program).
@@ -87,7 +93,7 @@ A batch job reports one of these statuses, on the **Batch Jobs** page and on `GE
 | `PENDING` | Submitted. The job has not reached `IN_PROGRESS` yet. It may be waiting to be picked up, or picked up and waiting to begin. |
 | `IN_PROGRESS` | A processor has claimed the job and is reading your file. |
 | `DISPATCHING` | Rows have been read and the events are being sent into your program. |
-| `DONE` | Every row was processed. `success_rows` and `failed_rows` are final. |
+| `DONE` | Every row was processed. `success_rows` and `failed_rows` are final. A processed row isn't a reward: each event still has to pass the campaign's quality and reward rules, so compare the rewards issued with the rows you sent. |
 | `FAILED` | Processing stopped. When the response includes `error_code` and `error_message`, they say why. |
 | `CANCELED` | The job was canceled before it finished. |
 | `EXPIRED` | A finished job (`DONE`, `FAILED`, or `CANCELED`) that has passed the age at which Extole expires finished jobs. By default that age is 90 days from when the job was created. |
@@ -101,5 +107,5 @@ To cancel or delete a batch job through the API, see [General File Uploads](/tec
 ## Best Practices
 
 - Always test with a small CSV file before uploading a large batch.
-- Double-check event names to ensure they exactly match the expected values in Extole.
+- Use the event name listed under the business event's [**Triggered By**](/guides/flow-campaigns/how-to-set-up-triggered-by), not the name of the business event itself.
 - Confirm required headers for the specific flow to avoid processing errors.
