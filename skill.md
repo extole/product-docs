@@ -9,7 +9,7 @@ description: "Use when working with Extole, the offer management platform:
   streams."
 metadata:
   mintlify-proj: extole
-  version: "1.2"
+  version: "1.3"
 ---
 
 ## Product summary
@@ -66,7 +66,7 @@ Token creation: `POST /v4/tokens`; managed tokens via `POST /v4/tokens/managed` 
 4. **Make the smallest change.** Use settings, send only the fields you change where the endpoint keeps omitted fields, and promote an inherited setting before you set its values (see How the APIs behave).
 5. **Test in a sandbox.** Send a full test journey (for a referral program: share, click, signup, conversion) to a campaign preview or campaign sandbox. Use test email addresses. Cancel schedules started by test events.
 6. **Verify the result.** Read the object back, check the built value, and for events, trace the input event → step → person's rewards.
-7. **Publish only when asked** (or when the user has authorized it). Pausing keeps the draft; publishing makes it live.
+7. **Publish only when asked** (or when the user has authorized it). Pausing keeps the draft. Check the start date and `state` separately from `is_published`. See [Campaign States Over REST](/technical/platform-integrations/rest-apis/campaign-states-over-rest#publish-and-launch-a-campaign) to choose a launch request.
 
 ## How the APIs behave
 
