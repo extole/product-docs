@@ -40,8 +40,12 @@ lists the default `limit` of common endpoints, and the endpoints that page diffe
 | `GET /v2/persons/{person_id}/steps` | Not paged | Takes no `limit`, and a long history comes back short. Use the `/v5` endpoint when a count matters. |
 | `GET /v1/components/built` | 1000 components, sorted by name | `offset` is honored; page until a short page. An unpaged read stops partway through the alphabet. |
 | `GET /v2/emails` | Honors `limit` | `offset` and `zone_name` are not filters. Fetch one page with a large `limit`, then filter by zone and de-duplicate on `email_id` yourself. |
-| `GET /v7/report-runners` | All runners | Filter by tag with `having_all_tags` or `having_any_tags`. The `tags` field on a runner can read as empty while the tag filter still matches it. |
-| `GET /v2/schedules` | 100 rows | `limit` accepts up to 1000. `scheduled_execution_date_from` defaults to now, so set the window explicitly to read past schedules. Narrow by `schedule_name` to page a large set. |
+| `GET /v7/report-runners` | 100 runners, newest first | Pass `limit` and page with `offset`. Filter by tag with `having_all_tags` or `having_any_tags`. The `tags` field on a runner can read as empty while the tag filter still matches it. |
+| `GET /v2/schedules` | 100 rows | `limit` accepts up to 1000. A higher value returns 100 rows. There is no `offset`: to read a large set, split the time window until each part returns fewer rows than `limit`. With no dates, the window runs from one hour ago to one day ahead, or to 30 days ahead when you filter by person. |
+| `GET /v5/persons` | Matching people | Finds people by an identity key value or a person key. With neither, the list is empty, whatever the account holds. |
+| `GET /v1/audiences/{audience_id}/members` | 1000 members | One page isn't the size of the audience. For the size, read `active_members_count` from `GET /v1/audiences/{audience_id}/stats`. |
+| `GET /v6/reward-suppliers` | Active suppliers | Pass `include_archived=true` to include archived suppliers. `GET /v6/reward-suppliers/built` also takes `include_disabled`. A read by ID answers `reward_supplier_not_found` for an archived supplier. |
+| `GET /v6/notifications` | Recent notifications | Lists the notifications that matched your own subscriptions, so an empty list doesn't mean that nothing was raised. To find one kind of alert, pass its name in `having_all_tags`, which matches names as well as tags. |
 | `GET /v2/campaigns` | Active campaigns | Pass `include_archived=true` to include archived campaigns. See [Campaign States Over REST](/technical/platform-integrations/rest-apis/campaign-states-over-rest) for what an archived campaign contains. |
 
 A count that is the same round number for every record you fetched, such as exactly 20 or exactly
