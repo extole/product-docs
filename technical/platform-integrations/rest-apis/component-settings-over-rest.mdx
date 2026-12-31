@@ -22,6 +22,11 @@ value. Use the raw listing to find candidate settings, then read each one's buil
 A value written as a runtime template, such as `{{variable}}`, keeps that form in the built view
 and resolves when the page renders.
 
+An inherited build-time expression is worked out on the component that declares it, with that
+component's settings and assets. If you set your own company name on a component, an inherited
+heading whose expression reads the company name still shows the parent's. To make the expression use
+your component's settings, give the setting that holds it a `LOCAL` value with the same expression.
+
 ## Change an Inherited Setting
 
 To give an `INHERITED` setting a value of its own, send two `PUT` requests to the setting, in
@@ -39,6 +44,35 @@ translatable setting takes locale keys only; a `default` key returns `default_ke
 
 An `IMAGE` setting inherited from a parent component points at an asset the parent owns. Upload the
 image to the child component first, then promote the setting and point it at the child's asset.
+
+## Write to the Version You Read
+
+When somebody else might be editing the campaign, put the version you read in the path of your
+write:
+
+```text
+PUT /v2/campaigns/{campaign_id}/version/{version}/components/{component_id}/settings/{setting_name}
+```
+
+If the campaign was saved after you read it, Extole refuses the write with
+`campaign_stale_version`. Read the campaign again, check what changed, and then decide whether to
+send your change. Without the version, your write applies to the latest version, whoever saved it.
+
+`POST /v2/campaigns/{campaign_id}/version/{version}/publish` works the same way, so you don't
+publish a change you haven't seen.
+
+## Set HTML
+
+Extole refuses an HTML setting with `variable_value_invalid_type` when the markup has a parse error,
+such as a tag that isn't closed. The earlier value stays in place. Check that the tags balance before
+you send the value.
+
+## Replace an Image File
+
+To replace an image and keep every setting that uses it, send
+`PUT /v1/components/{component_id}/assets/{asset_id}` as a multipart request with only the `file`
+part. The asset keeps its ID and name, so a setting that refers to the asset by name now shows the
+new file. Publish the campaign to make it live.
 
 ## Compare Two Image Settings
 
