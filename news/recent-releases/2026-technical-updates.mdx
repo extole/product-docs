@@ -1,0 +1,339 @@
+---
+title: "2026 Technical Updates"
+description: "What's new, changed, and deprecated in Extole for developers in 2026, newest first."
+rss: true
+---
+
+<Note>
+  For changes in My Extole and your programs, see [2026 Product Updates](/news/recent-releases/2026-product-updates).
+</Note>
+
+<Update
+  label="December"
+  rss={{
+    title: "December 2026 Technical Updates",
+    description: "Send a reward again with a new endpoint, opt an email out over the API, and tie a managed access token to a component. Also in December: AI agent and CLI sign-in in the browser, one deprecated setting field, retry no longer sending a reward again, and changes to summary report CSV columns and the default scope of data values."
+  }}
+>
+  ## December 2026 Technical Updates
+
+  **In this update**
+
+  * [New](#december-2026-new)
+  * [Deprecated](#december-2026-deprecated)
+  * [Changed Behavior](#december-2026-changed-behavior)
+  * [Partner Integrations](#december-2026-partner-integrations)
+  * [New in the Docs](#december-2026-new-in-the-docs)
+  * [In Beta](#december-2026-in-beta)
+
+  ### New {#december-2026-new}
+
+  * **Send a reward again.** [`POST /v2/rewards/{reward_id}/send`](/api-reference/rewards/send-a-reward) sends a reward again, such as a reward email that didn't arrive. It does the same as **Resend** in My Extole.
+  * **Opt an email address out.** [`POST /v4/optouts`](/api-reference/optout/opt-out-an-email-address) adds an email address to your opt-out list, so it stops receiving your emails. If a person with that address exists, Extole also tries to record a `list_optout` event for them. It needs a token with `USER_SUPPORT` access.
+  * **Tie a managed access token to a component.** Set `component_ids` or `component_references` when you create a token with `POST /v4/tokens/managed`, or change them with the new `PUT /v4/tokens/managed/{access_token_id}`. The token is copied when you duplicate the component, and deleted when you remove the component from its campaign and save the campaign. That delete can't be undone. `GET /v4/tokens/managed/built` lists tokens with their names built for their component.
+
+    Read the [API reference](/api-reference/authentication/update-a-managed-access-token).
+  * **Sign in from an AI agent.** An AI agent such as Claude Code, Codex, or Cursor can sign you in to Extole with the OAuth 2.0 device authorization grant. You open the link the agent gives you, sign in, choose the account, and click **Allow**, and the agent gets a token that acts as you, with your permissions. If you have no Extole account, you can create a trial account during sign-in.
+
+    Learn how to [sign in from an AI agent](/technical/extole-ai-tools/agent-sign-in).
+  * **Sign in to the Extole CLI in your browser.** `extole auth login` now opens Extole's sign-in in your browser, and asks which account to use unless you pass `--account`. `--token` still saves a token you created. To get it, install the latest version with `npm install -g @extole/cli`.
+
+    Read the [Extole CLI README](https://github.com/extole/extole-cli#readme).
+
+  ### Deprecated {#december-2026-deprecated}
+
+  `boundary` on `COMPONENT_REFERENCE` and `COMPONENT_REFERENCE_LIST` component settings is deprecated. It's still accepted and returned, but it has no effect. Use `component_type` and `selectable_filters` to narrow the components a reference can select.
+
+  Read the [API reference](/api-reference/components/create-a-component-setting).
+
+  ### Changed Behavior {#december-2026-changed-behavior}
+
+  * **Retry no longer sends a reward again.** [`POST /v2/rewards/{reward_id}/retry`](/api-reference/rewards/retry-a-reward) now retries only a reward that is earned or that failed. A retry on a reward that was already fulfilled or sent returns `400 reward_in_not_retryable_state`. To send a sent reward again, use `POST /v2/rewards/{reward_id}/send`, which works for custom, manual coupon, Salesforce coupon, and Tango gift card rewards.
+  * **Extole AI and the Extole MCP server need Full access to change a live campaign.** Setting a campaign live, pausing, ending, scheduling, or archiving it now needs **Full access**, as publishing already did. If your AI tool works in **Build**, raise it to **Full access** for these changes.
+  * In CSV output of the `summary`, `summary_per_campaign`, `summary_per_program`, and `summary_per_dimensions` report types, a metric you add with `mappings` or `account_mappings` is now headed with its name alone, not its name followed by `(null)`. If you read these files by column name, update the names. The values don't change.
+  * A controller or step data value created without a `scope` is now [`PRIVATE`](/technical/integration-overview/key-concepts) instead of `PUBLIC`. Set `scope` to `PUBLIC` when consumers should be able to read it.
+  * [`POST /v4/erasures`](/api-reference/erasure/create-an-erasure-request) no longer rejects an email address that fails Extole's email checks. It records a `COMPLETED` erasure and erases any person under that address. Only a blank address, or one longer than 255 characters, returns `400 invalid_erasure_email`.
+  * When `POST /v2/components/{component_id}/duplicate` or `POST /v2/components/{component_path}/-/duplicate` refuses a copy, the error now says why. A setting value that isn't valid returns `400 setting_validation_exception`, `component_id_not_accessible`, `default_key_not_allowed`, or `invalid_translatable_value` instead of `component_build_failed`, and its `parameters` name the `component_path` and `setting_name`. An element Extole can't copy into your account returns `400 component_external_element_refused`, naming the element. `POST /v1/components/{component_id}/duplicate` returns `400 external_element_duplicate_refused` instead.
+  * `GET /v2/campaigns/{campaignId}/versions` now returns a version's `start_date`, `stop_date`, `pause_date`, and `end_date` when the date falls on a whole second, such as `10:00:00`. These dates were `null` before, and were missing from the **Scheduling** column of **Version History** in My Extole.
+
+  ### Partner Integrations {#december-2026-partner-integrations}
+
+  * **Salesforce.** In the Extole app for Salesforce, the Person Card's **Referred by** lists every referrer, grouped by program. To get this update, pull the latest version from GitHub and deploy it again.
+
+    Learn more about [Extole to Salesforce CRM](/technical/partners/crm/extole-to-salesforce-crm).
+  * **Shopify.** If Shopify is busy or unavailable when Extole creates a discount code, Extole now tries again. If the code still can't be created, the reward is marked failed instead of staying open with no code. Existing integrations need an upgrade to get this.
+
+  ### New in the Docs {#december-2026-new-in-the-docs}
+
+  * The API Reference has a [Feature Building Blocks APIs](/api-reference/feature-building-blocks-apis) section for the campaign controllers, triggers, and actions beneath a component's settings. It replaces the Management Expert API pages.
+  * New guides cover [event streams over REST](/technical/platform-integrations/rest-apis/event-streams-over-rest), [the cookie consent policy](/technical/operational-tasks/security-and-compliance/cookie-consent-policy), [using a recorded value in an email](/technical/platform-integrations/rest-apis/use-a-recorded-value-in-an-email), and [how a rate metric chooses its journey start event](/technical/integration-overview/how-a-rate-metric-chooses-its-journey-start-event).
+  * New troubleshooting guides explain problems such as [a referral credited to the wrong program](/technical/troubleshooting/why-a-referral-is-credited-to-the-wrong-program), [a share form stuck in the pending state](/technical/troubleshooting/share-form-stays-on-pending), and [a Reward Bank link that opens an empty bank](/technical/troubleshooting/reward-bank-link-opens-an-empty-bank).
+
+  ### In Beta {#december-2026-in-beta}
+
+  * **Create events only for new rows.** In File Integration, turn on **Only Create Events for New Rows** on the **Event File** job, so a row that was in the previous file doesn't create an event again. Set **Key Columns** to the columns that identify a row.
+
+    Learn more about [File Integration](/technical/platform-integrations/extensions/file-integration#only-create-events-for-new-rows).
+</Update>
+
+<Update
+  label="November"
+  rss={{
+    title: "November 2026 Technical Updates",
+    description: "Copy and change a component in one request, upload SFTP files under a temporary name, and create read-only access with the VIEWER scope. Also in November: two deprecated v1 component endpoints, the removal of GET /v2/campaigns/duplicatable, and changes to reward, campaign version and MCP behavior."
+  }}
+>
+  ## November 2026 Technical Updates
+
+  **In this update**
+
+  * [New](#november-2026-new)
+  * [Deprecated](#november-2026-deprecated)
+  * [Changed Behavior](#november-2026-changed-behavior)
+  * [Partner Integrations](#november-2026-partner-integrations)
+  * [New in the Docs](#november-2026-new-in-the-docs)
+  * [In Beta](#november-2026-in-beta)
+
+  ### New {#november-2026-new}
+
+  * **Copy and change a component in one request.** Use `POST /v2/components/{component_id}/duplicate`, or name the component by path with `POST /v2/components/{component_path}/-/duplicate`. Put your changes in `overrides`. If any part fails, no copy is left behind.
+
+    Read the [API reference](/api-reference/components/duplicate-a-component-by-id).
+  * **Upload SFTP files under a temporary name.** Extole can rename each file when its upload finishes, so the final name appears only when the file is whole. Set **Temporary File Suffix** under **Advanced** in the SFTP server form, or send `temporary_file_suffix` in the API. Your automation must ignore files that end with the suffix. On a server you host, the SFTP user must be able to rename and delete files.
+
+    Learn more about [external SFTP servers](/technical/platform-integrations/files/external-sftp-servers).
+  * **Create read-only access.** The new `VIEWER` scope, which My Extole shows as **Read-only Support**, can look up people, rewards, and other data. Requests that change data are refused.
+
+    Learn more about [team members over REST](/technical/platform-integrations/rest-apis/team-members-over-rest).
+  * **Read your program's test emails from an AI tool.** Through the Extole MCP server, `extole_test_email_address_create` creates a test address for your account, and `extole_test_email_address_list` reads the emails your program sends to it.
+
+    Learn more about the [available tools](/technical/extole-ai-tools/extole-mcp-server/available-tools).
+
+  ### Deprecated {#november-2026-deprecated}
+
+  Two older endpoints for copying a component are deprecated. Both still work, and no removal date is set, so you don't need to change anything today.
+
+  * `POST /v1/components/{component_id}/duplicate` copies a component.
+  * `POST /v1/components/{component_id}/settings/{setting_name}/add-component` copies a component into a socket.
+
+  Use `POST /v2/components/{component_id}/duplicate` in place of both. Its request and response fields are different, so check the API reference before you switch.
+
+  If you use `add-component`, the ID in the URL changes too. The old URL names the component that receives the copy. The new URL names the component you're copying.
+
+  Read the [API reference](/api-reference/components/duplicate-a-component-by-id).
+
+  ### Changed Behavior {#november-2026-changed-behavior}
+
+  * **`GET /v2/campaigns/duplicatable` was removed on November 19.** Requests to it return `400 invalid_campaign_id`. To find a template or component to copy, call `GET /v1/components/duplicatable/summaries`, which returns one short row per component instead of whole campaigns. To copy a whole campaign, send the row's `campaign_id` to `POST /v2/campaigns/{campaignId}/duplicate`.
+
+    Learn how to [find components over REST](/technical/platform-integrations/rest-apis/find-components-over-rest).
+  * When you mark a [custom reward fulfilled](/api-reference/rewards/mark-custom-reward-fulfilled), the reward link and image must be valid HTTP or HTTPS URLs. Other values return `400` with `reward_link_is_an_invalid_url` or `reward_image_is_an_invalid_url`.
+  * `GET /v5/persons/{person_id}/rewards` returns the most recently updated reward first, not the most recently earned.
+  * `GET /v2/campaigns/{campaignId}/versions` returns 100 versions by default and at most 1,000 per request. A higher `limit` returns `400 max_fetch_size_1000`. Use `offset` to page.
+  * The Extole MCP server no longer offers `extole_person_journey_list`, `extole_report_type_performance_profile_list`, or `extole_report_type_performance_profile_get`. Your AI tool can read the same data with `extole_rest_get`. If you saved prompts or rules that name these tools, update them.
+
+  ### Partner Integrations {#november-2026-partner-integrations}
+
+  * **See referred friends in Salesforce.** In the Extole app for Salesforce, the Person Card shows the friends a person referred, with each reward's status. The app can also create a separate Lead for each program and campaign, and it supports a higher volume of events. To get these updates, pull the latest version from GitHub and deploy it again.
+
+    Learn more about [Extole to Salesforce CRM](/technical/partners/crm/extole-to-salesforce-crm).
+
+  ### New in the Docs {#november-2026-new-in-the-docs}
+
+  * New guides cover [sandboxes](/technical/integration-overview/sandboxes), [testing a campaign draft](/technical/platform-integrations/rest-apis/test-a-campaign-draft-over-rest), [upgrading components](/technical/platform-integrations/rest-apis/component-upgrades-over-rest), and [PGP encryption for SFTP files](/technical/platform-integrations/files/pgp-encryption).
+  * The docs now state [event submission limits](/api-reference/getting-started/common-errors): 30 requests per client per minute for `POST /v6/events`. Use `POST /v6/async-events` for higher volume. The limit itself hasn't changed.
+
+  ### In Beta {#november-2026-in-beta}
+
+  * **See files that didn't start a job.** In File Integration, open **Job History** and turn on **Show unmatched files** to list files whose names didn't match any job. To get the list from the API, send `include_not_triggered=true` to `GET /v6/jobs/history`.
+
+    Learn more about [File Integration](/technical/platform-integrations/extensions/file-integration).
+  * **Look up trigger event requests.** The Feature Specific APIs reference now shows the request and response for sending each type of trigger event. These operations use the existing event endpoints, and each one works only when its feature is installed in your campaign.
+
+    Read the [Feature Specific APIs overview](/api-reference/feature-specific-apis).
+</Update>
+
+<Update
+  label="October"
+  rss={{
+    title: "October 2026 Technical Updates",
+    description: "Read a reward's code, link, instructions, and image from separate fields, and use new ways to find and connect components. Also in October: one deprecated token endpoint, two fields that custom reward requests no longer accept, the removal of the older GET /v4/persons endpoints, and changes to the MCP server and one report."
+  }}
+>
+  ## October 2026 Technical Updates
+
+  **In this update**
+
+  * [New](#october-2026-new)
+  * [Deprecated](#october-2026-deprecated)
+  * [Changed Behavior](#october-2026-changed-behavior)
+  * [Partner Integrations](#october-2026-partner-integrations)
+  * [New in the Docs](#october-2026-new-in-the-docs)
+  * [In Beta](#october-2026-in-beta)
+
+  ### New {#october-2026-new}
+
+  * **Read a reward's code or link from its own field.** Rewards now have separate `code`, `link`, `instructions`, and `image` fields in the Server to Extole API and in reward webhooks. Reward webhooks also include `expiry_date`. You can filter `GET /v2/rewards` by `code` or `link`, and send the new fields when you mark a custom reward fulfilled.
+
+    Learn more about [reward webhooks](/technical/platform-integrations/webhooks/reward-webhooks).
+  * **Find and connect components.** `GET /v1/components` can list a component's children with `parent_component_id`, and find the components that use an audience with `external_element=AUDIENCE:<audience_id>`. You can also [add components to a reference list](/api-reference/components/add-components-to-a-component-reference-list) without resending the whole list, and [connect a component to an origin](/api-reference/components/connect-a-component-to-an-origin), so it can take that origin's later upgrades. The two components must have the same structure.
+
+    Learn how to [find components over REST](/technical/platform-integrations/rest-apis/find-components-over-rest).
+  * **Declare the events your campaigns can select.** New Flow Builder campaigns use **Triggered By** to choose the event that starts each business event, reward, and call-to-action. Declare the events your website, app, or backend sends in **Partners** > **Extensions**, so your marketing team can select them.
+
+    Learn how to [set up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by).
+  * **Do more from the Extole CLI.** Manage SFTP destinations and client keys, export components, and change which components a setting refers to. To get these commands, install the latest version with `npm install -g @extole/cli`.
+
+    Read the [Extole CLI README](https://github.com/extole/extole-cli#readme).
+  * **Group a report by hour.** Set the period of the [Program and Campaign Events Summary report](/guides/dashboards-and-reporting/report-types/recommended-reports/program-and-campaign-events-summary-report) to `HOUR`.
+  * **Create a share link without a label.** `label` is now optional in [`POST /v5/persons/{person_id}/shareables`](/api-reference/persons/create-a-person-shareable).
+
+  ### Deprecated {#october-2026-deprecated}
+
+  `DELETE /v4/tokens/{token}` is deprecated. It still works, and no removal date is set, so you don't need to change anything today.
+
+  Use `DELETE /v4/tokens` in its place. It invalidates the access token that you send in the request's authorization.
+
+  Read the [API reference](/api-reference/authentication/invalidate-current-access-token).
+
+  ### Changed Behavior {#october-2026-changed-behavior}
+
+  * **Custom reward requests no longer accept `face_value` and `face_value_type`.** If you send either field to `POST /v2/rewards/custom-reward/{reward_id}/fulfilled` or `POST /v2/rewards/custom-reward/{reward_id}/fulfilled_and_sent`, the request returns `400`. Remove both fields from your requests. Reward responses still include them.
+
+    Read the [API reference](/api-reference/rewards/mark-custom-reward-fulfilled).
+  * **The older `/v4/persons` endpoints were removed.** This covers the `GET /v4/persons/{person_id}` endpoints for a person's profile, shares, shareables, journeys, rewards, relationships, audience memberships, stats, and network stats. If you still call them, use the matching `/v5/persons/{person_id}` endpoints. For audience memberships, use `/v5/persons/{person_id}/memberships`. The `/v5` list endpoints for this data return 100 rows by default, so use `limit` and `offset` to page. The `/api/v4/persons/{personId}/assets` endpoints in the Consumer to Extole API haven't changed.
+
+    Learn more about [paging and filtering](/technical/platform-integrations/rest-apis/paging-and-filtering-list-endpoints).
+  * The Monitoring: Program Events Summary report (`summary_per_program`) now shows the metrics of each program's current campaign by default. To include metrics that exist only on older campaigns, set `flow_filter` to `ALL_FLOWS`.
+  * The Extole MCP server no longer offers three tools. If you saved prompts or rules that name them, update them:
+    * In place of `extole_account_overview`, use `extole_campaign_list` and `extole_component_built_list`.
+    * In place of `extole_component_source_children_list`, use `extole_rest_get` on `GET /v1/components` with `parent_component_id`.
+    * In place of `extole_data_issue_create`, use `extole_ticket_create`.
+
+    Learn more about the [available tools](/technical/extole-ai-tools/extole-mcp-server/available-tools).
+
+  ### Partner Integrations {#october-2026-partner-integrations}
+
+  * **Use Person Accounts in Salesforce.** In the Extole app for Salesforce, you can add the **Extole Person Card** to the account page, and create share links for Person Accounts on the **Manage Share Links** tab. To get these updates, pull the latest version from GitHub and deploy it again.
+
+    Learn more about [Extole to Salesforce CRM](/technical/partners/crm/extole-to-salesforce-crm).
+
+  ### New in the Docs {#october-2026-new-in-the-docs}
+
+  * New guides cover [webhook alerts and the Live View](/technical/platform-integrations/webhooks/webhook-alerts), [how Extole matches an event to a profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile), and [Campaign Monitors](/technical/platform-integrations/extensions/campaign-monitors).
+  * The guide to [verifying consumers](/technical/operational-tasks/security-and-compliance/verifying-consumers) now shows how to upload your public key in PEM format.
+
+  ### In Beta {#october-2026-in-beta}
+
+  * **Start a reward or event from a file.** Events that you send to Extole in a file can now start a business event, reward, or call-to-action. Select them in **Triggered By**. New File Integration extensions can also keep only the rows you need, and add, remove, or replace the people in an audience.
+
+    Learn more about [File Integration](/technical/platform-integrations/extensions/file-integration).
+</Update>
+
+<Update
+  label="September"
+  rss={{
+    title: "September 2026 Technical Updates",
+    description: "Many Management API validation and not-found errors now return 400 instead of 403. Also in September: a device history endpoint, a User Support access level for managed access tokens, an SFTP folder listing endpoint, new and removed Extole MCP server tools, Tango spending limit events, and File Integration updates."
+  }}
+>
+  ## September 2026 Technical Updates
+
+  **In this update**
+
+  * [New](#september-2026-new)
+  * [Changed Behavior](#september-2026-changed-behavior)
+  * [Partner Integrations](#september-2026-partner-integrations)
+  * [New in the Docs](#september-2026-new-in-the-docs)
+  * [In Beta](#september-2026-in-beta)
+
+  ### New {#september-2026-new}
+
+  * **See which devices claimed a person.** `GET /v5/persons/{person_id}/device-history` lists the devices that claimed a person's identity, and whether each one still points to that person. History starts from September 2026.
+  * **Create a managed access token for support work.** When you create a managed access token in the Security Center, set **Access Level** to **User Support** to give the token only the `USER_SUPPORT` scope. The default, **Client Admin**, works as before.
+  * **List the files in an SFTP destination.** `GET /v6/sftp-destinations/{sftpDestinationId}/entries` lists the files and folders in one of your Extole SFTP destinations.
+  * **Do more from an AI tool.** The Extole MCP server adds these tools:
+    * `extole_docs_query` reads the Extole documentation.
+    * `extole_campaign_duplicate` copies a campaign into a new draft, and `extole_reward_supplier_create` creates a reward supplier.
+    * `extole_rest_download`, `extole_rest_upload`, `extole_web_download`, and `extole_web_upload` move files between the conversation and the Extole API or a public URL.
+
+    Learn more about the [available tools](/technical/extole-ai-tools/extole-mcp-server/available-tools).
+
+  ### Changed Behavior {#september-2026-changed-behavior}
+
+  * **Validation and not-found errors from the Management API return `400` instead of `403`.** The error `code`, `message`, and `parameters` stay the same. For example, `campaign_name_already_used`, `person_not_found`, and `shareable_not_found` now return `400`. Authentication and permission errors, such as `access_denied` and `scopes_denied`, still return `403`. If your integration treats a `403` as a validation error, check the error `code` instead. The Consumer to Extole API hasn't changed.
+
+    Learn more about [common errors](/api-reference/getting-started/common-errors).
+  * The Extole MCP server no longer offers `extole_docs_get`, `extole_docs_api_search`, `extole_docs_api_get`, or `extole_docs_api_reference_get`. Use `extole_docs_search` and `extole_docs_query` in their place. If you saved prompts or rules that name the old tools, update them.
+  * `extole_web_fetch` in the Extole MCP server now returns a page exactly as it is served. To get a page's readable text, which `extole_web_fetch` used to return, use `extole_web_text`. If you saved prompts or rules that use `extole_web_fetch` for a page's text, update them.
+  * You can't delete or archive a component that another component still references, in the same campaign or in another published or draft campaign. The request returns `400 component_reference_still_pinned`, and the error lists what still references it.
+  * **Network statistics now count everyone a person referred.** Totals used to be too low for people with many referrals. The endpoint is now `GET /v5/persons/{person_id}/network-stats`.
+  * The report, report runner, and report type list endpoints, such as `GET /v7/report-runners`, now accept `order=ASC` or `order=DESC`.
+  * Data comparison rules in new Flow Builder campaigns ignore case, so a rule set to `gold` matches `GOLD`. Rules in earlier campaigns keep the old behavior until they're upgraded to their latest version.
+  * Some `deviceOs` values in reports changed. Columns that use `device_type(..., mode:"OS_TYPE")` change for older events too. Device type and browser values didn't change.
+
+  ### Partner Integrations {#september-2026-partner-integrations}
+
+  * **Tango.** When your **Maximum Per Hour** or **Maximum Per Day** gift card limit stops a reward, Extole raises a `reward_hourly_spending_limit_exceeded` or `reward_daily_spending_limit_exceeded` client event, so you can be notified.
+
+    Learn more about [Tango gift card rewards](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-tango-gift-cards).
+
+  ### New in the Docs {#september-2026-new-in-the-docs}
+
+  * New guides cover [paging and filtering list endpoints](/technical/platform-integrations/rest-apis/paging-and-filtering-list-endpoints), [setting person profile data from an event](/technical/integration-overview/set-person-profile-data-from-an-event), [debugging an inbound integration](/technical/troubleshooting/debug-an-inbound-integration), and [migrating to a new program domain](/guides/platform-overview/implementing-your-referral-program/technical-items/migrating-to-a-new-program-domain).
+  * New troubleshooting guides explain problems such as [why your site requests a zone named `blank`](/technical/troubleshooting/why-your-site-requests-a-zone-named-blank), [why a call-to-action opens a different program's share experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience), and [a campaign build that fails when you publish](/technical/troubleshooting/campaign-build-failed-when-publishing).
+
+  ### In Beta {#september-2026-in-beta}
+
+  * **Choose where File Integration looks, and turn steps off.** A **File Name Matches** trigger can watch one SFTP folder, set in **Watch Directory**. Each trigger and task also has an **Enabled** setting. In the API, job triggers and tasks take `enabled`, and **File Name Matches** triggers take `sftp_destination_id`.
+
+    Learn more about [File Integration](/technical/platform-integrations/extensions/file-integration).
+  * **Send an event when a row's date arrives.** In File Integration, a **Delayed Event** under **Trigger Events** holds each row and sends its event when the row's date arrives, or after a delay you set.
+
+    Learn more about [File Integration](/technical/platform-integrations/extensions/file-integration).
+</Update>
+
+<Update
+  label="August"
+  rss={{
+    title: "August 2026 Technical Updates",
+    description: "Expire a reward over the API, and read report type schemas. Also in August: web research tools in the Extole MCP server, one removed MCP tool, two new validation errors, a fix to scheduled reports that overlapped, two removed tabs in the Extole app for Salesforce, and a new docs site."
+  }}
+>
+  ## August 2026 Technical Updates
+
+  **In this update**
+
+  * [New](#august-2026-new)
+  * [Changed Behavior](#august-2026-changed-behavior)
+  * [Partner Integrations](#august-2026-partner-integrations)
+  * [New in the Docs](#august-2026-new-in-the-docs)
+
+  ### New {#august-2026-new}
+
+  * **Expire a reward.** [`POST /v2/rewards/{reward_id}/expire`](/api-reference/rewards/expire-a-reward) expires a reward now, and `GET /v2/rewards/{reward_id}/expirations` returns its expirations. To set or clear the date on one reward, send `expires_at` to `PUT /v2/rewards/{reward_id}`. Expired rewards have the state `EXPIRED`.
+
+    Learn how to [configure reward expiration](/guides/rewards-management/setting-up-your-rewards/how-to-configure-reward-expiration).
+  * **Read a report type's schema.** `GET /v6/report-types/schemas` lists the columns each report type returns, and `GET /v6/report-types/{id}/schema` returns one. `POST /v6/report-types/{id}/schema` works out the columns for the parameters you send, and `GET /v6/report-types/{id}/mapping-suggestions` suggests mappings. AI tools connected to the Extole MCP server can read the same schemas with `extole_report_type_schema_list` and `extole_report_type_schema_get`.
+
+    Read the [API reference](/api-reference/report-types/get-report-type-schema).
+  * **Research the web from an AI tool.** Through the Extole MCP server, `extole_web_search` searches the public web, and `extole_web_text` returns the readable text of a page.
+
+    Learn more about the [available tools](/technical/extole-ai-tools/extole-mcp-server/available-tools).
+
+  ### Changed Behavior {#august-2026-changed-behavior}
+
+  * The Extole MCP server no longer offers `extole_program_growth_forecast_get`. Use `extole_program_growth_forecast_skill` in its place. If you saved prompts or rules that name the old tool, update them.
+  * A client key name must be unique among your active keys. Creating, updating, or unarchiving a key with a name an active key already uses returns `400 client_key_duplicate_name`.
+  * A share link `key` can be at most 255 characters. A longer key returns `shareable_key_length_out_of_range`: `400` when you create or update a shareable with [`/v5/persons/{person_id}/shareables`](/api-reference/persons/create-a-person-shareable), and `403` from `/api/v6/me/shareables` in the Consumer to Extole API.
+  * Scheduled reports whose time range is set to `LAST_REPORT_RUN` now cover exactly their scheduled period. Before, consecutive reports could overlap by a few minutes, so the same event could appear in both.
+
+  ### Partner Integrations {#august-2026-partner-integrations}
+
+  * **Salesforce.** The Extole app for Salesforce no longer has the **List View** and **Manage List View** tabs. They go away when you deploy the latest version from GitHub.
+
+  ### New in the Docs {#august-2026-new-in-the-docs}
+
+  * The docs moved to a new site at docs.extole.com, with **Product Docs**, **Technical Docs**, **Guides**, **API Reference**, and **News** tabs. Links to the old docs pages take you to the new ones.
+  * New guides cover [troubleshooting audience file processing](/technical/platform-integrations/files/troubleshooting-audience-file-processing), [connecting MANTL](/technical/partners/account-opening/mantl), and, for partners, [receiving audience membership from a partner](/technical/building-partner-integrations/integration-types/partner-events-audience-membership).
+</Update>

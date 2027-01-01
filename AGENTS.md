@@ -19,6 +19,7 @@ enforces is defined there, each stated in full, so writing to it needs no other 
 - Skill: [`.agents/skills/reviewing-a-docs-pull-request/SKILL.md`](.agents/skills/reviewing-a-docs-pull-request/SKILL.md) — **load before reviewing, approving or merging a pull request here in a session, or folding two into one**: what to read from the judge and elza-bot first, and how to fold two pull requests.
 - Skill: [`.agents/skills/sweeping-the-corpus/SKILL.md`](.agents/skills/sweeping-the-corpus/SKILL.md) — **load before making one change on many pages, or correcting a fact that more than one page states**: list every hit, sort out the literals, and prove the count.
 - Skill: [`.agents/skills/docs-site-design/SKILL.md`](.agents/skills/docs-site-design/SKILL.md) — **load before changing how the site looks**: which of `docs.json`, `style.css` and `public/style.css` styles what, and the design rubric a page is scored against.
+- Skill: [`.agents/skills/monthly-changelog/SKILL.md`](.agents/skills/monthly-changelog/SKILL.md) — **load before drafting, reviewing or approving a month's entries under News > Recent Releases**: what gets in, the shape of an entry, and who approves it.
 - Rule (always-on): [`.agents/rules/product-docs-style.mdc`](.agents/rules/product-docs-style.mdc) — a short pointer to the standards file, plus three guardrails.
 
 ### Why the standards live in `.mintlify/`
