@@ -134,6 +134,10 @@ nothing. Exit 3 means a claim is `contradicted` or `partly`: rewrite that senten
 until it exits 0. A `not-in-source` claim is about data, configuration or process, so confirm it
 another way or say in the PR body that no source settles it.
 
+The source check can't read another company's product. Check each step that happens there against
+that company's current documentation, not an older page of ours. When their documentation gives no
+label for a control, describe the action instead of naming a button.
+
 When the source check has already commented on a PR, read its private record instead of guessing
 why a claim was flagged:
 
@@ -221,6 +225,9 @@ A page that tells a reader to click something in My Extole is describing
 reading before you write: the exact label on the control, and the condition around it — which
 tells you **which paths already warn the reader and which leave them on their own**. That
 difference is usually the most useful sentence on the page, and no screenshot shows it.
+
+Read the condition around a field too. A block that only Extole staff can see never appears for a
+client who follows the page. Describe what a client sees, and leave out the rest.
 
 [#163](https://github.com/extole/product-docs/pull/163) is the worked example. The subject was
 publishing a campaign that is not live yet, and the flat version — "remember to publish" — is
