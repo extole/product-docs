@@ -12,7 +12,7 @@ rss: true
   label="December"
   rss={{
     title: "December 2026 Technical Updates",
-    description: "Send a reward again with a new endpoint, opt an email out over the API, tie a managed access token to a component, and choose how each Extole MCP call is approved. Also in December: AI agent and CLI sign-in in the browser, one deprecated setting field, retry no longer sending a reward again, and changes to summary report CSV columns and step scope."
+    description: "Send a reward again with a new endpoint, opt an email out over the API, and tie a managed access token to a component. Also in December: AI agent and CLI sign-in in the browser, one deprecated setting field, retry no longer sending a reward again, and changes to summary report CSV columns and the default scope of data values."
   }}
 >
   ## December 2026 Technical Updates
@@ -29,13 +29,10 @@ rss: true
   ### New {#december-2026-new}
 
   * **Send a reward again.** [`POST /v2/rewards/{reward_id}/send`](/api-reference/rewards/send-a-reward) sends a reward again, such as a reward email that didn't arrive. It does the same as **Resend** in My Extole.
-  * **Opt an email address out.** [`POST /v4/optouts`](/api-reference/optout/opt-out-an-email-address) adds an email address to your opt-out list, so it stops receiving your emails. If a person with that address exists, Extole also records a `list_optout` event for them. It needs a token with `USER_SUPPORT` access.
+  * **Opt an email address out.** [`POST /v4/optouts`](/api-reference/optout/opt-out-an-email-address) adds an email address to your opt-out list, so it stops receiving your emails. If a person with that address exists, Extole also tries to record a `list_optout` event for them. It needs a token with `USER_SUPPORT` access.
   * **Tie a managed access token to a component.** Set `component_ids` or `component_references` when you create a token with `POST /v4/tokens/managed`, or change them with the new `PUT /v4/tokens/managed/{access_token_id}`. The token is copied when you duplicate the component, and deleted when you remove the component from its campaign and save the campaign. That delete can't be undone. `GET /v4/tokens/managed/built` lists tokens with their names built for their component.
 
     Read the [API reference](/api-reference/authentication/update-a-managed-access-token).
-  * **Choose how each Extole MCP call is approved.** The Extole MCP server has three tools that run what `extole_tool_search` finds: `extole_tool_call_read` for calls that only read, `extole_tool_call_write_safe` for calls that change a draft or create a report, a file, or a ticket, and `extole_tool_call_write` for calls that publish, delete, issue rewards, administer the account, or change something live. Each search result names the call tool to use, so in your AI tool you can allow reads and still be asked before a change. `extole_tool_call` still works.
-
-    Learn more about the [available tools](/technical/extole-ai-tools/extole-mcp-server/available-tools).
   * **Sign in from an AI agent.** An AI agent such as Claude Code, Codex, or Cursor can sign you in to Extole with the OAuth 2.0 device authorization grant. You open the link the agent gives you, sign in, choose the account, and click **Allow**, and the agent gets a token that acts as you, with your permissions. If you have no Extole account, you can create a trial account during sign-in.
 
     Learn how to [sign in from an AI agent](/technical/extole-ai-tools/agent-sign-in).
@@ -53,11 +50,11 @@ rss: true
 
   * **Retry no longer sends a reward again.** [`POST /v2/rewards/{reward_id}/retry`](/api-reference/rewards/retry-a-reward) now retries only a reward that is earned or that failed. A retry on a reward that was already fulfilled or sent returns `400 reward_in_not_retryable_state`. To send a sent reward again, use `POST /v2/rewards/{reward_id}/send`, which works for custom, manual coupon, Salesforce coupon, and Tango gift card rewards.
   * **Extole AI and the Extole MCP server need Full access to change a live campaign.** Setting a campaign live, pausing, ending, scheduling, or archiving it now needs **Full access**, as publishing already did. If your AI tool works in **Build**, raise it to **Full access** for these changes.
-  * A component reference setting can now select any matching component in your account, whatever its `boundary`.
   * In CSV output of the `summary`, `summary_per_campaign`, `summary_per_program`, and `summary_per_dimensions` report types, a metric you add with `mappings` or `account_mappings` is now headed with its name alone, not its name followed by `(null)`. If you read these files by column name, update the names. The values don't change.
   * A controller or step data value created without a `scope` is now [`PRIVATE`](/technical/integration-overview/key-concepts) instead of `PUBLIC`. Set `scope` to `PUBLIC` when consumers should be able to read it.
   * [`POST /v4/erasures`](/api-reference/erasure/create-an-erasure-request) no longer rejects an email address that fails Extole's email checks. It records a `COMPLETED` erasure and erases any person under that address. Only a blank address, or one longer than 255 characters, returns `400 invalid_erasure_email`.
-  * Duplicating a component that holds an element Extole can't copy into your account returns `400 external_element_duplicate_refused`, naming the element.
+  * When `POST /v2/components/{component_id}/duplicate` or `POST /v2/components/{component_path}/-/duplicate` refuses a copy, the error now says why. A setting value that isn't valid returns `400 setting_validation_exception`, `component_id_not_accessible`, `default_key_not_allowed`, or `invalid_translatable_value` instead of `component_build_failed`, and its `parameters` name the `component_path` and `setting_name`. An element Extole can't copy into your account returns `400 component_external_element_refused`, naming the element. `POST /v1/components/{component_id}/duplicate` returns `400 external_element_duplicate_refused` instead.
+  * `GET /v2/campaigns/{campaignId}/versions` now returns a version's `start_date`, `stop_date`, `pause_date`, and `end_date` when the date falls on a whole second, such as `10:00:00`. These dates were `null` before, and were missing from the **Scheduling** column of **Version History** in My Extole.
 
   ### Partner Integrations {#december-2026-partner-integrations}
 
