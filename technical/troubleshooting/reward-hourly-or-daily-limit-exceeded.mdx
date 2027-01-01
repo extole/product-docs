@@ -1,0 +1,55 @@
+---
+title: "Reward Hourly or Daily Limit Exceeded"
+description: "Why a reward records an unsuccessful Earned row with Reward hourly limit exceeded or Reward daily limit exceeded, how per-supplier count limits differ from gift card account spending limits, and how to retry affected rewards."
+---
+
+# Overview
+
+Every reward supplier can define a maximum number of rewards it may earn in an hour (`limit_per_hour`) and in a day (`limit_per_day`). When an incoming reward crosses either count limit, Extole records the reward with an unsuccessful **Earned** history row instead of advancing it to fulfillment.
+
+Per-supplier count limits are separate from the dollar spending limits on a gift card funding account. Both limits protect a program from unexpected volume, and each writes a different history state and message.
+
+## Supplier Count Limits vs. Gift Card Account Spending Limits
+
+| Property | Reward supplier count limit | Gift card account spending limit |
+|---|---|---|
+| Scope | One reward supplier (any reward type) | Every gift card reward sharing one funding account |
+| Unit | Number of rewards (`limit_per_hour`, `limit_per_day`) | Total dollar value (`hourly_amount_limit`, `daily_amount_limit`) |
+| Window | Current clock hour and calendar day | Rolling 60 minutes and rolling 24 hours |
+| Checked at | **Earned** | **Fulfilled** |
+| History message | `Reward hourly limit exceeded` or `Reward daily limit exceeded` | `Hourly account spending limit reached...` or `Daily account spending limit reached...` |
+| Notification | `reward_hourly_limit_exceeded` or `reward_daily_limit_exceeded` | `reward_hourly_spending_limit_exceeded` or `reward_daily_spending_limit_exceeded` |
+
+For gift card funding account spending limits, see [Gift Card Reward Fails With a Partner Error](/technical/troubleshooting/gift-card-reward-fails-with-a-partner-error).
+
+## How Supplier Count Limits Work
+
+Extole checks the supplier's hourly and daily counters when a reward is earned:
+
+1. If `limit_per_hour` is set and the supplier's count for the current clock hour exceeds it, Extole records an **Earned** row with `success` set to `false` and message `Reward hourly limit exceeded`, and sends a `reward_hourly_limit_exceeded` notification.
+2. If `limit_per_day` is set and the supplier's count for the current calendar day exceeds it, Extole records an **Earned** row with `success` set to `false` and message `Reward daily limit exceeded`, restores the hourly counter so the refused reward does not consume the hourly allowance, and sends a `reward_daily_limit_exceeded` notification.
+
+When a reward records an unsuccessful **Earned** row, it does not enter fulfillment until it is retried and passes the earn check.
+
+## Check the Supplier Limits
+
+Read the reward supplier's active limits through [Get a Built Reward Supplier](/api-reference/reward-suppliers/get-a-built-reward-supplier):
+
+- `limit_per_hour` — maximum rewards this supplier can earn in a clock hour (`null` means no hourly count limit).
+- `limit_per_day` — maximum rewards this supplier can earn in a calendar day (`null` means no daily count limit).
+
+To adjust either limit for an expected volume increase, update the supplier with [Update a Reward Supplier](/api-reference/reward-suppliers/update-a-reward-supplier).
+
+## Retry Affected Rewards
+
+Once the current hour or day rolls over — or after you raise the supplier's limit — retry each affected reward whose latest history row is an unsuccessful **Earned** state:
+
+1. Confirm the reward is unclaimed and its latest history row has state **Earned** and `success` set to `false`.
+2. Call [Retry a Reward](/api-reference/rewards/retry-a-reward) for each affected reward. Retrying a reward in an unsuccessful **Earned** state re-runs the earn limit check and, once it succeeds, advances the reward.
+3. Size the retry batch to fit within the supplier's remaining hourly and daily allowance so organic rewards from your program are not refused alongside it.
+
+## Related
+
+- [Gift Card Reward Fails With a Partner Error](/technical/troubleshooting/gift-card-reward-fails-with-a-partner-error)
+- [How to Resend Tango Rewards](/guides/rewards-management/reward-fulfillment/how-to-resend-tango-rewards)
+- [Retry a Reward](/api-reference/rewards/retry-a-reward)
