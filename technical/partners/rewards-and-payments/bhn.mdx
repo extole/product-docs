@@ -53,7 +53,7 @@ Extole calls five Hawk Marketplace endpoints, all on `https://api.blackhawknetwo
 | Order an eGift card                    | `/rewardsOrderProcessing/v1/submitEgiftIndividual`               |
 | Check the status of a submitted order  | `/rewardsOrderProcessing/v1/orderInfo/byKeys`                    |
 
-Order calls are retried over a few hours. The status check runs on a much longer schedule, escalating out to roughly a month, because physical cards are manufactured and mailed rather than delivered instantly.
+In a new BHN installation, Extole tries an order call up to six times over about a day. The status check runs on a much longer schedule, escalating out to roughly a month, because physical cards are manufactured and mailed rather than delivered instantly.
 
 The first reloadable order uses `submitOpenLoopPersonalizedIndividual` and arrives loaded. A later reward for the same person and client program number is not a second card: the request handler rewrites that call to [`submitFunding`](https://developer.blackhawknetwork.com/hawkmarketplace/reference/dosubmitfunding) and funds the card already issued. That rewrite is part of the maintained integration, not an extra webhook.
 
@@ -68,7 +68,7 @@ Both credentials sit on that component under these setting names — handlers an
 | `merchantId` | `STRING` | The Merchant ID BHN assigned this account. |
 | `clientKeyId` | `CLIENT_KEY` | The certificate-based client key Extole generates from the BHN certificates. |
 
-Create five `REWARD` webhooks, one for each endpoint above, attached to the `bhn` component. Each order webhook filters to its matching supplier variant and to `EARNED`, uses `POST`, and has retry intervals `[1800, 3600, 10800]`. The status webhook filters to all four BHN supplier variants and to `FULFILL_FAILED`; its `default_method` is `POST` and the request handler overrides the call to `GET`. Its retry intervals are:
+Create five `REWARD` webhooks, one for each endpoint above, attached to the `bhn` component. Each order webhook filters to its matching supplier variant and to `EARNED`, uses `POST`, and has retry intervals `[1800, 3600, 10800, 21600, 43200, 86400]`. The status webhook filters to all four BHN supplier variants and to `FULFILL_FAILED`; its `default_method` is `POST` and the request handler overrides the call to `GET`. Its retry intervals are:
 
 ```json
 [10800, 10800, 86400, 86400, 86400, 86400, 86400, 86400, 86400, 86400, 86400, 86400, 259200, 259200, 259200, 864000, 1296000, 2592000]
@@ -98,7 +98,17 @@ The JSON body always carries `clientProgramNumber`, `paymentType`, and `orderDet
 | Physical single-load | Recipient also has `id` (the person id) and `address` from person data `address_line1`, `address_line2`, `address_city`, `address_region`, `address_postal_code`, `address_country`. |
 | Physical reloadable | Recipient `id` is a per-person card key stored as `blackhawk.card.{cardName}.cardId`. If this person already has a non-failed reward for the same `clientProgramNumber`, rewrite the URL to `/rewardsOrderProcessing/v1/submitFunding`. That body still includes `clientProgramNumber`, `paymentType`, and `financialAccountId` when present; the `recipient` object contains only `id` (the stored card key). `amount` stays on the order detail. |
 
-The shared order response handler parses the BHN JSON. On HTTP 4xx or `responseBody.errors`, it sends `createFailedRewardCommandEventBuilder()` unless the first error code is `orderDetails.recipient.id.doesNotExist`, which returns `"RETRY"`. HTTP 5xx returns `"RETRY"`. A 2xx without errors sends `createFulfillRewardCommandEventBuilder().withSuccess(false)` — that marks the reward as processing, not delivered — and returns `"OK"`.
+The shared order response handler parses the BHN JSON. In a new BHN installation, it treats each answer as follows:
+
+| BHN's answer | What the handler does |
+| :----------- | :-------------------- |
+| A body that is empty or isn't JSON, HTTP 5xx, or HTTP 4xx without `responseBody.errors` | Returns `"RETRY"`. |
+| First error code `user.invalid`, `service.is.not.available`, or `internal.server.error` | Returns `"RETRY"`. |
+| First error code `orderDetails.recipient.id.doesNotExist` | Returns `"RETRY"`, in case the call reached BHN out of order. |
+| First error code `transaction.processing.create.conflict` on a retry | Treats the order as already placed by an earlier attempt, and marks the reward as processing. |
+| Any other error | Sends `createFailedRewardCommandEventBuilder()`. |
+
+An answer that would return `"RETRY"` on the last attempt fails the reward instead. A 2xx without errors sends `createFulfillRewardCommandEventBuilder().withSuccess(false)` — that marks the reward as processing, not delivered — and returns `"OK"`.
 
 The status request uses `context.createLegacyRequestBuilderWithDefaults()`, sets method `GET`, headers `merchantId` and `requestId` (`"S" + rewardId + "_" + attemptCount`), and URL `{webhookUrl}?requestId={rewardId}&clientProgramNumber={clientProgramNumber}`.
 
@@ -232,13 +242,11 @@ Refer to BHN's Developer Documentation for more detailed information on card ord
 
 ### How do I send a card to a corrected email address?
 
-For a BHN eGift or virtual card, correct the email on the person's profile, then click **Resend** on the reward. See [How to Change a Person's Email](/guides/rewards-management/reward-fulfillment/how-to-change-a-persons-email) and [How to Resend a Reward](/guides/rewards-management/reward-fulfillment/how-to-resend-a-reward).
+Contact [support@extole.com](mailto:support@extole.com) rather than issuing a second reward. This applies to eGift, virtual, and physical cards. **Resend** in My Extole does not ask BHN to send the card again, even after you correct the email on the person's profile.
 
-When the profile's email differs from the address the card was ordered to, Extole asks BHN to resend the card email to the profile's email. It is the same card: Extole issues no second reward and BHN places no new order. When the email has not changed, **Resend** does not ask BHN to send the card email again.
+The `SENT` state means BHN emailed or mailed the card. It does not tell you whether the recipient has used it, and used cards cannot be reversed.
 
-This works whether the original address was a typo or the recipient has since lost access to that mailbox. The `SENT` state means BHN emailed the card; it does not tell you whether the recipient has used it, and used cards cannot be reversed.
-
-Physical cards are mailed, so there is no card email to resend. For a physical card, and for a card ordered before your BHN integration was updated to resend card emails, contact [support@extole.com](mailto:support@extole.com) rather than issuing a second reward. Include:
+In your message, include:
 
 - The reward's `Partner ID`, which is the BHN order number on the Reward event.
 - The incorrect email address and the correct one.

@@ -1,0 +1,70 @@
+---
+title: "Redeemed Reward Revenue Shows Zero"
+description: "Why Friend Redeemed Reward Revenue is zero in your report: what makes a coupon reward redeemed, and which order events add their value to the metric."
+---
+
+## Overview
+
+*Friend Redeemed Reward Revenue* adds up the value of the orders on which friends used a reward. It stays at zero until an order event both marks a friend's reward redeemed and carries the order's value. This page covers the metric that comes with a refer-a-friend campaign built with Flow Builder.
+
+## What Makes a Reward Redeemed
+
+Extole marks a reward redeemed when an event your systems send identifies that reward in its data:
+
+| Event data | Value to send |
+| --- | --- |
+| `coupon_code` | The coupon code that Extole issued to the person |
+| `partner_reward_id` | The reward supplier's reference for the reward |
+
+Each one accepts a comma-separated list, for an order that used more than one code.
+
+Two things keep a reward from being redeemed this way:
+
+- **The code belongs to no reward.** A public sale code that Extole did not issue marks nothing redeemed. When every recipient gets the same code, as with the [Static Coupon extension](/guides/rewards-management/setting-up-your-rewards/how-to-reward-with-coupons#can-every-friend-get-the-same-coupon-code), the code matches only one of those rewards, so it can't show who used it.
+- **The reward's state does not allow it.** By default, only a reward that is **Fulfilled** or **Sent** can become **Redeemed**. An expired reward is never redeemed.
+
+Extole receives no redemption data from Tango or Tremendous for gift card rewards.
+
+## Which Redemptions Add Revenue
+
+A redeemed reward adds to *Friend Redeemed Reward Revenue* only when all of these are true:
+
+- The event that redeemed it is named `conversion`.
+- That event carries the order's value in `cart_value`.
+- The reward is one of the friend rewards that the campaign comes with: **Friend Reward on Share Clicked**, **Friend Reward on Signed Up**, or **Friend Reward on Converted**.
+
+For example, when the reward that holds the code is **Fulfilled** or **Sent** and is one of those three, this event redeems it and adds 129.00 to the metric:
+
+```json
+{
+  "event_name": "conversion",
+  "data": {
+    "email": "friend@example.com",
+    "partner_conversion_id": "ORDER-10482",
+    "cart_value": "129.00",
+    "coupon_code": "FRIEND-7Q4M2"
+  }
+}
+```
+
+A reward can be **Redeemed** and still add no revenue. Examples are a reward that you marked redeemed through the API, and a reward redeemed by an event with another name.
+
+## Find the Cause
+
+1. Pick an order on which you know a friend used their code.
+2. Open the friend's profile in **User Support** and find the reward that holds the code. See [Reward Details](/guides/platform-overview/exploring-my-extole/leveraging-user-support-pages#reward-details).
+3. Find the order's event and read its data. See [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration).
+4. Compare the two with this table.
+
+| What you find | What to change |
+| --- | --- |
+| The reward is not **Redeemed**, and the event has no `coupon_code` | Send the code the customer used in `coupon_code` on the order event. |
+| The reward is not **Redeemed**, and the event's code is not the reward's code | Send the code that Extole issued, not a sale code or an internal discount ID. |
+| The reward is **Redeemed**, and the event has no `cart_value` | Send the order's value in `cart_value`. |
+| The reward is **Redeemed**, and the event is not named `conversion` | Send the order as a `conversion` event. |
+
+## When You Wrote the Metric Yourself
+
+A metric shows zero when its expression names a business event that the campaign does not record. Check the name in the expression against the business events in the campaign.
+
+If the metric is missing from the dashboard instead of showing zero, check its tags. See [Which Metrics Appear on the Dashboard](/guides/platform-overview/exploring-my-extole/program-and-campaign-dashboards#which-metrics-appear-on-the-dashboard).
