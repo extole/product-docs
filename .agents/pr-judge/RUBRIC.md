@@ -341,7 +341,11 @@ example "Earlier asks from `<sha>`: E1 done, E2 open, E3 withdrawn."
 
 A sentence the judge hands the author to paste is a product claim the judge wrote, and the judge
 reads no source. Put each one in `suggestions`, with the page and the sentence it replaces. A
-quoted sentence in `send_back` that is not in the diff counts as a suggestion too.
+quoted sentence in `send_back` that is not the author's own text counts as a suggestion too.
+
+The author's own text is the diff, the pull request body, and every line that a commit on the branch
+added, even when a later commit replaced it. A quote of it in `send_back` is not a suggestion, so the
+review can show it with no source check for this commit.
 
 A quote of a sentence that an earlier ask recorded is not a suggestion, even when the author has
 removed it, because it was page text when the judge quoted it. A carried ask is not read again
