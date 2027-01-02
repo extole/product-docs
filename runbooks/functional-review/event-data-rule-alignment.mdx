@@ -66,14 +66,14 @@ For each **Event Data Comparison** rule, treat configuration as a hard contract:
 
 - **Event Data Parameter** → JSON field on inbound `event.data` (supports nested paths / JSONPath-style reads)
 - **Comparison** → apply string logic exactly as configured
-- **Value** → exact expected literal or regex pattern
+- **Value** → expected literal or regex pattern. Every comparison ignores case, including regex.
 
 Examples the review must enforce:
 
 | Graph condition | Sample must satisfy |
 |-----------------|---------------------|
 | `passed` **equals** `true` | String value `"true"` after normalization (see below) |
-| `status` **equals** `cancelled` | Exact string match — `"canceled"` is a **fail** |
+| `status` **equals** `cancelled` | Same text in any letter case: `"Cancelled"` passes, `"canceled"` is a **fail** |
 | `product_type` **contains** `subscription` | Substring match on stringified value |
 | `order_value` **is not blank** | Value present and non-empty after trim |
 | `email_domain` **does not match regex** `...@blocked.com` | Regex evaluation on stringified value |
@@ -195,7 +195,8 @@ For each sample and each rule on the manifest:
 Unless the graph rule explicitly requires otherwise:
 
 - Compare using **string form** of observed vs expected values
-- Trim whitespace before **equals** / **does not equal** unless regex says otherwise
+- Ignore case in every comparison, including regex
+- Keep leading and trailing spaces: they count in **equals** / **does not equal**
 - `true`, `"true"`, and boolean true should be noted in findings if types differ but stringify to the same result
 - Distinguish in findings:
   - **missing parameter** — key absent from `event.data`
@@ -226,7 +227,7 @@ Triggered-step gaps alone are not sufficient. Always attempt direct `event.data`
 
 ## Look for
 
-- Rule-dependent fields present but with **wrong literal value** (spelling, casing, boolean string)
+- Rule-dependent fields present but with **wrong literal value** (spelling, extra spaces, boolean string)
 - High share of samples failing the same trigger rule on the same event type
 - Client always sends a field the rule never checks (unexpected extra fields — **Watch** only if it suggests integration drift)
 - Graph expects a nested path but client sends flat structure (or vice versa)
