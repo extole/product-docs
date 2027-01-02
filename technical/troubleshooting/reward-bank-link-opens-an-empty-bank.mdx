@@ -1,6 +1,6 @@
 ---
 title: "Reward Bank Link Opens an Empty Bank"
-description: "Why the stored Reward Bank link for a collectible reward can stop showing the person's rewards after their identity value changes or the link ages, why resending the reward email does not help, and when a reward email signs a new token."
+description: "Why the stored Reward Bank link for a collectible reward can stop showing the person's rewards after their identity value changes or the link ages, why resending the reward email or replacing the rewards does not help, and when a reward email signs a new token."
 ---
 
 ## Overview
@@ -11,7 +11,9 @@ A person clicks the Reward Bank link in their reward email and the bank does not
 
 When a person earns a collectible reward, Extole builds a redemption link and stores it on the reward. When **Redemption Center URL** is a zone name, the link carries an Extole JWT (see **Update Earned Reward Emails** in the [Reward Bank Configuration Guide](/technical/platform-integrations/extensions/reward-bank/reward-bank-configuration-guide) for how **Redemption Center URL** sets the token and its validity period). The token names the person by your account's identity key, using the value it had when the reward was earned. When email is your account's identity key — the usual case — that value is the person's email address. The Reward Bank on a legacy campaign and on a Flow Builder campaign builds this stored link the same way.
 
-When the link is opened, Extole identifies the person by the identity key value in the token, and the Reward Bank lists that person's rewards. So a stored link stops showing the person's rewards in two cases:
+When **Redemption Center URL** starts with `https://`, the stored link is that address as you entered it, with no token. Use such an address only for your own page with an embedded Redemption Center. That page must verify the person itself, as [Verifying Consumers](/technical/operational-tasks/security-and-compliance/verifying-consumers) describes. If it doesn't, the bank can open without their rewards.
+
+When a link with a token is opened, Extole identifies the person by the identity key value in the token, and the Reward Bank lists that person's rewards. So a stored link stops showing the person's rewards in two cases:
 
 - **The person's identity key value changed.** When email is your account's identity key and the person changed their email after earning the reward, the token still names the old email.
 - **The token expired.** The token's validity period has passed (see **Update Earned Reward Emails** in the [Reward Bank Configuration Guide](/technical/platform-integrations/extensions/reward-bank/reward-bank-configuration-guide)).
@@ -21,6 +23,14 @@ Changing the person's email does not update links that were already sent. See [H
 ## Why Resending the Reward Email Does Not Help
 
 On a Flow Builder campaign, the reward email and the reward reminder email in the **Reward Emails** component use the link stored on the reward they are sent for. Resending the email delivers the same link, with the same token, so the bank opens the same way.
+
+## Why Replacing the Rewards Does Not Help
+
+The link no longer identifies the person, but their rewards are still on their profile. Unless they have expired, those rewards count toward the balance again as soon as the bank recognizes the person. A replacement reward has its own link and leaves the earlier link as it was. It also adds to the balance on top of the original rewards, so the person can redeem both.
+
+Leave the rewards in place, and give the person a way in that names them as they are now, such as the Redemption Center on a page where they are signed in. See [Access Reward Bank](/technical/platform-integrations/extensions/reward-bank/reward-bank-configuration-guide#access-reward-bank).
+
+Don't revoke a reward while the person is redeeming it. During a redemption, the bank holds the rewards being spent until each one is **Redeemed**, and the person can start another redemption only after that. A revoked reward can't become **Redeemed**.
 
 ## When a Reward Email Signs a New Token
 
