@@ -27,7 +27,7 @@ On the Program Performance Overview monitor, the report covers the whole quarter
 
 A low-volume series is read in combined periods, so one change can raise the same alert on two runs in a row.
 
-On the other monitors, an alert can repeat on each run while the value it measures stays past its threshold. The Webhook Volume Drop monitor is the exception: it reports each silence on two weekly runs.
+On the other monitors, an alert can repeat on each run while the value it measures stays past its threshold. The Webhook Volume Drop monitor is the exception: it reports a silence on up to two weekly runs in a row, and then not again.
 
 The report behind each monitor is a scheduled report on your account named for the monitor, for example **Program Performance Overview V3**, so the values in an alert can be checked against its latest run under **Reports**.
 
@@ -37,7 +37,7 @@ The Program Performance Overview monitor watches the referral funnel. It runs we
 
 It evaluates two scopes:
 
-- **Program level:** every metric on each program's dashboard funnel, such as promotion clicks, shares, share clicks, signups, and conversions. This includes metrics that count unwanted activity, such as blocked or test users, because the program level has no exclusions.
+- **Program level:** the count metrics on each program's dashboard funnel, such as promotion clicks, shares, share clicks, signups, and conversions. This includes metrics that count unwanted activity, such as blocked or test users. Rates and reward metrics are left out.
 - **Account level:** metrics computed across all programs. The monitor alerts on a decrease in **Outcomes** or **NTF Customer Contribution Rate (%)**. The weekly monitor can also alert on an increase in **Non-Production Steps** or **Bot Steps Rate (%)**, but its default increase sensitivity of 999 holds back nearly all of those alerts. To get them, lower **Significant Increase Sensitivity (Weekly)** for the count or **Significant Rate Increase Sensitivity (Weekly)** for the rate. The monitor never alerts on **All Steps**, **All Production Steps**, **Production Steps Rate (%)**, **All New Customers**, **New Attributed Customers**, **All Blocked Steps**, **Blocked Steps Rate (%)**, **All Bot Steps**, **All Test Steps**, or **Test Steps Rate (%)**, which it reads only as context.
 
 These account-level metrics deserve a definition:
@@ -65,7 +65,7 @@ Before the checks run, the monitor prepares each series:
 
 After the significant-change check, **Enable Seasonal Adjustment** drops the alert for a series that strongly repeats at the expected pattern length. It is on for daily runs, which have a weekly pattern, and off for weekly runs.
 
-At the program level, when every metric in a program rose from the previous period, the monitor sends no increase alert for that program.
+At the program level, when every metric the monitor reads for a program rose from the previous period, the monitor sends no increase alert for that program.
 
 ### Daily Monitoring Differences
 
@@ -83,7 +83,7 @@ Settings marked basic appear on the monitor by default; the others appear under 
 | Enable Daily Monitoring (basic) | On | Runs the daily monitor as well as the weekly one. |
 | Significant Decrease Sensitivity (basic) | −25 | The score a drop in a count metric or in **NTF Customer Contribution Rate (%)** must reach before it alerts, in tenths (−25 is −2.5). A low-volume series must reach twice this score. A value closer to zero alerts on smaller drops. Applies to weekly and daily runs. |
 | Significant Increase Sensitivity (Daily) (basic) | 15 | How large a daily increase in a count metric must be before it alerts. |
-| Significant Increase Sensitivity (Weekly) | 999 | The weekly counterpart. At the default, a weekly increase alerts only when the weeks before it barely vary, such as a metric that goes from zero to more than 999. |
+| Significant Increase Sensitivity (Weekly) | 999 | The weekly counterpart. At the default, a weekly increase alerts only when the weeks before it barely vary, such as a count that is the same for several weeks and then rises by more than 999. |
 | Significant Rate Decrease Sensitivity (basic) | −8 | The score for a drop in an account-level rate other than **NTF Customer Contribution Rate (%)**. The monitor sends no decrease alert for those rates, so this setting doesn't change its alerts. |
 | Significant Rate Increase Sensitivity (Daily) (basic) | 15 | The score for a daily increase in an account-level rate. The daily monitor sends no increase alert for a rate, so this setting doesn't change its alerts. |
 | Significant Rate Increase Sensitivity (Weekly) | 999 | How large a weekly increase in **Bot Steps Rate (%)** must be before it alerts. The default is high enough that an increase rarely alerts. |
@@ -129,22 +129,20 @@ The Reward Rates monitor watches reward volume and reward health weekly. For eac
 
 | Check | What it does | Default |
 | --- | --- | --- |
-| Large decrease | Compares the latest period's **Production Rewards Earned**, **Production Rewards Fulfilled**, and **Production Rewards Sent** with the average of all earlier periods in the report window, and alerts when the latest value is lower by more than the **Large Decrease Threshold (%)**. | 80% |
-| Large increase | The same comparison for an increase, against the **Large Increase Threshold (%)**. | 300% |
+| Large decrease | Compares the latest period's **Production Rewards Earned**, **Production Rewards Fulfilled**, and **Production Rewards Sent** with the average of all earlier periods in the report window, and alerts when the latest value is lower by more than the **Large Decrease Threshold (%)**. It skips a metric that was zero in any of the earlier periods it compares. | 80% |
 | Failed vs earned | Alerts when failed production rewards reach the **Failed vs Earned Production Rewards Threshold (%)** of earned production rewards, or when the failed count reaches the **Failed Production Rewards Count Threshold** regardless of the percentage. | 10% and 20 |
 | Low quality steps | Alerts when any production reward was earned on a step that the quality rules flagged as low quality. | 0 |
 
-Because the baseline is the average of the earlier periods, a decline that happened gradually over several weeks still trips the large-decrease check once the latest period is far enough below that average, and it trips again every week while the level persists. Reward volume follows the funnel, so a drop in rewards earned usually traces back to a drop in shares or conversions that began earlier.
+Because the baseline is the average of the earlier periods, a decline that happened gradually over several weeks still trips the large-decrease check once the latest period is far enough below that average. It can trip again on later runs, until enough low weeks join the average to bring it down. Reward volume follows the funnel, so a drop in rewards earned usually traces back to a drop in shares or conversions that began earlier.
 
 | Setting | Default | What it controls |
 | --- | --- | --- |
 | Large Decrease Threshold (%) (basic) | 80 | Percentage below the earlier average at which the decrease check alerts. |
-| Large Increase Threshold (%) (basic) | 300 | Percentage above the earlier average at which the increase check alerts. |
 | Failed vs Earned Production Rewards Threshold (%) (basic) | 10 | Maximum acceptable failed rewards as a percentage of earned production rewards. |
 | Failed Production Rewards Count Threshold (basic) | 20 | Maximum acceptable number of failed production rewards in a period. |
-| Low Production Volume Threshold | 10 | A period with fewer production rewards than this is treated as low volume, and periods may be combined. |
+| Low Production Volume Threshold | 10 | When the latest period has fewer **Production Rewards Earned** than this, the monitor combines the periods in pairs. If the latest pair is also below it, the monitor runs no checks on that run. |
 
-The monitor also lists **Non-Production vs Production Rewards Threshold (%)** and two **Minimum Non-Production Rewards** settings. It runs no non-production check, so they don't change its alerts.
+The monitor also lists **Large Increase Threshold (%)**, **Non-Production vs Production Rewards Threshold (%)**, and two **Minimum Non-Production Rewards** settings. It sends no alert for an increase and runs no non-production check, so these settings don't change its alerts.
 
 ## Other Monitors
 
@@ -157,7 +155,7 @@ The extension also has these monitors. Each has a short description and its sett
 | Person Rewards | Alerts when one person's rewards in the current year exceed the **Annual Reward Value Threshold** (default 600), the **Annual Reward Count Threshold** (default 10), or the **Annual Failed Reward Count Threshold** (default 10). | Annual Reward Value Threshold, Annual Reward Count Threshold, Annual Failed Reward Count Threshold, Value Type Thresholds (JSON) |
 | Manual Reward Rate | Alerts when manual rewards exceed the **Manual Reward Rate Threshold (%)** (default 30) of all rewards for **Alert After Consecutive Periods** (default 2) weekly periods in a row. | Manual Reward Rate Threshold (%), Alert After Consecutive Periods |
 | Reward Limit Coverage | Daily. Reports reward suppliers that have no daily reward cap, so a misconfiguration or a bad import cannot issue rewards all day unchecked. A supplier with only an hourly cap is reported as partially covered. | Minimum Uncapped Suppliers, Include Suppliers That Issued Nothing Yesterday, Reward Suppliers Deliberately Left Uncapped, Reward Value Types To Ignore, Maximum Suppliers Listed |
-| Webhook Volume Drop | Weekly. Alerts when a webhook that a campaign fires, and that sent every week of the baseline, sends nothing for **Silent Weeks Before Alerting** (default 2) full weeks. Each email type that a webhook sends is checked separately. | Minimum Weekly Sends, Silent Weeks Before Alerting, Baseline Weeks, Webhooks To Ignore |
+| Webhook Volume Drop | Weekly. Alerts when a webhook that a campaign fires sends nothing for **Silent Weeks Before Alerting** (default 2) full weeks. The webhook must have sent in every one of the **Baseline Weeks** (default 6) before that, and averaged at least **Minimum Weekly Sends** (default 5) a week. If the webhook's data includes an `email_type`, each email type is checked separately. | Minimum Weekly Sends, Silent Weeks Before Alerting, Baseline Weeks, Webhooks To Ignore |
 
 An installation made before Webhook Volume Drop was added gets it when the extension is upgraded. See [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components).
 
