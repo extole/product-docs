@@ -17,19 +17,19 @@ Each time a message is rendered, Extole reads the DMARC record published by the 
 | `p=quarantine` or `p=reject`, and Extole's DKIM keys are installed and resolving | The address unchanged |
 | `p=none` | The address unchanged |
 | More than one DMARC record | Rewritten to `@email.referral-mail.com` |
-| No DMARC record, and one SPF record that includes `spf.extole.io`, even if it ends in `-all` | The address unchanged |
-| No DMARC record, and one SPF record that ends in `~all` or `?all` and uses no macros | The address unchanged |
-| No DMARC record, and one SPF record that ends in `-all` or uses macros, and doesn't include `spf.extole.io` | Rewritten to `@email.referral-mail.com` |
-| No DMARC record, and no SPF record or more than one | Rewritten to `@email.referral-mail.com` |
+| No DMARC record, and an SPF record that passes Extole's SPF check | The address unchanged |
+| No DMARC record, and no SPF record or one that fails Extole's SPF check | Rewritten to `@email.referral-mail.com` |
 | Neither an A record nor an MX record | Rewritten to `@email.referral-mail.com` |
 
-If a domain has no DMARC record and reading its SPF record takes more than 10 DNS lookups, Extole rewrites the address.
+For the SPF records that pass, including a record that ends in `-all`, see [What Passes the SPF Check](/technical/operational-tasks/account-configuration/extole-dns-requirements#what-passes-the-spf-check).
+
+If **Force Send From Email Domain** is on for your sending domain, Extole skips these checks and sends your program emails from the address unchanged. See [Force Send From Email Domain](/technical/operational-tasks/account-configuration/extole-dns-requirements#force-send-from-email-domain).
 
 Extole also rewrites the From address when an advocate shares with their own address.
 
 If an advocate's own address is on your sending domain, such as an employee's work address, their share emails always come from `@email.referral-mail.com`, whatever the domain publishes. To see what your customers' friends see, test a share from a personal address. Program emails from your **Company Email From** address aren't affected.
 
-A subdomain with no DMARC record of its own inherits the policy of its main domain: the `sp=` tag, or the `p=` tag if the record has no `sp=`. A sending domain such as `share.yourcompany.com` is therefore treated as strict if `yourcompany.com` publishes `sp=reject`, or publishes `p=reject` with no `sp=` tag, even though the subdomain itself publishes nothing.
+A subdomain with no DMARC record of its own inherits the policy of its main domain: the `sp=` tag, or the `p=` tag if the record has no `sp=`. A sending domain such as `share.yourcompany.com` is therefore treated as strict if `yourcompany.com` publishes `sp=quarantine` or `sp=reject`, or publishes `p=quarantine` or `p=reject` with no `sp=` tag, even though the subdomain itself publishes nothing.
 
 ### The Name in the From Line
 
@@ -53,6 +53,8 @@ To show your brand in the From line and keep the advocate's address, change the 
 
 ### Program Emails from Your Own Domain
 
-Welcome, reward, and stats emails are sent from the address in your campaign's **Company Email From** setting. To have them arrive under your own domain rather than `@email.referral-mail.com`, install Extole's DKIM keys for that sending domain and keep all three CNAME records resolving to the targets Extole gives you. See [Extole DNS Requirements](/technical/operational-tasks/account-configuration/extole-dns-requirements).
+Welcome, reward, and stats emails are sent from the address in your campaign's **Company Email From** setting. They arrive under your own domain, rather than `@email.referral-mail.com`, if that sending domain passes the checks above.
 
-If those records are missing, point at the wrong targets, or stop resolving, Extole treats the domain as unauthenticated. When the domain also inherits or publishes an enforcing DMARC policy, the From address on every program email is rewritten to `@email.referral-mail.com`.
+If your sending domain publishes or inherits `p=quarantine` or `p=reject`, install Extole's DKIM keys for it, and keep all three CNAME records resolving to the targets Extole gives you. For the records, and for what a domain with a different policy needs, see [Extole DNS Requirements](/technical/operational-tasks/account-configuration/extole-dns-requirements#checking-an-email-domain).
+
+If those records are missing, point at the wrong targets, or stop resolving while that policy applies, Extole rewrites the From address on every program email to `@email.referral-mail.com`.

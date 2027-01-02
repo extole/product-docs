@@ -86,10 +86,12 @@ A different host, such as the same domain with `www.` in front, is a separate br
 
 Adding a branded domain doesn't move your links to it. To move your whole account from the Extole Program Domain to the branded domain, complete these steps in order:
 
-1. In the [Tech Center](https://my.extole.com/tech-center), under **Program Domains**, wait until the **CNAME Status** of the branded domain is **Pass**.
-2. Open the branded domain over HTTPS in a browser, such as `https://refer.mycompany.com`, and check that the browser shows no security warning.
-3. Update the core tag on your site so that it loads from the branded domain. Copy the tag from **Tech Center** > **Tag Generator**. New share links that your site creates through the tag then use the branded domain.
-4. Edit the Extole Program Domain, select **Disable program domain and redirect all traffic to:**, choose the branded domain, and click **Save**. Events that your servers send without naming a domain then use the branded domain too.
+1. In the [Tech Center](https://my.extole.com/tech-center), under **Program Domains**, edit the branded domain. List your sites under **Production Sites Extole Should Support Requests From** and **Testing Sites Extole Should Support Requests From**, and click **Save**. Extole accepts requests from a site only if the site is on the lists of the domain that the site's tag loads from.
+2. Wait until the **CNAME Status** of the branded domain is **Pass**.
+3. Open the branded domain over HTTPS in a browser, such as `https://refer.mycompany.com`, and check that the browser shows no security warning. A new certificate can take a few hours to start working.
+4. Go to **Tech Center** > **Tag Generator**. Under **Targeting**, click **Advanced** and choose the branded domain in **Target program domain to**. Then copy the tag under **Core Tag**.
+5. Replace the core tag on your site with that tag. New share links that your site creates through the tag then use the branded domain.
+6. Edit the Extole Program Domain, select **Disable program domain and redirect all traffic to:**, choose the branded domain, and click **Save**. If no other program domain is active, events that your servers send without naming a domain then use the branded domain too.
 
 Links already shared on the Extole Program Domain keep working, because Extole forwards them to the branded domain. Keep the CNAME record pointed at the Extole Program Domain. For what changes when you redirect a domain, and how to reverse it, see [Migrating to a New Program Domain](/guides/platform-overview/implementing-your-referral-program/technical-items/migrating-to-a-new-program-domain#what-happens-when-you-redirect-a-domain).
 
@@ -134,9 +136,9 @@ To check your setup, open each program's address and the root of each program do
 
 [//]: # "How do I set up certificates for my branded domains?"
 
-After the **CNAME Status** of your domain is **Pass**, Extole generates a certificate for the domain from Let's Encrypt. These certificates last three months, and Extole renews each one before it expires.
+After the **CNAME Status** of your domain is **Pass**, Extole generates a certificate for the domain from Let's Encrypt and renews it before it expires. Extole does this for customer and prospect accounts, for each domain that doesn't use a certificate you supply.
 
-Before you share links on the domain, open it over HTTPS in a browser and check that the browser shows no security warning. If the domain has no certificate, see [Program Domain Has No Certificate](/technical/troubleshooting/program-domain-has-no-certificate).
+A new certificate can take a few hours to start working. Before you share links on the domain, open it over HTTPS in a browser and check that the browser shows no security warning. If the domain has no certificate, see [Program Domain Has No Certificate](/technical/troubleshooting/program-domain-has-no-certificate).
 
 ### Setting Up Your Own SSL Certificate (Optional)
 
@@ -268,7 +270,7 @@ What makes the DMARC check pass depends on the DMARC record your domain publishe
 |---|---|
 | One record with `p=none` | Nothing else. The check passes. |
 | One record with `p=quarantine` or `p=reject` | The three DKIM records, saved on the domain in Tech Center and published in your DNS. See [Adding DKIM Keys](#adding-dkim-keys). |
-| No record | A passing SPF check. Add `spf.extole.io` to your SPF record, or publish a DMARC record and follow the row for its policy. |
+| No record | A passing SPF check. Add `spf.extole.io` to your SPF record, or publish a DMARC record and follow the row for its policy. See [What Passes the SPF Check](#what-passes-the-spf-check). |
 | More than one record | One record only. Remove the others. DKIM records don't change this result. |
 
 A subdomain with no DMARC record of its own uses the record of its main domain. The `sp=` policy in that record applies, or the `p=` policy if the record has no `sp=`.
@@ -282,11 +284,24 @@ If your domain has a DMARC record, **SPF Status** doesn't change the overall sta
 Use **+ New Domain** to add a sending domain. If you do not see that control, ask your CSM or [Support](mailto:support@extole.com) to add the domain for you; you can generate its DKIM records and check its status yourself afterwards.
 </Info>
 
+### What Passes the SPF Check
+
+If a domain has no DMARC record, its SPF record decides whether the domain passes the DMARC check:
+
+| The domain's SPF record | SPF check |
+|---|---|
+| One record that includes `spf.extole.io`, directly or through another include, even if the record ends in `-all` | Passes |
+| One record that doesn't authorize Extole, ends in `~all` or `?all`, and uses no macros | Passes |
+| One record that doesn't authorize Extole, and ends in `-all` or uses macros | Fails |
+| No record, or more than one | Fails |
+
+The check also fails if reading the record takes more than 10 DNS lookups.
+
 ### Set the Address Your Program Emails Come From
 
-After your domain's **Overall send status** is **Available**, set **Company Email From** to an address on that domain, such as `do-not-reply@mycompany.com`. Its default, `do-not-reply@yourcompany.com`, is a placeholder and isn't on your domain. An email built from **Template Basic Email** uses its own **From Address** instead, so change that address on the email.
+After your domain's **Overall send status** is **Available**, go to the [My Account](https://my.extole.com/account-settings) page and set **Company Email From** to an address on that domain, such as `do-not-reply@mycompany.com`. The default address isn't on your domain.
 
-For where to find the setting, see [Company Email From](/guides/programs-and-campaigns/campaign-creation-and-editing/my-account-settings#company-email-from).
+For the default, and for an email that uses its own address instead, see [Company Email From](/guides/programs-and-campaigns/campaign-creation-and-editing/my-account-settings#company-email-from).
 
 [//]: ___
 
