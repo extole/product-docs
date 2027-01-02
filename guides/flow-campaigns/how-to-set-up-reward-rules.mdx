@@ -71,20 +71,24 @@ For the **Annual Reward Value Limit** rule, you can set:
 
 # Which Rewards a Rule Counts
 
-**Reward Limit**, **Has Been Rewarded**, **Has Not Been Rewarded**, and **Has Not Been Rewarded For Relationship** count the rewards a person has already earned. Two of their settings decide which earlier rewards they count:
+**Reward Limit**, **Has Been Rewarded**, **Has Not Been Rewarded**, and **Has Not Been Rewarded For Relationship** count the rewards a person has already earned. These settings decide which earlier rewards they count:
 
 - **Scope**: where the rule looks — this campaign, this program, or the whole account.
 - **Reward Name**: which rewards it counts. With a name in it, the rule counts only the rewards issued under that name. Left empty, the rule counts rewards of every name within its scope.
+- **Recent Activity Window**: how far back the rule looks. With a period in it, the rule counts only the rewards earned within that period. Left blank, it counts rewards from all time. Has Not Been Rewarded For Relationship doesn't have this setting.
+- **Reward States**: which reward states count, on Has Been Rewarded and Has Not Been Rewarded. It starts with EARNED, FULFILLED, SENT, and REDEEMED, so these two rules don't count a canceled reward. Reward Limit and Has Not Been Rewarded For Relationship don't have this setting. They count rewards in every state, including canceled ones.
+
+To see **Recent Activity Window** or **Reward States** on Has Been Rewarded or Has Not Been Rewarded, turn on **Show Advanced** in the rule's panel.
 
 The rules start from different defaults:
 
-- **Reward Limit** shows the setting as **Applicable Reward Name**. It starts empty, so the limit counts rewards of every name in scope. **Scope** starts at this program.
+- **Reward Limit** shows **Reward Name** as **Applicable Reward Name**. It starts empty, so the limit counts rewards of every name in scope. **Scope** starts at this program.
 - The **Reward Limit** that Reward for Action and Customer Appreciation campaigns start with sits under the reward's **Trigger Rules**, not its Reward Rules. That rule has no **Scope** setting. It starts with no reward name, so it counts the person's rewards of every name across the whole account.
 - **Has Been Rewarded**, **Has Not Been Rewarded**, and **Has Not Been Rewarded For Relationship** fill in **Reward Name** with the name of the reward the rule sits under, so each one counts only that reward. To see or change **Reward Name** on these rules, turn on **Show Expert** in the rule's panel.
 
-On every **Reward Limit**, **Recent Activity Window** and **Tax Year Starting Month** start blank. With both blank, the limit counts rewards from all time, not only this year's. For a yearly limit, turn on **Show Advanced** in the rule's panel and set **Tax Year Starting Month**. If the rule doesn't have that setting, see [Earlier Versions of Reward Limit](#earlier-versions-of-reward-limit).
+On every **Reward Limit**, **Recent Activity Window** and **Tax Year Starting Month** start blank. With both blank, the limit counts rewards from all time, not only this year's. For a yearly limit, turn on **Show Advanced** in the rule's panel and set **Tax Year Starting Month**. The limit then counts only the rewards earned since the first day of that month, and the count starts again each year. If the rule doesn't have that setting, see [Earlier Versions of Reward Limit](#earlier-versions-of-reward-limit).
 
-On Has Not Been Rewarded and Has Not Been Rewarded For Relationship, that default stops the same reward paying twice. On a bonus tier, change it. To pay a bonus after five referral rewards, add Has Been Rewarded to the bonus reward, set **Minimum Count** to 5, and set **Reward Name** to the name of the referral reward. On its default, the rule counts earlier bonuses instead.
+On Has Not Been Rewarded and Has Not Been Rewarded For Relationship, the default **Reward Name** stops the same reward paying twice. On a bonus tier, change it. To pay a bonus after five referral rewards, add Has Been Rewarded to the bonus reward, set **Minimum Count** to 5, and set **Reward Name** to the name of the referral reward. On its default, the rule counts earlier bonuses instead.
 
 **Has Not Been Rewarded For Relationship** also compares people. It counts an earlier reward only when that reward records the same other person as the current referral. A reward that records no other person isn't counted.
 
@@ -105,13 +109,20 @@ A campaign can have more than one reward for the same payout, such as a separate
 
 To reward a person once, set **Maximum Count** to 1 on Reward Limit, or to 0 on Has Not Been Rewarded. Set to 1, Has Not Been Rewarded lets a person earn two.
 
-Has Not Been Rewarded starts at 0. Reward Limit starts at 10 on a rule you add and on the advocate's reward, and at 1 on the friend and participant rewards in Extole's default campaigns. On Reward Limit, **Maximum Count** must be at least 1 for the campaign to publish.
+Has Not Been Rewarded starts at 0. Reward Limit starts at 10 on a rule you add and on the advocate's reward, and at 1 on the friend and participant rewards in Extole's default campaigns. On Reward Limit, **Maximum Count** must be at least 1 for the campaign to publish. An [earlier version of Reward Limit](#earlier-versions-of-reward-limit) can count differently.
 
 ### Earlier Versions of Reward Limit
 
 A rule in your campaign is a copy, and it stays on its version until you [upgrade it](/technical/configuring-extole/configuration-concepts#upgrading-components) or replace it. A Reward Limit with no **Tax Year Starting Month** setting is an earlier version.
 
 On some earlier versions, **Maximum Count** is the number of earlier rewards a person can have, as on Has Not Been Rewarded: 0 allows one reward, and 1 allows two. An upgrade keeps the number you set. After you upgrade or replace the rule, set **Maximum Count** to the number of rewards a person can earn.
+
+To check how your rule counts, [get the built campaign](/api-reference/campaigns/get-a-built-campaign) over the API. In the steps of the reward the rule is on, find the trigger whose `trigger_name` is the rule's name, such as Reward Limit, and read its `count_max`. It's always the number of earlier rewards a person can have:
+
+- If `count_max` is one less than **Maximum Count**, your **Maximum Count** is the number of rewards a person can earn.
+- If the two are equal, your **Maximum Count** is the number of earlier rewards a person can have.
+
+The **Reward Limit** rule in a legacy campaign also counts earlier rewards. It's separate from the [reward limit on a legacy campaign's rules page](/guides/rewards-management/rules-configuration/configuring-the-rules-of-your-program), where 0 means no limit.
 
 ## Two Limits in Reward for Action and Customer Appreciation
 
@@ -142,6 +153,20 @@ Each reward rule is checked on its own when a reward is checked, so compare a co
 1. For a reward with a fixed face value, divide the value limit's amount by that face value and round down. That is the number of rewards the value limit allows in its period when no other rewards of the same face value type are in its **Scope**. Each earlier reward in scope uses up part of the amount, including rewards from other programs while **Scope** is the whole account.
 2. Compare it with the **Reward Limit** count. When both limits cover the same period, the one that allows fewer rewards decides how many rewards a person earns in that period.
 3. When the periods differ, work out each period. For example, with an all-time **Reward Limit** of 3 and an **Annual Reward Value Limit** that allows two rewards a year, a person earns two rewards in the first tax year and the third in a later tax year.
+
+# Which Actions a Rule Counts
+
+**Has Taken Action** and **Has Not Taken Action** count the person's business events. **Other Person Has Taken Action** and **Other Person Has Not Taken Action** count the business events of the other person in the referral. By default, all four count only high-quality events from the same program, so an event that failed a [quality rule](/guides/flow-campaigns/default-business-event-quality-rules) isn't counted.
+
+These settings can leave out more events:
+
+- **Recent Activity Window**: the rule counts only the events within that period.
+- **Calendar Period**, on Has Taken Action: the rule counts only the events in the same calendar month, quarter, or year as the event it's checking. If your rule doesn't have this setting, [upgrade it](/technical/configuring-extole/configuration-concepts#upgrading-components) or replace it.
+- **Value is greater than** and **Value is less than**, on Has Taken Action and Other Person Has Taken Action: the rule counts only the events whose value is in that range. An event with no value isn't counted.
+
+If no event counts, the result is the same as if the person never took the action: Has Taken Action and Other Person Has Taken Action fail, and Has Not Taken Action and Other Person Has Not Taken Action pass. If a rule gives a result you didn't expect, open the event on the profile of the person who took the action, and check its quality, program, and date.
+
+To count other events, turn on **Show Advanced** in the rule's panel and change **Quality** or **Scope**.
 
 # Common Reward Rules (with examples)
 
@@ -179,7 +204,7 @@ Each reward rule is checked on its own when a reward is checked, so compare a co
 
 - **Has Taken Action / Has Not Taken Action:** Reward based on whether a participant has completed (or not completed) specific actions.  
 ​ *Example: Only reward if the person has completed a sign-up.*  
-​ Has Taken Action checks that the person completed the business event. It does not check that a reward was issued for it. To require an earlier reward, use Has Been Rewarded.
+​ Has Taken Action checks that the person completed the business event. It does not check that a reward was issued for it. To require an earlier reward, use Has Been Rewarded. For the events that count, see [Which Actions a Rule Counts](#which-actions-a-rule-counts).
 - **Has Been Rewarded / Has Not Been Rewarded:** Reward based on whether the participant has already earned this reward in the program. To count a different reward, set **Reward Name** (see [Which Rewards a Rule Counts](#which-rewards-a-rule-counts)). **Minimum Count** sets how many earlier rewards are required, and the default is one. **Reward States** sets which reward states count, and by default EARNED, FULFILLED, SENT, and REDEEMED all count.  
 ​ *Example: In a tiered program, only issue the second tier's reward after the person has earned the first tier's reward. On the second tier's Has Been Rewarded rule, set **Reward Name** to the first tier's reward.*
 - **Is New Customer:** Only rewards people who haven’t made a purchase in the last 180 days.
@@ -197,4 +222,5 @@ Each reward rule is checked on its own when a reward is checked, so compare a co
 ### Related Person Rules
 
 - **Other Person Has Taken Action:** Ensures that the related person (e.g., the advocate in a referral campaign) has completed a required action.  
-​ *Example: Only reward the friend if the advocate has also signed up.*
+​ *Example: Only reward the friend if the advocate has also signed up.*  
+​ For the events that count, see [Which Actions a Rule Counts](#which-actions-a-rule-counts).
