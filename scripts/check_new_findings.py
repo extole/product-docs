@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Fail when a change adds a navigation or broken-link finding that its base does not have.
+"""Fail when a change adds a navigation, broken-link or API version finding that its base does not have.
 
-`main` already carries findings of both kinds, so the plain checks fail on every pull request.
+`main` already carries findings of all three kinds, so the plain checks fail on every pull request.
 This compares the checkout with its base and reports only the findings the change adds.
 
 Exit status: 0 when the change adds no finding, 1 when it adds one, 2 when the check could not run.
@@ -9,6 +9,7 @@ Exit status: 0 when the change adds no finding, 1 when it adds one, 2 when the c
 Usage:
   python3 scripts/check_new_findings.py --base <ref> navigation
   python3 scripts/check_new_findings.py --base <ref> broken-links
+  python3 scripts/check_new_findings.py --base <ref> api-versions
   python3 scripts/check_new_findings.py --base-is-merge-parent navigation   # in CI on a pull request
 
 In CI the checkout is GitHub's merge of the pull request into `main`, so the base is that merge's
@@ -104,7 +105,19 @@ def pairs_from_broken_link_output(output: str) -> set[str]:
     return findings
 
 
-CHECKS = {"navigation": navigation_findings, "broken-links": broken_link_findings}
+def api_version_findings(checkout: Path) -> set[str]:
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "check_api_versions.py"), str(checkout)],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode not in (0, 1):
+        raise CheckDidNotRun(f"check_api_versions.py exited {result.returncode}: {result.stderr.strip()[-400:]}")
+    return {line for line in result.stdout.splitlines()
+            if line.startswith(("SUPERSEDED", "UNPUBLISHED", "DEPRECATED", "MIXED"))}
+
+
+CHECKS = {"navigation": navigation_findings, "broken-links": broken_link_findings,
+          "api-versions": api_version_findings}
 
 
 def main() -> int:
