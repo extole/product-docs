@@ -23,7 +23,9 @@ When the start date is absent, selection treats the campaign as not active and s
 
 ## The Behavior Behind It
 
-Once a campaign's start date has passed, a schedule change can't remove it. Extole accepts a pause, end, or stop date only on a campaign that has a start date. A campaign can be paused or ended with no start date only if its schedule was changed before Extole required one. Its schedule history then shows that the start date was cleared, or that a pause, end, or stop date was set while the campaign had no start date.
+Extole works out the paused and ended states from the pause date and the end date, not from the start date. That's why a campaign with no start date can still be paused or ended.
+
+Once a campaign's start date has passed, a schedule change can't remove it. Extole accepts a pause, end, or stop date only on a campaign that has a start date, and it checks this each time the campaign is saved.
 
 ## Evidence That Settles It
 
@@ -31,7 +33,7 @@ Four things need to agree before you can act on this:
 
 1. The campaign's effective schedule has no start date.
 2. A campaign in the same account that *is* attributing normally does have one.
-3. The campaign's schedule history shows the point where the start date was cleared, or where a pause, end, or stop date was set with no start date.
+3. You know since when the campaign has had no start date. Page through its versions with [Get Campaign Version History](/api-reference/campaigns/get-campaign-version-history), which lists the newest version first. Find the newest version that has a `start_date`, and count from the version after it. If no version has one, count from the campaign's first version.
 4. The events that failed to attribute occurred after that point.
 
 <Warning>
@@ -49,7 +51,7 @@ Once all four agree, give the campaign a start date. Setting one clears the camp
 3. Confirm.
 4. If the campaign should stay paused, pause it again. See [Pausing, Ending, and Scheduling Campaigns](/guides/programs-and-campaigns/managing-campaigns/pausing-ending-and-scheduling-campaigns).
 
-Over the API, send a start date that isn't in the past. The campaign is out of service until that date. You can send a later pause date in the same request. See [Schedule a Start](/technical/platform-integrations/rest-apis/campaign-states-over-rest#schedule-a-start).
+Over the API, send a start date that isn't in the past. You can send a later pause date in the same request. For the request, and for what the campaign does until a future start date, see [Schedule a Start](/technical/platform-integrations/rest-apis/campaign-states-over-rest#schedule-a-start).
 
 Events that were recorded while the campaign was inactive do not attribute retroactively. Ask Extole Support what can be done for the affected people before assuming they are recoverable.
 
