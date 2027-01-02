@@ -1,0 +1,42 @@
+---
+title: "Advocate Sees a Not Eligible to Share Message"
+description: "Find out why your share experience tells an advocate that they are not eligible to share, and which targeting rule or setting to change."
+---
+
+## Overview
+
+In a Flow Builder campaign, the share experience asks Extole for a share link as soon as it has the advocate's email address. If it gets no link, it shows your ineligibility message. The default is *Sorry, you are not eligible to share*.
+
+Extole returns no link when the advocate doesn't pass the targeting rules of your campaign's share flow, or when no live campaign creates the link that the share experience asks for. The message also appears when the request itself fails.
+
+## When the Message Appears
+
+- **After the advocate submits the form.** Extole returned no link for the email address they entered.
+- **As soon as the page opens.** Extole already had the advocate's email address, for example because your site identifies signed-in customers. The share experience asks for the link without waiting for the form.
+- **After an email share, when the advocate already has a link.** Extole recorded that share with no campaign, so look for the **shared** step instead of the share link step below.
+
+When Extole returns no link, the share experience also signs the advocate out of Extole. If they reload the page, they see the email form again, unless your site identifies them again.
+
+## Find What Refused the Link
+
+1. Open the page in a desktop browser with the browser's network panel open, and repeat what the advocate did.
+2. Find the request to `/api/v6/zones/` that the share experience sends for the link. The last part of its path is the name of the share link step, for example `share_link_creation`. If the request failed, solve that error first.
+3. In My Extole, go to **User Support** > **Person Search**, open the person, and choose **Show Steps**.
+4. Find the step with that name and check its **Campaign**.
+
+- **The step has no campaign.** The advocate didn't pass a campaign's targeting. To see which rule failed, read the step's own event as described in [A Person's Steps](/technical/troubleshooting/debug-an-inbound-integration#a-persons-steps-follow-one-person). The share flow's entry rules are in `journey_trigger_results`.
+- **There is no step with that name.** No live campaign creates share links under that name. Check the **Share Link** setting, as described below.
+
+## What to Do
+
+**If the advocate should be eligible,** change the targeting rules on your campaign's share flow, then publish. See [How to Target a Program](/guides/flow-campaigns/how-to-target-a-program). You don't need to change your quality rules. A low quality score doesn't stop an advocate from getting a share link.
+
+**If no step was recorded,** open the share experience in Flow Builder and check its **Share Link** setting. It must name the **Share Link** component of the campaign's share flow. Refer a Friend, Refer a Member, and ambassador templates set it for you. When you add a share experience yourself, set it before you publish.
+
+**If the advocate isn't eligible,** the message is correct. You can change its text in the share experience's settings.
+
+## Related
+
+- [Share Form Stuck in the Pending State](/technical/troubleshooting/share-form-stays-on-pending)
+- [How to Target a Program](/guides/flow-campaigns/how-to-target-a-program)
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
