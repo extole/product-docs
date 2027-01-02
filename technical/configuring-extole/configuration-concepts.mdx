@@ -74,7 +74,11 @@ Campaign                          JavaScript SDK
 
 The extension holds the trigger event, and every business event that references it sees the same one. [How to Set Up Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by) covers the choice. A reward references its reward supplier in the same way, so one reward supplier can serve many campaigns.
 
-In the built campaign, a business event, reward, or call-to-action that is turned off listens for an event named `extole_not_configured_` followed by its own ID. So does one that is turned on with nothing selected in **Triggered By**, until you publish. Nothing sends that event, so the part never runs. To make it run, turn it on with the on/off toggle next to its name, and select a trigger event in **Triggered By**.
+In the built campaign, a business event, reward, or call-to-action that is turned off listens for an event named `extole_not_configured_` followed by its own ID. So does one that is turned on with nothing selected in **Triggered By**, until you publish. Nothing sends that event, so the part never runs. To make it run, turn it on with the on/off toggle next to its name, and select a trigger event in **Triggered By**. A **Tracked** or **Transacted** business event added from the library is different: while it is turned on with nothing selected, it listens for an input event with its own name.
+
+An **API Event** has its own on/off toggle next to its name. If yours has no toggle, [upgrade](#upgrading-components) it to get one. Most business events skip a selected API Event that is turned off. If every trigger event selected for one of them in **Triggered By** is an API Event that is turned off, the campaign still publishes, and the business event never runs.
+
+Some parts of a campaign respond to a selected API Event even when it's turned off, such as call-to-actions, and **Share Clicked**, **Signed Up**, and **Converted** in a Refer a Friend campaign. So does a business event on an earlier version, until you [upgrade](#upgrading-components) it. To stop one of these, turn off the part itself. After you turn off an API Event, you can check a business event that selects it. Publish the extension or integration that holds the API Event, then [get the built campaign](/api-reference/campaigns/get-a-built-campaign) over the API. In the business event's step, look for the API Event's **Event Name** in `targeting_attributes`. If it's there, and no other trigger event selected in **Triggered By** has the same name, the business event still responds to the API Event.
 
 ## Where Components Come From
 
@@ -133,7 +137,7 @@ Component  ──►  Built component  ──►  Running component
 Extole builds a component each time you save it. The build works out every value that configuration alone can decide:
 
 - A fixed value stays as it is.
-- A setting you have not changed takes the value of the component it was copied from.
+- A setting that follows a component above it takes that component's value.
 - An expression that depends on other settings is worked out, and the built component holds the result.
 
 An expression starts with a prefix that names its language and when it's worked out, such as `handlebars@buildtime:` or `javascript@runtime:`. The prefix must be the first thing in the value. If any text comes before it, Extole treats the whole value as fixed text and shows it as is.

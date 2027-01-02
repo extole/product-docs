@@ -17,7 +17,7 @@ When a row from a direct file upload carries a time other than the time it arriv
 
 On a direct file upload, a date with no time of day resolves to the start of that day in your account's time zone. That makes this cause likely: a row dated to the start of the day is earlier than a referral made later that same day.
 
-A Flow Builder file integration can include a **Delayed Event**, which holds the rows for the event it is named for and sends each one when its date arrives. A row with no `event_time` waits for the **Delay** you set. A row whose date has already passed waits for the **Delay** if the date is inside the **Lookback Window**, and is not sent if it is older. With a **Delay** of zero, neither row is held. A held row is sent again as an event Extole raises itself, dated to the time it is sent, so this check does not apply to it. A row that is not held is an uploaded event like any other, and the check applies. See [Delay a File Event](/technical/platform-integrations/extensions/file-integration#delay-a-file-event).
+A Flow Builder file integration can include a **Delayed Event**, which holds the rows for the event it is named for and sends each one later. A row with no `event_time` waits for the **Delay** you set. A row whose date has already passed is sent when the **Delay** has passed since that date, or right away if it already has. Either way the event is dated to the time it is sent, so the friend's referral counts if it exists by then. With a **Delay** of zero, neither row is held: each is an uploaded event like any other, and the check applies. If your **Delayed Event** has a **Lookback Window** setting, a row older than that window isn't sent, and any other row with a past date waits for the whole **Delay** from when the file is processed, as [Earlier Delayed Events](/technical/platform-integrations/extensions/file-integration#earlier-delayed-events) describes. See [Delay a File Event](/technical/platform-integrations/extensions/file-integration#delay-a-file-event).
 
 ## Why Another Event Can Still Attribute
 
@@ -44,16 +44,16 @@ The file's sender can fix it: send the actual time of the event in `event_time`.
 
 ### Hold the Event With a Delayed Event
 
-When the file comes through a Flow Builder file integration, a **Delayed Event** can hold each row and send it after the friend's referral exists. A held row is sent as an event Extole raises itself, dated to the time it is sent, so this check does not apply to it. Use this when the sender can't change the time in the file.
+When the file comes through a Flow Builder file integration, a **Delayed Event** can hold each row and send it after the friend's referral exists. Each row it sends is dated to the time it is sent, so this check does not apply to it. Use this when the sender can't change the time in the file.
 
 1. Open [Partners](https://my.extole.com/integrations) in My Extole, select the **Extensions** tab, and open **File Integration**.
 2. On **Configuration**, open the job that processes the file, then its **Create Events** task.
-3. Under **Trigger Events**, rename **Delayed Event** to the event name the rows use. Leave **Enabled** on.
-4. Keep **Delay** above zero. The default is 1 hour. With a **Delay** of zero, a row with no date, or with a date that has passed, is not held. A row dated more than a minute in the future and within the **Future Limit** still waits until its date. A row dated within the next minute is sent at once, and a row beyond the **Future Limit** is not sent.
-5. Set **Lookback Window** to cover the oldest date the file sends. The default is 365 days. A row dated before the window is not sent.
-6. In the campaign, select this **Delayed Event** in the business event's [Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by). In a campaign without **Triggered By**, add the rule **Published event matches event names** to the business event instead.
+3. Under **Trigger Events**, rename the **Delayed Event** to the event name the rows use. Leave **Enabled** on.
+4. Set **Delay** longer than the time between the date the row carries and the friend's referral. The default is 1 day. A row that is already older than **Delay** is sent when the file is processed, which works when the referral exists by then. With a **Delay** of zero, a row with no date, or with a date that has passed, is not held.
+5. If your **Delayed Event** has a **Lookback Window** setting, set it to cover the oldest date the file sends. A row dated before the window is not sent. On that version, **Delay** counts from when the file is processed. See [Earlier Delayed Events](/technical/platform-integrations/extensions/file-integration#earlier-delayed-events).
+6. In the campaign, select this **Delayed Event** in the business event's [Triggered By](/guides/flow-campaigns/how-to-set-up-triggered-by). In a campaign without **Triggered By**, add the rule **Published event matches event names** to the business event, next to the rule that already matches the input event.
 
-A row whose date has passed then waits for **Delay** and is sent when the wait ends. Only one held event is pending per person and event name, so a second row for the same person and event replaces the one still waiting. For every setting, see [Delay a File Event](/technical/platform-integrations/extensions/file-integration#delay-a-file-event).
+Only one held event is pending per person and event name, so a second row for the same person and event replaces the one still waiting. For every setting, see [Delay a File Event](/technical/platform-integrations/extensions/file-integration#delay-a-file-event).
 
 ## Related
 

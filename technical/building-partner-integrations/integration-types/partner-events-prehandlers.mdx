@@ -63,8 +63,8 @@ curl --request POST "$EXTOLE_API_HOST/v6/prehandlers" \
   --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "name": "example_v10_order_completed_to_converted",
-    "description": "Renames the Example order webhook to the canonical converted event and flattens its payload.",
+    "name": "example_order_webhook_to_order_completed",
+    "description": "Renames the Example order webhook to example_order_completed and flattens its payload.",
     "enabled": true,
     "order": 0,
     "conditions": [
@@ -72,7 +72,7 @@ curl --request POST "$EXTOLE_API_HOST/v6/prehandlers" \
       { "type": "EXPRESSION", "expression": "javascript@runtime:(function(){ var body = context.getProcessedRawEvent().getData(); return body.get(\"type\") === \"order.completed\"; })();" }
     ],
     "actions": [
-      { "type": "EXPRESSION", "expression": "javascript@runtime:(function(){ var builder = context.getEventBuilder(); var body = context.getProcessedRawEvent().getData(); var data = body.get(\"data\"); if (!data) { return; } var order = data.get(\"order\"); if (!order) { return; } builder.withEventName(\"converted\"); builder.addData(\"partner_conversion_id\", order.get(\"id\")); builder.addData(\"partner_user_id\", order.get(\"customer_id\")); builder.addData(\"cart_value\", order.get(\"total_amount\")); builder.addData(\"email\", order.get(\"customer_email\")); })();" }
+      { "type": "EXPRESSION", "expression": "javascript@runtime:(function(){ var builder = context.getEventBuilder(); var body = context.getProcessedRawEvent().getData(); var data = body.get(\"data\"); if (!data) { return; } var order = data.get(\"order\"); if (!order) { return; } builder.withEventName(\"example_order_completed\"); builder.addData(\"partner_conversion_id\", order.get(\"id\")); builder.addData(\"partner_user_id\", order.get(\"customer_id\")); builder.addData(\"cart_value\", order.get(\"total_amount\")); builder.addData(\"email\", order.get(\"customer_email\")); })();" }
     ],
     "component_references": [{ "component_id": "'"$INTEGRATION_COMPONENT_ID"'" }]
   }'
@@ -84,7 +84,7 @@ Set these explicitly; each defaults to the value that does nothing:
 - **`order` defaults to `0`**, and prehandlers run in ascending order — the dependency when one sets an app type another reads.
 - **Conditions are ANDed, and an empty condition list matches everything**, including web events unrelated to the partner.
 
-Names are unique per client and allow only alphanumerics, dashes, dots, and underscores. Name each after the component, generation, and transformation: `example_v10_order_created_to_conversion_event`.
+Names are unique per client and allow only alphanumerics, dashes, dots, and underscores. Name each after the integration and the change it makes: `example_order_webhook_to_order_completed`.
 
 Give each wire event its own prehandler, sequenced with `order`.
 
@@ -95,6 +95,7 @@ Give each wire event its own prehandler, sequenced with `order`.
 | `type` | Fields | Matches on |
 | :--- | :--- | :--- |
 | `EVENT_NAME_MATCH` | `event_names` | The event name as it arrived — for a webhook, your path segment. |
+| `EVENT_ATTRIBUTES_MATCH` | `event_attributes` | The event name, and optionally the app type and top-level data values. Ignores upper and lower case. |
 | `HTTP_HEADER_MATCH` | `http_headers`, `http_header_names` | A header's presence, or its value against a set. |
 | `DATA_EXISTS` | `data_keys` | A key's presence in the event data. |
 | `EXPRESSION` | `expression` | Anything the script context reaches. An evaluatable string beginning `javascript@runtime:`, as bundled components use. |
@@ -122,14 +123,25 @@ Two instances of one integration answer the same event name and see the same hea
 | `EXPRESSION` | `expression` | Anything the builder exposes. The only type that can rename an event. |
 | `SET_DATA` | `data`, `default_data`, `delete_data` | Sets, defaults, and removes data keys; values are evaluatable expressions. |
 | `MAP_DATA_ATTRIBUTES` | `data_attribute_mappings` | Copies `source_attribute` to `attribute`, with an optional `default_value`. |
+| `MAP_EVENT_DATA` | `fields` | Reads each field from its `input_name`, applies its transforms in order, and writes the result under its `name`, which defaults to the `input_name`. |
 | `SET_SANDBOX` | `sandbox_id` | Routes the event to a sandbox. |
 | `JAVASCRIPT_V1` | `javascript` | As `EXPRESSION`, with a bare function body. |
 
-Prefer `MAP_DATA_ATTRIBUTES` for a flat rename. The mapping types address top-level keys, so write an `EXPRESSION` for what they cannot reach: an order nested under a `data` key, a line-item array to sum, an amount in minor units to divide.
+Prefer `MAP_DATA_ATTRIBUTES` for a flat rename. It addresses top-level keys only. `MAP_EVENT_DATA` also reads a nested field by its dotted path, such as `data.order.id`, and can change a value with a `JAVASCRIPT` transform, such as dividing an amount in minor units. Write an `EXPRESSION` for what neither can do, such as renaming the event.
 
-A reshape adds rather than replaces: `addData` keeps existing values, `MAP_DATA_ATTRIBUTES` leaves the source attribute in place, and `SET_DATA` removes only the keys named in `delete_data`.
+The action types differ in what they remove:
+
+- **`EXPRESSION`**: `addData` keeps the event's other fields. Call `removeData` to remove one.
+- **`MAP_DATA_ATTRIBUTES`**: leaves the source attribute in place.
+- **`SET_DATA`**: removes only the keys named in `delete_data`.
+- **`MAP_EVENT_DATA`**: removes a top-level input field that it renames, or that has a `DROP` transform. A nested input field stays.
 
 `MAP_DATA_ATTRIBUTES` copies the source only when the target attribute is absent from the event. When both are present the mapping is skipped, so a file whose header is half renamed behaves the same as one that was not renamed at all. Prehandlers run before Extole resolves the person from the event, so a mapping onto `email` or `advocate.email` takes part in matching and attribution. That also means the mapping hides the next header change from you: a file with the wrong header keeps working, and nothing reports that it was renamed.
+
+`MAP_EVENT_DATA` has two notifications of its own:
+
+- **`prehandler_event_data_mapping_failure`** names the fields that a mapping had a problem with on an event. The event continues, and so do the mapping's other fields. If a transform fails, Extole doesn't write that field and leaves its input in place. If Extole can't convert a value to the field's type, it writes the value unchanged.
+- **`prehandler_event_data_mapping_collision`** is sent when you save a prehandler. It means that another enabled prehandler maps some of the same fields on the same events. The notification names both prehandlers and the fields. Map each of those fields in one prehandler only. Until you do, the prehandler with the lower `order` runs first. If both have the same `order`, either can run first. Extole compares only prehandlers that choose their events with the `EVENT_ATTRIBUTES_MATCH` condition.
 
 ### Flatten the Whole Identity Set, Including the Email Address
 
@@ -137,7 +149,7 @@ A data component can only read a key the prehandler left behind, so flatten the 
 
 The email address is the one that gets dropped: Stripe carries it as `receipt_email` on the payment intent and `billing_details.email` on the charge, while the ids sit at the top of the object. Extole resolves a person from `person_id`, `email`, `partner_user_id`, and any key a published campaign registers as `PARTNER_PROFILE_KEY`, but without an email address there is no destination for a reward or message.
 
-Write the prehandler and the data mappings against one shape: a `valueExpression` aimed at the partner's raw nesting captures nothing once the prehandler has flattened it.
+Write the prehandler and the data mappings against one shape: if a prehandler removes the partner's nested object, a `valueExpression` that reads inside it fails, and Extole doesn't record the business event.
 
 ### What the Scripts Can Reach
 
@@ -249,7 +261,20 @@ An omitted field keeps its value, the only additive part of this body: a `condit
 **A `200` on create proves only that the prehandler was stored.** The create call checks that a name is present and legal, that a referenced component resolves, and that each condition and action carries the field its type requires. It does not execute the script: an expression calling a method that does not exist is accepted with a `200`, and so is one that is not valid JavaScript. Only a real payload proves the script runs.
 </Warning>
 
-A script failure surfaces when an event arrives, as a `prehandler_condition_execution_failure` or `prehandler_action_execution_failure` notification. A prehandler that throws leaves the event unmodified rather than rejecting it, so the symptom is an integration that receives events and creates no steps.
+A script failure surfaces when an event arrives, as a `prehandler_condition_execution_failure` or `prehandler_action_execution_failure` notification. Extole doesn't reject the event. If a condition throws, none of the prehandler's actions run. If an action throws, only that action's changes to the event are lost, and the prehandler's other actions still run. The integration can then receive events and create no steps.
+
+To find what failed, read the event's log messages. For a failed action, Extole adds a line with the action's type and ID. For a failed condition, the line names only the prehandler.
+
+To read the fields of a notification, open it in My Extole, click the three dots, and choose **View JSON**. The `data` object holds the fields that identify the failure:
+
+| Notification | Fields in `data` |
+| :--- | :--- |
+| `prehandler_condition_execution_failure`, `prehandler_action_execution_failure` | `raw_event_id`, `prehandler_name`, `prehandler_id`, `context` |
+| `prehandler_event_data_mapping_failure` | `raw_event_id`, `prehandler_name`, `prehandler_id`, `problem_count` |
+| `prehandler_event_data_mapping_collision` | `prehandler_name`, `prehandler_id`, `colliding_prehandler_name`, `colliding_prehandler_id`, `event_names`, `event_attributes`, `data_names` |
+| `prehandler_execution_failure` | `raw_event_id`, `prehandler_name`, `context` |
+
+`context` is a text copy of the event at the time of the failure. In these notifications, only Extole's own users see `error_message` and `stack_trace`. A notification without them is complete.
 
 Read the built form, which shows `enabled`, `order`, and the evaluated name as the runtime sees them:
 
@@ -258,4 +283,6 @@ curl --request GET "$EXTOLE_API_HOST/v6/prehandlers/$PREHANDLER_ID/built" \
   --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN"
 ```
 
-Then send a copy of the partner's real webhook, headers included, and confirm a step on the canonical business event with every mapped field populated and no failure notification. Empty data means the mapping is wrong; no step means it did not match or never ran.
+Then send a copy of the partner's real webhook, headers included, and confirm a step on the canonical business event with every mapped field populated and no failure notification. Empty data means the mapping is wrong. No step means the prehandler did not match or never ran, or a data component's `valueExpression` failed.
+
+A `prehandler_execution_failure` notification, whose message starts with "Error executing prehandler", names one of Extole's own processing steps, not a prehandler in your account. See [Events Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/what-to-do-when-you-get-a-notification#events-notifications).
