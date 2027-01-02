@@ -36,6 +36,8 @@ Mappings are a semicolon-separated list of `name=expression` pairs. The column n
 Id=event.id; Campaign Name=campaign(event.campaignId).campaignName; Conversion Count=group_count_distinct(event.personId, step_name:"converted");
 ```
 
+In an expression, the text before the first parenthesis must be the name of a function. If it isn't, the report fails with `Function <text> is not supported`. Check the function's name, and put fixed text that contains a parenthesis in quotation marks, such as `Reward Type="Gift card (USD)"`.
+
 ## Hidden Columns
 
 Prefix a column name with `hidden(...)` to compute an intermediate value without including it in the output. Hidden columns can be referenced by name in subsequent expressions.
@@ -344,6 +346,8 @@ start_date(event.eventTime, period:report_parameters().defaultPeriod)
 ```
 
 A `WEEK` period starts on Sunday at midnight in the client account's timezone, not in the timezone of the report's time range. The first period never starts before the time range does: when the range starts after Sunday midnight, the first week is labeled with the range's start time, shown in the client account's timezone. For example, for a client account set to UTC, a time range from `2024-03-24T10:12:30Z` to `2024-04-09T10:12:30Z` has three weeks, starting at `2024-03-24T10:12:30Z`, `2024-03-31T00:00:00Z`, and `2024-04-07T00:00:00Z`. For a client account in another timezone, the first week still starts at the range's start time, shown in that timezone, and each later week starts at Sunday midnight in that timezone.
+
+A metrics report with a `START_DATE` or `END_DATE` column has a row for every period in its time range, including periods with no matching events. In the row for such a period, the counts and sums are 0 and the other dimension columns are empty.
 
 ### END_DATE
 
@@ -1119,8 +1123,12 @@ The count reads every reward on the profile, including rewards earned outside th
 ## Sum Total Rewards Issued
 
 ```
-reward_value=GROUP_SUM(reward(event.data.reward_id).faceValue, step_name:"advocate_reward_earned")
+Value Type=reward(event.data.reward_id).faceValueType; Advocate Rewards=GROUP_SUM(reward(event.data.reward_id).faceValue, step_name:"advocate_reward_earned"); Friend Rewards=GROUP_SUM(reward(event.data.reward_id).faceValue, step_name:"friend_reward_earned");
 ```
+
+The `Value Type` column gives each face value type its own row, so points and dollars aren't added together.
+
+Use the reward's `faceValue` for what the rewards are worth. The `value` on a `reward_earned` step is the value of the event that earned the reward, such as the order total.
 
 ## Cross-Client API Type Breakdown (Run From Extole Account)
 
