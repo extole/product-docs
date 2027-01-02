@@ -77,6 +77,17 @@ The event payload of a reward webhook post always contains the `reward_id` and t
 }
 ```
 
+### Send the Campaign or Program
+
+The default payload doesn't name the campaign or program that gave the reward. To send them, write a `request` expression for the webhook, as [Build the Request Body](/technical/platform-integrations/webhooks/webhook-creation#build-the-request-body) describes, and look the reward up on the person's profile:
+
+1. Read the reward with `context.getReward()`. It has a `getRewardId()` and a `getPersonId()`, but no campaign or program.
+2. Look up the person with `context.getGlobalServices().getPersonService().lookupPerson().withPersonId(personId).lookup()`.
+3. In the person's `getRewards()`, find the reward whose `getRewardId()` matches.
+4. Add its `getCampaignId()` and `getProgramLabel()` to the request body.
+
+The person, the campaign ID, and the program label can each be empty, so have the expression handle that.
+
 ### Additional Attributes
 
 Certain reward events may have additional attributes.
