@@ -269,7 +269,7 @@ Set `valueExpression` explicitly when the partner field and Extole field have di
 **Required** in the mapping says what the partner should send. Extole still records the business event when a field has no value, without that field or with its `defaultValue` if you set one. A `valueExpression` that fails is different, such as one that reads a value inside an object the event doesn't have. Extole then doesn't record the business event. See [Common Findings](/technical/troubleshooting/debug-an-inbound-integration#common-findings). To refuse an event whose field has no value, add an [Event Data Comparison](/guides/flow-campaigns/common-trigger-rules#event-data-comparison) rule to the business event.
 
 <Warning>
-Quote the key with escaped double quotes, as above. A single-quoted `--data` payload cannot contain single quotes: the shell closes the string at the first one, so `getData()['order_id']` reaches the API as `getData()[order_id]`, which reads an undefined variable instead of the partner field and silently captures nothing.
+Quote the key with escaped double quotes, as above. A single-quoted `--data` payload cannot contain single quotes: the shell closes the string at the first one, so `getData()['order_id']` reaches the API as `getData()[order_id]`, which reads an undefined variable instead of the partner field. That expression fails on every event, so Extole doesn't record the business event.
 </Warning>
 
 Give every business event its own data components; a field captured on one is not visible on another:
@@ -289,6 +289,7 @@ Extole takes a step's value from the data field whose key type is `VALUE`. It do
 - A field whose `valueExpression` is the default reads the inbound event field with the field's own name. Renaming that field also changes which inbound field it reads. To rename a field and keep its source, set its `valueExpression` to the source field explicitly, such as `javascript@runtime:context.getCauseEvent().getData()["order_id"]`.
 - When the field holds something Extole cannot read as a number, the step's value is zero and Extole records an `invalid_step_value` warning.
 - When no field has key type `VALUE`, and the campaign sets no cart value of its own, the step has no value. If the inbound event carried a `cart_value`, the event's detail in **Event Live View** shows it as `ignored_cart_value`. Extole adds that name; your sender didn't send it. To record the amount as the step's value, set the key type of the amount's field to `VALUE` and publish the campaign.
+- A step with no value shows in other places too. Revenue and average order value metrics that read the step stay at zero while its count is correct. A reward with a fixed face value keeps that value, but its value of the rewarded event is zero unless the campaign sets a cart value of its own. A report column that reads the step's value is empty.
 
 ## Add the Test Event Payload
 
