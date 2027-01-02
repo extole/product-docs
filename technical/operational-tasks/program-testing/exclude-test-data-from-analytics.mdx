@@ -21,7 +21,7 @@ The test container changes how events are reported, not what they trigger. For e
 
 To route information to a "test" container, one of the following methods must be used.
 
-The My Extole program dashboard shows `production`, or `test` when test mode is on. An event routed to any other container is stored, but the dashboard does not count it, so a figure that looks too low is worth decomposing per container in a report before you conclude that events were lost. A report's container parameter accepts `all`, `production`, `test`, `bot`, and `pending-review`.
+The My Extole program dashboard shows `production`, or `test` when test mode is on. An event routed to any other container is stored, but the dashboard does not count it, so a figure that looks too low is worth decomposing per container in a report before you conclude that events were lost. A report's container parameter accepts `all` or the name of one container, such as `production`, `test`, `bot`, `pending-review`, or a container that you named yourself.
 
 ### Put Testing Sites in a Test Container
 
@@ -35,7 +35,7 @@ You will want to add in any sites that you would like to be identified as test s
 
 The simplest method is to visit the URL `<your program domain>/api/v4/debug/mode/test` at the start of every test sequence. 
 
-For example, let's use the program domain `https://refer.ricardosf.com/api/v4/debug/mode/test`. Visiting this URL will set a cookie, and as long as your testing framework supports setting and then passing cookies, all subsequent requests will properly be classified as a test.
+For example, let's use the program domain `https://refer.ricardosf.com/api/v4/debug/mode/test`. Visiting this URL sets a `container` cookie that lasts 24 hours. As long as your testing framework supports setting and then passing cookies, your requests to that program domain are classified as a test until the cookie expires or you clear it.
 
 ### Use a Request Header in Your Browser
 
@@ -125,12 +125,12 @@ Extole picks the container for each event from the request that carries that eve
 1. The request names a sandbox, with the `X-Extole-Sandbox` header or a `sandbox` value in the event's data. The event goes to that sandbox's container. See [Sandboxes](/technical/integration-overview/sandboxes).
 2. The request names a container, with the `container` cookie, the `X-Extole-Container` header, or a `container` parameter. The event goes to that container.
 3. The request's origin is a site that the program lists as a test site. The event goes to `test`.
-4. Extole identifies the request as automated, for example a blocked user agent or a page-preview request. The event goes to `bot`.
+4. The request has no `Origin` header and looks automated: either its user agent is blocked, by your account's list or by Extole's own, or it sends the header `x-purpose: preview`. The event goes to `bot`. See [How Extole Records a Preview Request](/technical/integration-overview/where-a-share-link-preview-comes-from#how-extole-records-a-preview-request).
 5. Otherwise, the event goes to `production`.
 
 A prehandler set up on your account can also set an event's container.
 
-The cookie and the headers apply to requests that a browser or a consumer API client sends to your program domain. An event your own server sends through the client API ignores them. To put that event in `test`, include `container` in the event's data, as in **Include a Test Container in Your API Request** above. To put it in a sandbox, include `sandbox` in the event's data.
+The cookie, the headers, and the check for automated requests apply to requests that a browser or a consumer API client sends to your program domain. An event your own server sends through the client API ignores them. To put that event in `test`, include `container` in the event's data, as in **Include a Test Container in Your API Request** above. To put it in a sandbox, include `sandbox` in the event's data.
 
 ### A Container Does Not Carry Over to Later Events
 
@@ -173,6 +173,6 @@ To ask for a move, send Extole Support:
 
 Extole moves the recorded events in your reports and dashboards, the same events and their journeys on each person's profile, the referrals between advocates and their friends, and the rewards those events earned. Extole moves a reward without changing its state, so a reward already sent stays sent. Emails already sent and webhooks already dispatched are not undone.
 
-The dashboard shows the move within about 20 minutes. A report that already ran keeps the results it had, so run it again to see the change.
+On the dashboard, the move can take longer to show for events older than 31 days. A report that already ran keeps the results it had, so run it again to see the change.
 
 [//]: ___
