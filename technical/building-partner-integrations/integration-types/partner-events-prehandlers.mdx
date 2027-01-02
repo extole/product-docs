@@ -63,8 +63,8 @@ curl --request POST "$EXTOLE_API_HOST/v6/prehandlers" \
   --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "name": "example_v10_order_completed_to_converted",
-    "description": "Renames the Example order webhook to the canonical converted event and flattens its payload.",
+    "name": "example_order_webhook_to_order_completed",
+    "description": "Renames the Example order webhook to example_order_completed and flattens its payload.",
     "enabled": true,
     "order": 0,
     "conditions": [
@@ -72,7 +72,7 @@ curl --request POST "$EXTOLE_API_HOST/v6/prehandlers" \
       { "type": "EXPRESSION", "expression": "javascript@runtime:(function(){ var body = context.getProcessedRawEvent().getData(); return body.get(\"type\") === \"order.completed\"; })();" }
     ],
     "actions": [
-      { "type": "EXPRESSION", "expression": "javascript@runtime:(function(){ var builder = context.getEventBuilder(); var body = context.getProcessedRawEvent().getData(); var data = body.get(\"data\"); if (!data) { return; } var order = data.get(\"order\"); if (!order) { return; } builder.withEventName(\"converted\"); builder.addData(\"partner_conversion_id\", order.get(\"id\")); builder.addData(\"partner_user_id\", order.get(\"customer_id\")); builder.addData(\"cart_value\", order.get(\"total_amount\")); builder.addData(\"email\", order.get(\"customer_email\")); })();" }
+      { "type": "EXPRESSION", "expression": "javascript@runtime:(function(){ var builder = context.getEventBuilder(); var body = context.getProcessedRawEvent().getData(); var data = body.get(\"data\"); if (!data) { return; } var order = data.get(\"order\"); if (!order) { return; } builder.withEventName(\"example_order_completed\"); builder.addData(\"partner_conversion_id\", order.get(\"id\")); builder.addData(\"partner_user_id\", order.get(\"customer_id\")); builder.addData(\"cart_value\", order.get(\"total_amount\")); builder.addData(\"email\", order.get(\"customer_email\")); })();" }
     ],
     "component_references": [{ "component_id": "'"$INTEGRATION_COMPONENT_ID"'" }]
   }'
@@ -84,7 +84,7 @@ Set these explicitly; each defaults to the value that does nothing:
 - **`order` defaults to `0`**, and prehandlers run in ascending order — the dependency when one sets an app type another reads.
 - **Conditions are ANDed, and an empty condition list matches everything**, including web events unrelated to the partner.
 
-Names are unique per client and allow only alphanumerics, dashes, dots, and underscores. Name each after the component, generation, and transformation: `example_v10_order_created_to_conversion_event`.
+Names are unique per client and allow only alphanumerics, dashes, dots, and underscores. Name each after the integration and the change it makes: `example_order_webhook_to_order_completed`.
 
 Give each wire event its own prehandler, sequenced with `order`.
 
@@ -122,6 +122,7 @@ Two instances of one integration answer the same event name and see the same hea
 | `EXPRESSION` | `expression` | Anything the builder exposes. The only type that can rename an event. |
 | `SET_DATA` | `data`, `default_data`, `delete_data` | Sets, defaults, and removes data keys; values are evaluatable expressions. |
 | `MAP_DATA_ATTRIBUTES` | `data_attribute_mappings` | Copies `source_attribute` to `attribute`, with an optional `default_value`. |
+| `MAP_EVENT_DATA` | `fields` | Reads each field from its `input_name`, applies its transforms in order, and writes the result under its `name`. |
 | `SET_SANDBOX` | `sandbox_id` | Routes the event to a sandbox. |
 | `JAVASCRIPT_V1` | `javascript` | As `EXPRESSION`, with a bare function body. |
 
@@ -130,6 +131,11 @@ Prefer `MAP_DATA_ATTRIBUTES` for a flat rename. The mapping types address top-le
 A reshape adds rather than replaces: `addData` keeps existing values, `MAP_DATA_ATTRIBUTES` leaves the source attribute in place, and `SET_DATA` removes only the keys named in `delete_data`.
 
 `MAP_DATA_ATTRIBUTES` copies the source only when the target attribute is absent from the event. When both are present the mapping is skipped, so a file whose header is half renamed behaves the same as one that was not renamed at all. Prehandlers run before Extole resolves the person from the event, so a mapping onto `email` or `advocate.email` takes part in matching and attribution. That also means the mapping hides the next header change from you: a file with the wrong header keeps working, and nothing reports that it was renamed.
+
+`MAP_EVENT_DATA` has two notifications of its own:
+
+- **`prehandler_event_data_mapping_failure`** names the fields that a mapping had a problem with on an event. The event continues, and so do the mapping's other fields.
+- **`prehandler_event_data_mapping_collision`** is sent when you save a prehandler. It means that another enabled prehandler maps some of the same fields on the same events. The notification names both prehandlers and the fields. Map each of those fields in one prehandler only. Extole compares prehandlers that choose their events with the `EVENT_ATTRIBUTES_MATCH` condition.
 
 ### Flatten the Whole Identity Set, Including the Email Address
 

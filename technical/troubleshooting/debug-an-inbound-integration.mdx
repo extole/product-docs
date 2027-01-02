@@ -39,6 +39,19 @@ Use it while you reproduce the problem:
 3. Send the event from your integration, then refresh the stream.
 4. Open the event and read it as JSON. Check the `name`, the `data` fields, the `sandbox` container, and the `event_context` — `app_type` and `input_event_type` tell you which integration sent it.
 
+A sender can set its own `app_type`, and a prehandler can change it. These are the values Extole's own senders use, and the values Extole records when nothing else sets one:
+
+| `app_type` | What sent the event |
+| --- | --- |
+| `javascript_sdk` | The JavaScript SDK on your website |
+| `mobile-sdk-ios` | The iOS SDK |
+| `mobile_sdk_android` | The Android SDK |
+| `Web` | A zone request with the zone's name in its URL that set no app type |
+| `API` | Another request to the Integration: Consumer to Extole API that set no app type |
+| `Event Dispatcher` | A server-to-server request to the Events API that set no app type |
+| `Batch SFTP` | A batch job for a file that arrived in an SFTP folder |
+| `Batch Manual` | Any other file: a batch job from an upload, or a [File Integration](/technical/platform-integrations/extensions/file-integration) run |
+
 Because the stream carries every event type, one test shows the whole chain. An `INPUT` event followed by a `STEP` event is an event that arrived and matched a campaign. An `INPUT` event with nothing after it arrived and matched nothing. For expressions that narrow a busy stream further, see [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). To run the same test over the REST API, see [Event Streams Over REST](/technical/platform-integrations/rest-apis/event-streams-over-rest), or ask Extole AI to run it for you as [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview#have-extole-ai-run-an-event-stream) describes.
 
 ## Event Live View: Check What Your Campaigns Did
@@ -82,10 +95,14 @@ An anonymous referral created around the time the friend says they used the link
 To connect future referrals, give Extole an identifier on both sides:
 
 - Capture the friend's email on the landing page, or tag your sign-up and purchase pages so the browser that clicked sends the event. See [Tracking Referrals via Tags vs. Email Capture](/guides/platform-overview/implementing-your-referral-program/tracking-referrals-via-tags-vs-email-capture).
-- Include an advocate column in each file row. See [Creating Advocate-Friend Relationships](/technical/platform-integrations/files/file-based-events#creating-advocate-friend-relationships).
+- Include an advocate column in each file row, such as `advocate.email` or `advocate_code`. See [Creating Advocate-Friend Relationships](/technical/platform-integrations/files/file-based-events#creating-advocate-friend-relationships).
 - When the friend redeemed a one-time coupon code that Extole issued, include it in the row's `coupon_code` column. A coupon code from your own promotions doesn't connect the purchase to a referral. See [Event File Records](/technical/platform-integrations/files/file-based-events#event-file-records).
 
-Attribution isn't retroactive, so the purchases already recorded stay unattributed. When you've verified the friend was referred, create the qualifying event manually in **User Support** > **Create Event**, using the campaign's makegood event when it has one. Check first that no reward was already issued. See [How to Manually Create a Referral or other Event](/guides/rewards-management/reward-fulfillment/how-to-manually-create-a-referral-or-other-event).
+Extole credits the referral an event names, such as with `advocate_code`. If the event names none, Extole uses the friend's most recent referral in the same container. So when a friend's journey has several events, such as an application and a later payment, each one needs its own advocate reference unless the friend's profile already holds the referral.
+
+Attribution isn't retroactive, so the purchases already recorded stay unattributed. Before you send an old event again with an advocate code, check who holds that code now. Extole looks up the code when it processes the event, whatever date the event carries, and credits the person who holds the code at that time.
+
+When you've verified the friend was referred, create the qualifying event manually in **User Support** > **Create Event**, using the campaign's makegood event when it has one. Check first that no reward was already issued. See [How to Manually Create a Referral or other Event](/guides/rewards-management/reward-fulfillment/how-to-manually-create-a-referral-or-other-event).
 
 ## Debugging Reports: Check the Whole Feed
 
