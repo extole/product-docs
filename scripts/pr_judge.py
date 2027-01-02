@@ -826,7 +826,7 @@ def comment_send_back(verdict: dict) -> list[str]:
 
 
 NEXT_STEP = {
-    "merge-floor": "elza-bot reviews it. When it approves a pull request from Ada or Garry that no person has spoken on, it merges it. A person merges the rest.",
+    "merge-floor": "elza-bot reviews it. When it approves a pull request from Ada or Garry that no person has spoken on, it merges it, unless the body leaves the merge to a person. A person merges the rest.",
     "send-back": "The author, `{author}`, makes the edits in the send-back review. No person needs to read this yet.",
     "needs-human": "The docs owner answers one question. Nobody needs to read the whole diff.",
     "consolidate": "Held. This and {related} fold into one pull request, and the older one closes with a link.",

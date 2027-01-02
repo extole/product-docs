@@ -56,6 +56,9 @@ again just before it merges. A commit that a person pushes does not stop the mer
 comment from Ada's or elza-bot's account. To keep one pull request from merging, comment on it. To stop
 every merge, disable the **elza-bot** workflow in Actions.
 
+It also leaves the merge to a person when the body has the line `Found by: catalog-curator`. It still reviews
+such a pull request and can approve it, and its comment gives the line as the reason.
+
 It reads pluribus, creative and showtime, cloned with the same token, and never quotes them, because this
 repository is public. A fix is pushed with the same token, so that account needs write access.
 
