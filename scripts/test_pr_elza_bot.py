@@ -44,6 +44,9 @@ def pull(login="josmolets", is_bot=False, **extra):
             "baseRefName": "main", "author": {"login": login, "is_bot": is_bot}, **extra}
 
 
+CURATOR_BODY = f"Question: none\r\n\r\n{elza_bot.PERSON_MERGES_LINE}\r\n"
+
+
 def finding(start_line=11, line=12, severity="should-fix", suggestion="", delete_lines=False, path=PAGE):
     return {"path": path, "start_line": start_line, "line": line, "rule": "one-home", "severity": severity,
             "comment": "Link to the page that has it.", "suggestion": suggestion, "delete_lines": delete_lines}
@@ -216,12 +219,34 @@ class ApprovalTests(unittest.TestCase):
         self.assertIn("did not ask", blockers(review(approve=False))[0])
 
 
+class PersonMergesLineTests(unittest.TestCase):
+    def test_the_line_is_found_in_the_ways_an_author_writes_it(self):
+        for line in ("Found by: catalog-curator", "  found BY:   Catalog-Curator  ", "Found by:catalog-curator", "Found by : catalog-curator.",
+                     "**Found by:** catalog-curator", "**Found by**: `catalog-curator`", "_Found by: catalog-curator_", "__Found by: catalog-curator__",
+                     "- Found by: catalog-curator", "* **Found by:** catalog-curator", "1. Found by: catalog-curator", "- [x] Found by: catalog-curator",
+                     "> Found by: catalog-curator", "### Found by: catalog-curator", "| Found by: | catalog-curator |",
+                     "Found by: [catalog-curator](https://example.com/run)", "Found by: catalog-curator (weekly run)", "Found\u00a0by:\u00a0catalog-curator"):
+            for body in (line, f"Adds a page.\n{line}\nMore.", f"Adds a page.\r\n{line}\r\nMore."):
+                with self.subTest(body=body):
+                    self.assertTrue(elza_bot.leaves_the_merge_to_a_person(body))
+
+    def test_a_mention_or_another_finder_is_not_the_line(self):
+        for body in ("", "Adds a page.", "This was found by: catalog-curator, and Garry corrected it.", "Found by the catalog-curator job.",
+                     "catalog-curator found this page.", "Write `Found by: catalog-curator` in the body.", "Not found by: catalog-curator",
+                     "Found by: a reader, not catalog-curator", "Found by: docs-curator", "Found by: catalog-curator-beta",
+                     "Found by: catalog-curators", "Found by:\ncatalog-curator", "Found by:"):
+            with self.subTest(body=body):
+                self.assertFalse(elza_bot.leaves_the_merge_to_a_person(body))
+
+
 class MergeTests(unittest.TestCase):
-    def merge(self, *states, updates=0, refusals=0, last_person=""):
+    def merge(self, *states, updates=0, refusals=0, last_person="", body="", body_before_merging=None):
         """What merge_or_update returns, and the commands it ran that change something."""
         states, commands = list(states), []
 
         def fake_run(arguments, input_text=None):
+            if arguments[:3] == ["gh", "pr", "view"] and arguments[-1] == "body":
+                return json.dumps({"body": body if body_before_merging is None or states else body_before_merging})
             if arguments[:3] == ["gh", "pr", "view"]:
                 state = states.pop(0)
                 if state == "UNREADABLE":
@@ -234,7 +259,7 @@ class MergeTests(unittest.TestCase):
 
         with mock.patch.object(elza_bot, "run", fake_run), mock.patch.object(elza_bot.time, "sleep"), mock.patch("sys.stderr"), \
                 mock.patch.object(elza_bot, "last_person_on", side_effect=lambda *_: last_person if not states else ""):
-            return *elza_bot.merge_or_update("extole/product-docs", pull(login="app/extole-garry", is_bot=True), updates), commands
+            return *elza_bot.merge_or_update("extole/product-docs", pull(login="app/extole-garry", is_bot=True, body=body), updates), commands
 
     MERGE = ["gh", "pr", "merge", "7", "--repo", "extole/product-docs", "--squash", "--match-head-commit", HEAD]
     UPDATE = ["gh", "api", "-X", "PUT", "repos/extole/product-docs/pulls/7/update-branch", "-f", f"expected_head_sha={HEAD}"]
@@ -242,10 +267,24 @@ class MergeTests(unittest.TestCase):
     def test_only_an_agents_pull_request_that_no_person_spoke_on_is_merged(self):
         for login in ("app/extole-garry", "app/extole-ada-lovelace"):
             agent = pull(login=login, is_bot=True)
-            self.assertIsNone(elza_bot.why_a_person_merges(agent, ""))
-            self.assertIn("a person has commented", elza_bot.why_a_person_merges(agent, "2026-12-23T10:00:00Z"))
+            self.assertIsNone(elza_bot.why_a_person_merges(agent, "", ""))
+            self.assertIn("a person has commented", elza_bot.why_a_person_merges(agent, "", "2026-12-23T10:00:00Z"))
         for login in ("ekthayer", "app/mintlify"):
-            self.assertIn("not Ada or Garry", elza_bot.why_a_person_merges(pull(login=login), ""))
+            self.assertIn("not Ada or Garry", elza_bot.why_a_person_merges(pull(login=login), "", ""))
+
+    def test_the_line_in_the_body_keeps_the_merge_and_the_update_at_any_merge_state(self):
+        for state in ("CLEAN", "BEHIND", "UNSTABLE"):
+            with self.subTest(state):
+                self.assertEqual(self.merge(state, body=CURATOR_BODY),
+                                 ("A person merges it, because its body has the line `Found by: catalog-curator`.", True, []))
+
+    def test_the_line_added_during_the_wait_or_the_retry_keeps_the_merge(self):
+        self.assertEqual(self.merge("UNKNOWN", "CLEAN", body_before_merging=CURATOR_BODY)[2], [])
+        self.assertEqual(self.merge("BEHIND", body_before_merging=CURATOR_BODY)[2], [])
+        outcome, settled, commands = self.merge("CLEAN", "CLEAN", refusals=1, body_before_merging=CURATOR_BODY)
+        self.assertIn("its body has the line `Found by: catalog-curator`", outcome)
+        self.assertTrue(settled)
+        self.assertEqual(commands, [self.MERGE])
 
     def test_a_clean_pull_request_merges_at_the_reviewed_commit(self):
         for before_the_approval_counts in ("UNKNOWN", "BLOCKED", "UNREADABLE"):
@@ -309,7 +348,8 @@ class ReviewOneTests(unittest.TestCase):
     OUTDATED_APPROVAL = {**APPROVAL, "commit_id": "b" * 40}
 
     def review(self, verdict="merge-floor", judge_run=None, comments=(), comments_after_review=None, reviews=(), review_result=None,
-               validate="success", dry_run=False, login="app/extole-garry", merge_state="CLEAN", result=None, head_after_review=HEAD):
+               validate="success", dry_run=False, login="app/extole-garry", merge_state="CLEAN", result=None, head_after_review=HEAD,
+               body="", body_after_review=None):
         """The calls that changed something, and the text of the last comment posted."""
         changes, comment_reads = [], []
         judge_run = judge_run or self.OWN_RUN
@@ -322,7 +362,9 @@ class ReviewOneTests(unittest.TestCase):
             if arguments[0] == "runner":
                 return ""
             if arguments[:3] == ["gh", "pr", "view"]:
-                read = {**pull(login=login, is_bot=True, headRefName="ENG-1", body=""), "mergeStateStatus": merge_state}
+                read = {**pull(login=login, is_bot=True, headRefName="ENG-1", body=body), "mergeStateStatus": merge_state}
+                if arguments[-1] == "body":
+                    return json.dumps({"body": body if body_after_review is None else body_after_review})
                 return json.dumps({**read, "headRefOid": head_after_review} if arguments[-1] == "headRefOid" else read)
             if "graphql" in arguments:
                 return json.dumps([{"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": []}}}}}])
@@ -348,7 +390,7 @@ class ReviewOneTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, mock.patch.object(elza_bot, "run", fake_run), \
                 mock.patch.object(elza_bot, "WORK_DIRECTORY", directory), mock.patch.object(elza_bot, "fetch_source", return_value=[]), \
                 mock.patch.object(elza_bot, "read_review", return_value=review_result or review()), \
-                mock.patch.object(elza_bot.time, "sleep"), mock.patch("builtins.print"):
+                mock.patch.object(elza_bot.time, "sleep"), mock.patch("builtins.print") as self.printed:
             elza_bot.review_one(arguments, {"number": 7, "head": HEAD, "verdict": verdict, **(result or {})}, "extole-github-actions")
         return changes
 
@@ -372,6 +414,20 @@ class ReviewOneTests(unittest.TestCase):
         changes = self.review(comments_after_review=[self.PERSON_COMMENT])
         self.assertEqual(self.merges(changes), [])
         self.assertIn("A person merges it, because a person has commented", changes[-1])
+
+    def test_a_pull_request_with_the_line_is_approved_and_left_to_a_person(self):
+        for bodies in ({"body": CURATOR_BODY}, {"body_after_review": CURATOR_BODY}):
+            with self.subTest(bodies):
+                changes = self.review(**bodies)
+                self.assertIn('"event": "APPROVE"', changes[0])
+                self.assertEqual(self.merges(changes), [])
+                self.assertIn("A person merges it, because its body has the line `Found by: catalog-curator`.", changes[-1])
+                self.assertEqual(len(changes), 2)
+
+    def test_a_dry_run_says_that_the_line_leaves_the_merge_to_a_person(self):
+        for body, outcome in ((CURATOR_BODY, "A person merges it, because its body has the line"), ("", "elza-bot would merge it")):
+            self.assertEqual(self.review(dry_run=True, body=body), [])
+            self.assertIn(outcome, " ".join(str(call) for call in self.printed.call_args_list))
 
     def test_a_persons_pull_request_is_approved_and_not_merged(self):
         changes = self.review(login="app/mintlify")
