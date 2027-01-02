@@ -53,19 +53,23 @@ Look for the [**Technical** notification](/guides/notifications-and-troubleshoot
 
 Read the event's `app_type` to see which integration or system sent it. A sender can set its own `app_type`, and a prehandler can change it. The table lists the values that Extole's own senders use, and values that Extole records when a request sets none. Your account can show others.
 
-| `app_type` | What sent the event |
-| --- | --- |
-| `javascript_sdk` | The JavaScript SDK on your website |
-| `mobile-sdk-ios` | The iOS SDK |
-| `mobile_sdk_android` | The Android SDK |
-| `Web` | A request to a Web Friendly Endpoint such as `/zones` or `/events`, a share link click, or a `POST /api/v6/zones/{event_name}` request, that set no app type |
-| `API` | Any other request to the Integration: Consumer to Extole API that set no app type, such as `POST /api/v6/zones` with the zone's name in the body |
-| `Event Dispatcher` | A server-to-server request to the Events API that set no app type |
-| `Client API` | A request to the Management API that set no app type, such as an update to a person or an opt-out |
-| `Client Zone API` | A server-to-server zone request, such as `POST /v5/zones/{zone_name}`, that set no app type |
-| `Webhook Dispatcher` | An event that a webhook creates |
-| `Batch SFTP` | A batch job for a file that arrived in an SFTP folder |
-| `Batch Manual` | Any other file: a batch job from an upload, or a [File Integration](/technical/platform-integrations/extensions/file-integration) run |
+If you don't recognize the `app_type`, read the `api_type` next to it. It names the API that received the event, and neither a sender nor a prehandler can change it. An **Input Records** report reads the two as `event.appType` and `event.apiType`.
+
+| `app_type` | `api_type` | What sent the event |
+| --- | --- | --- |
+| `javascript_sdk` | `CONSUMER` | The JavaScript SDK on your website |
+| `mobile-sdk-ios` | `CONSUMER` | The iOS SDK |
+| `mobile_sdk_android` | `CONSUMER` | The Android SDK |
+| `Web` | `CONSUMER` | A request to a Web Friendly Endpoint such as `/zones` or `/events`, a share link click, or a `POST /api/v6/zones/{event_name}` request, that set no app type |
+| `API` | `CONSUMER` | Any other request to the Integration: Consumer to Extole API that set no app type, such as `POST /api/v6/zones` with the zone's name in the body |
+| `Event Dispatcher` | `EVENT_DISPATCHER` | A request to the Events API that set no app type, such as one from your server or from **Create Event** in My Extole |
+| `Client Zone API` | `CLIENT_ZONE` | A server-to-server zone request, such as `POST /v5/zones/{zone_name}`, that set no app type |
+| `Client API` | `CLIENT` | Any other request to the Management API or the Integration: Server to Extole API that set no app type, such as an opt-out or an update to a person |
+| `Webhook Dispatcher` | `WEBHOOK_DISPATCHER` | An event that a webhook creates |
+| `Batch SFTP` | `EVENT_DISPATCHER` | A batch job for a file that arrived in an SFTP folder |
+| `Batch Manual` | `EVENT_DISPATCHER` | Any other file: a batch job from an upload, or a [File Integration](/technical/platform-integrations/extensions/file-integration) run |
+
+A row from a file has the same `api_type` as a request to the Events API. To tell them apart, look for `batch_job_id` in the event's app data, which Extole adds to every event that a batch job creates.
 
 ## Event Live View: Check What Your Campaigns Did
 
@@ -165,6 +169,14 @@ The reports on the job's page depend on the job's **Event Name**. When it's `opt
 - **Failed Records Report**: the job's `batch_event_error` client events, filtered on the same `batch_job_id`. It lists the rows that failed parsing or validation, and the rows that passed validation but whose input event then failed to send. Each row's message tells you which kind it is. **Cannot produce batch event** means that Extole couldn't read or validate the row, so correct the row. **Cannot produce input event** means that the row passed validation, but its event couldn't be sent, for example because Extole couldn't read the row's `event_time`. The report doesn't list every event that couldn't be sent. To check that every valid row created an event, compare the total in the **Input Event Count Report** with the job's **Valid Records**.
 - **Input Event Count Report**: how many input events the job dispatched, counted by event name. Use it to see which event names the rows went out under.
 
+## When a Zone Returns Nothing
+
+When no campaign answers a zone request, a Web Friendly Endpoint returns an empty response with no error, and an API request returns `no_creative`. Send the request again with `debug=true`, and read the log in the response headers as [Debugging](/api-reference/getting-started/common-errors#debugging) describes. If the log says `rendered campaign`, a campaign answered, so check what its creative returns. If it says `nothing to render`, check these in order:
+
+- **Does the request have a `target` parameter?** When `target` names a campaign or program, no other campaign can answer. Check that the one it names serves this zone.
+- **Does the log list campaigns after `campaign candidates=`?** If it doesn't, no live or paused campaign serves the zone name, or the matching rules of each one that does refused the request. Extole then creates no step for the zone. Compare the matching rules on the campaign's zone step with the request. The app type is one of them: see [Why a Zone Shows on Your Website but Not in Your App](/technical/troubleshooting/why-a-zone-shows-on-your-website-but-not-in-your-app).
+- **Is a campaign listed, but none selected?** A qualifying rule on the zone step, or a rule on the journey, refused the request. The log doesn't name the rule. The step is recorded with no campaign, so read the rule results on its own event as [A Person's Steps](#a-persons-steps-follow-one-person) describes. On V3 targeting, the reason can be the request's program label: see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience). V3 can also list a campaign whose matching rules refused the request, next to one whose matching rules passed.
+
 ## A Debugging Sequence
 
 Work through these in order and stop at the first check that fails. That check names the stage to fix.
@@ -185,6 +197,7 @@ Work through these in order and stop at the first check that fails. That check n
 | An `INPUT` event arrives, with no `STEP` after it | No campaign listens for that event name | **Input event names with triggered steps** |
 | A report lists the input event, but a stream doesn't show it and no step follows | In a campaign that listens for the event, an expression that sets a business event's data failed | [When Only a Report Shows the Event](#when-only-a-report-shows-the-event) |
 | The event creates a step for other people, but not for one person | A trigger rule refused this person or this event's data, Extole refused the step as a repeat, or this person's events are blocked | [When One Person's Event Creates No Step](#when-one-persons-event-creates-no-step) |
+| A zone request returns an empty response or `no_creative` | No campaign serves the zone name, or a rule in each campaign that does refused the request | [When a Zone Returns Nothing](#when-a-zone-returns-nothing) |
 | Steps appear under **All Containers** only | The events were routed to a test container | The step's **Container**; your test data rules |
 | The step is on an anonymous person | The event carried no identifier Extole could match | The event's JSON in the stream |
 | The step exists but has no journey | The person wasn't part of a referral journey when the step was recorded. Or a rule in the campaign's targeting scenario refused the person, for example because this person, or the other person in the referral, is blocked. When the advocate's referrals are all with anonymous profiles, the friend's click and purchase may be on two profiles | The step's **Journey**; the step event's `step_matching_campaign_contexts` and `journey_trigger_results` in **Event By Event Id**; the person's earlier steps; [When the Friend's Click and Purchase Are on Two Profiles](#when-the-friends-click-and-purchase-are-on-two-profiles) |
