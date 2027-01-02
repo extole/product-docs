@@ -15,6 +15,8 @@ Extole sends two notifications when it refuses to create an action because one a
 
 Because the step layer silences most repeats before they reach an action, the number of alerts is a floor on the number of repeated events, not a count of them. Notifications to one subscriber are also de-duplicated within the subscription's dedupe window.
 
+When a repeat reaches the action layer in a Flow Builder campaign, Extole refuses only the business event's own action. A reward that waits on the business event is a separate part of the campaign, so Extole can still issue it. If the same key value reaches two people's profiles, both people can earn the reward. Identify the person the same way each time you send an event, so that a repeat reaches the same profile.
+
 ## The Action Id Collision
 
 Every controller with an incentivize action carries a `legacy_action_id` data item, and Extole adds it when it is missing. Its default expression is:
@@ -51,9 +53,11 @@ Only one `UNIQUE_PARTNER_EVENT_KEY` is allowed on a journey entry, and a step th
 
 In a Flow Builder campaign, a business event's data item reads the inbound event field that has the same name as the data item, unless its value expression names another field. Renaming or recreating a data item therefore changes the field it reads. When the inbound event does not carry the key's source field, the step is written with no key and nothing is logged, unless the data item has a default value, in which case the default becomes the key.
 
+Send the key's value with the same letter case every time. `ORD-12` and `ord-12` can count as two keys on a person's profile, and the step layer then records the repeat as a new event.
+
 ## A Purchase Recorded Twice
 
-An integration that reports the same purchase from the shopper's browser and again from a server-side order webhook produces two events for one purchase. The two arrive with different credentials, which the event records in `event_context.api_type` as `CONSUMER` and `CLIENT`. If both carry the same key value, one is silenced at the step layer, or refused at the action layer with a `duplicate_action_by_partner_id` alert. Changing the key expression so the two values differ stops the alert and double-counts the order. The fix is to keep one route as the record of the purchase and stop the other from writing the same step.
+An integration that reports the same purchase from the shopper's browser and again from a server-side order webhook produces two events for one purchase. The two arrive by different routes, which each event records in `event_context.api_type`: `CONSUMER` for the browser, and `EVENT_DISPATCHER` for a webhook sent to the Events API (`POST /v6/events`). If both carry the same key value, one is silenced at the step layer, or refused at the action layer with a `duplicate_action_by_partner_id` alert. Changing the key expression so the two values differ stops the alert and double-counts the order. The fix is to keep one route as the record of the purchase and stop the other from writing the same step.
 
 While both routes write the step, the step Extole keeps is the one from the event that arrived first, with that event's data. A field that only one route sends is on the step only when that route arrived first. A rule that ties a later event to the purchase, such as a cancellation that must name the order it cancels, compares a field that every route sends, such as the order id used as the unique event key, and the later event carries the same value in the same format.
 
