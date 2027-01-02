@@ -75,7 +75,7 @@ When the gift card reward itself is archived or deleted, the rewards issued from
 
 `Failed to make Tango Api request` ends with the partner's HTTP status and the reason the partner gave, for example `422 UNPROCESSABLE_ENTITY` followed by the partner's message. A status with no reason after it, such as `500 INTERNAL_SERVER_ERROR` on its own, means the request did not complete or the partner gave no reason.
 
-- **A status in the 400s:** the partner answered and refused the request, and the reason says why. A reason about access or too many requests is not about this order.
+- **A status in the 400s:** the partner answered and refused the request. The reason, when there is one, says why. A reason about access or too many requests is not about this order.
 - **A status in the 500s:** the request did not complete, or the partner failed while handling it. Extole records a network failure as `500 INTERNAL_SERVER_ERROR` with no reason.
 
 A message holds at most 255 characters. A longer one is cut and ends in `...`. An older attempt can show the message with nothing after `request`.
@@ -113,7 +113,7 @@ Extole sends the recipient's first name with the order. When the profile has no 
 2. For a named cause, act on it: funds, limits, the template, the recipient's address, or the frozen account.
 3. For `Failed to make Tango Api request`, read the partner's reason after the colon. For `Unexpected software error`, or a reason that does not name the cause, check the three causes above. Compare the failure boundary too: a retired item or a changed range fails every order on that reward from one date on, while a partner outage fails orders across rewards for a window and then stops.
 4. Decide between a retry and a new reward:
-   - **For a retired item or an amount the item does not accept**, no retry works, so create a new reward. First wait until the original is **Failed**, or cancel it. Each reward is its own order with the partner, so both can pay while the original still retries.
+   - **For a retired item, an item that cannot be delivered by email, or an amount the item does not accept**, no retry works, so create a new reward on a gift card reward that the partner accepts. First wait until the original is **Failed**, or cancel it. Each reward is its own order with the partner, so both can pay while the original still retries.
    - **For any other cause**, count the attempts. A reward that is already **Failed** needs a manual retry once the cause is fixed. One still in **Earned** or **Fulfilled** with attempts left retries on its own.
 5. If the cause is still unknown, ask Extole Support with the reward id and the time of the failed attempt. Support can read the partner's response in the service logs.
 
