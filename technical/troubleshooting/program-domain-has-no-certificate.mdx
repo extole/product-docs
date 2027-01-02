@@ -1,41 +1,36 @@
 ---
 title: "Program Domain Has No Certificate"
-description: "Promote and share links return 404 because the automated certificate job only issues certificates for accounts whose type is customer."
+description: "Promotion and share links show a browser security warning and don't load over HTTPS because the program domain has no certificate. Check the CNAME status, the CAA record, your own certificate, and the account type."
 ---
 
-# Overview
+## Overview
 
-Your program domain has no SSL certificate, and your promote and share links return 404 or fail to load over HTTPS, even though the account is otherwise set up and should be serving. This page explains the setting that decides whether a certificate is issued at all.
+If your branded program domain has no SSL certificate, its promotion and share links don't load over HTTPS, and the browser shows a security warning, such as "Not secure" or an SSL error. Extole issues and renews a certificate for the domain automatically when all of these are true:
 
-## The Distinction That Matters
+- The domain's **CNAME Status** is **Pass**.
+- The domain isn't set up to use a certificate that you supply.
+- If your domain has a CAA record, the record lists `letsencrypt.org`.
+- Your Extole account type is customer or prospect.
 
-Program-domain certificates are issued automatically by a scheduled job. That job only issues certificates for accounts whose **type is customer**. An account of any other type is skipped, without an error and without a notification, so the program domain never receives a certificate and every link on it 404s.
+## Check Your Domain
 
-So the first thing to check is the account type, not the domain and not the certificate itself. A non-customer type on an account that should be live is the finding.
+1. Go to the My Extole [Tech Center](https://my.extole.com/tech-center) and find the domain under **Program Domains**.
+2. Check the **CNAME Status** column. If it isn't **Pass**, fix the CNAME record. See [Create CNAMEs for Your Domains](/technical/operational-tasks/account-configuration/extole-dns-requirements#create-cnames-for-your-domains).
+3. If you supply your own certificate for this domain, check that it's uploaded and hasn't expired. To upload or renew it, see [Manage Your SSL Certificate](/technical/operational-tasks/security-and-compliance/manage-your-ssl-certificate).
+4. Ask your DNS team whether the domain, or a parent domain, has a CAA record. If it does, add `letsencrypt.org` to it. See [Your CAA Record and Extole-Generated Certificates](/technical/operational-tasks/account-configuration/extole-dns-requirements#your-caa-record-and-extole-generated-certificates).
 
-<Warning>
-Account type is usually set from an upstream system of record rather than in My Extole. Correcting it in one place and not the other means it reverts, and the certificate goes with it.
-</Warning>
+## Get Help With a Missing Certificate
 
-## The Common Trigger: A Brand Merge or Rename
+If the domain passes these checks and still has no certificate, ask Extole Chat for help with the missing certificate. If a reply doesn't solve the problem, click **File a support ticket** on that reply. If you don't have Extole Chat, contact Extole Support directly.
 
-The most frequent way an account ends up with the wrong type is a brand merge or rename. The new merged entity was never modeled upstream, so it defaults to a non-customer type — even though the accounts it replaced were customers and had working certificates. Links that used to resolve stop resolving, and nothing in the account's own settings looks wrong.
+Ask Extole Support to confirm that your account qualifies for a certificate. Include the domain and your account name. Mention any recent account merge or name change.
 
-## Evidence That Settles It
+## Check the Result
 
-- The program domain has no certificate, and its links return 404 rather than an Extole application error.
-- The account type is something other than customer, on an account that should be live.
-- A merge or rename happened shortly before the links stopped resolving.
-
-## What to Do
-
-1. Ask Extole Support to set the account type to customer. The next scheduled certificate run issues and deploys the certificate, usually within minutes.
-2. Correct the record upstream as well, so the type is not reset on the next sync. Without this the certificate is reissued and then lost again.
-
-<Tip>
-If a merge or rename is planned, model the new entity upstream before the change rather than after. That keeps the certificate in place instead of losing and restoring it.
-</Tip>
+1. If you changed the CNAME record, wait until the **CNAME Status** is **Pass**.
+2. Open the domain over HTTPS in a browser and check that the browser shows no security warning.
 
 ## Related
 
+- [Extole DNS Requirements](/technical/operational-tasks/account-configuration/extole-dns-requirements)
 - [Manage Your SSL Certificate](/technical/operational-tasks/security-and-compliance/manage-your-ssl-certificate)

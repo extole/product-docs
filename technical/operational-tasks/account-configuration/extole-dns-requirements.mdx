@@ -49,7 +49,7 @@ To set up your CNAME, complete the following steps:
 2. Log into your domain registrar's control panel and create a CNAME record from your Branded Program URL to the Extole Program Domain. The UI and terminology may vary depending on your registrar. You will point `refer.mycompany.com` to `mycompany.extole.io`.
 3. Once you have created your branded domains, go back into Tech Center and create a New Domain.
 
-A new DNS record can take up to a day to start working everywhere. Until then, your program keeps using your Extole Program Domain.
+A new DNS record can take up to a day to start working everywhere. Your program keeps using your Extole Program Domain until you switch it to the branded domain, as described in [Switch Your Program to the Branded Domain](#switch-your-program-to-the-branded-domain).
 
 **Example DNS update**:
 
@@ -81,6 +81,19 @@ Each branded domain belongs to one program domain across all Extole accounts. If
 
 A different host, such as the same domain with `www.` in front, is a separate branded domain. It needs its own CNAME record, and your other programs keep using the original domain.
 </Info>
+
+### Switch Your Program to the Branded Domain
+
+Adding a branded domain doesn't move your links to it. To move your whole account from the Extole Program Domain to the branded domain, complete these steps in order:
+
+1. In the [Tech Center](https://my.extole.com/tech-center), under **Program Domains**, edit the branded domain. List your sites under **Production Sites Extole Should Support Requests From** and **Testing Sites Extole Should Support Requests From**. Include every testing site listed on the Extole Program Domain. Click **Save**. Extole then accepts requests to the branded domain from those sites.
+2. Wait until the **CNAME Status** of the branded domain is **Pass**.
+3. Open the branded domain over HTTPS in a browser, such as `https://refer.mycompany.com`, and check that the browser shows no security warning. To see when a new domain's certificate is ready, go to [Certificates for Your Branded Domain](#certificates-for-your-branded-domain).
+4. Get the core tag for the branded domain from the Tag Generator. For the steps, see [Update Your Core Tag](/guides/platform-overview/implementing-your-referral-program/technical-items/migrating-to-a-new-program-domain#step-3-update-your-core-tag).
+5. Replace the core tag on your site with that tag. New share links that your site creates through the tag then use the branded domain.
+6. Edit the Extole Program Domain, select **Disable program domain and redirect all traffic to:**, choose the branded domain, and click **Save**. For what changes when you redirect a domain, and how to reverse it, see [Migrating to a New Program Domain](/guides/platform-overview/implementing-your-referral-program/technical-items/migrating-to-a-new-program-domain#what-happens-when-you-redirect-a-domain). If no other program domain is active, events that your servers send without naming a domain then use the branded domain too.
+
+Links already shared on the Extole Program Domain keep working, because Extole forwards them to the branded domain. Keep the CNAME record pointed at the Extole Program Domain.
 
 [//]: ___
 
@@ -123,7 +136,9 @@ To check your setup, open each program's address and the root of each program do
 
 [//]: # "How do I set up certificates for my branded domains?"
 
-Once your CNAME is set up, Extole will automatically generate a certificate for your domain from Let's Encrypt.  These certificates expire every three months so Extole will the automatically renew the certificate each quarter and keep it active for your campaign.
+After the **CNAME Status** of your domain is **Pass**, Extole generates a certificate for the domain from Let's Encrypt. Extole renews that certificate before it expires. Extole does this for customer and prospect accounts. You can supply your own certificate instead, as described below.
+
+Before you share links on the domain, open it over HTTPS in a browser and check that the browser shows no security warning. If the domain has no certificate, see [Program Domain Has No Certificate](/technical/troubleshooting/program-domain-has-no-certificate).
 
 ### Setting Up Your Own SSL Certificate (Optional)
 
@@ -141,7 +156,7 @@ To upload your information, go to the My Extole [Tech Center](https://my.extole.
 
 If your private key is provided in a different format, you may use OpenSSL to convert your private key into PKCS#8.  Please refer to the [OpenSSL Documentation].([https://www.openssl.org/docs/apps/pkcs8.html](https://www.openssl.org/docs/apps/pkcs8.html)) 
 
-It's your responsibility to renew a certificate you supply. Extole doesn't replace it, before or after it expires. Once it expires, browsers show a security error to every visitor to your domain. To renew it, see [Renew Your Certificate](/technical/operational-tasks/security-and-compliance/manage-your-ssl-certificate#renew-your-certificate).
+It's your responsibility to renew a certificate you supply. Once it expires, browsers show a security error to every visitor to your domain. To renew it, see [Renew Your Certificate](/technical/operational-tasks/security-and-compliance/manage-your-ssl-certificate#renew-your-certificate).
 
 <Info>
 **Certificate Signing Request (CSR)**
@@ -193,11 +208,11 @@ mycompany.com.		86400	IN	TXT	"v=spf1 include:spf.extole.io -all"
 
 DKIM lets Extole sign program emails with your own domain so that receiving mail servers accept them. Each sending domain needs three CNAME records, and the host names are specific to that domain.
 
-Extole validates the DKIM records saved on the email domain, so add the records in two places: on the domain in Tech Center, and in your DNS.
+Extole validates the DKIM records saved on the email domain, so add the records in two places: on the domain in Tech Center, and in your DNS. You need the [Admin role](/guides/user-management/managing-users/user-roles-permissions) to open Tech Center. Without it, ask a team member who has it to do steps 1 to 3 and send you the three pairs. If your team has no Admin, ask Extole Chat how to restore Admin access. If a reply doesn't solve the problem, click **File a support ticket** on that reply. If you don't have Extole Chat, contact Extole Support with your account name and the domain.
 
 1. Go to the My Extole [Tech Center](https://my.extole.com/tech-center), select **Domains**, and open your domain under **Email Domains**.
 2. Click **Generate DKIM records**. The **DKIM records** panel shows the exact host and value pairs for your domain, but does not save them to the domain.
-3. If you have Client Admin access, click **Edit email domain**. Remove any existing DKIM pairs, then click **+ New DKIM pair** for each of the three pairs and enter the value in **Extole DKIM CNAME** and the host in **Client DKIM CNAME**. Click **Save**. If you don't have Client Admin access, ask your CSM or Extole Support to save the pairs on the domain.
+3. Click **Edit email domain**. Remove any existing DKIM pairs, then click **+ New DKIM pair** for each of the three pairs and enter the value in **Extole DKIM CNAME** and the host in **Client DKIM CNAME**. Click **Save**.
 4. Give the same three pairs to your DNS administrator to publish.
 
 Once the records are saved and resolve, Extole validates and approves them, and the domain's **DKIM Status** changes to Pass. New records can take up to a day to start working. The domain's **CNAME records** table lists the saved pairs, so you can copy them again from there. The **Generate DKIM records** control appears while a domain has no DKIM records yet, or while one of them is failing.
@@ -221,7 +236,7 @@ The lines above show the shape of the records. The host prefix differs for every
 **Program Sending Domain**
 
 
-If you do not add the records and your SPF or DMARC is set to reject mails from unknown providers, your program emails will be sent from `email.referral-mail.com`.
+If your DMARC policy is `quarantine` or `reject` and you do not add the records, your program emails will be sent from `email.referral-mail.com`. For the other reasons a domain fails its checks, see [Checking an Email Domain](#checking-an-email-domain).
 </Warning>
 
 [//]: ___
@@ -234,23 +249,61 @@ Go to the My Extole [Tech Center](https://my.extole.com/tech-center) and select 
 
 The **Email Domains** table carries one column per DNS check — **SPF Status**, **DMARC Status**, **DKIM Status**, **MX Status**, and **A Status** — plus **Overall send status**. Select a domain to open its page, which repeats each check with the record Extole found and lists the DKIM **CNAME records** to publish.
 
-**Overall send status** answers the question that decides delivery:
+**Overall send status** combines the checks:
 
 | Status | What it means |
 |---|---|
 | **Available** | The domain passes validation. Program emails send from an address on this domain. |
-| **Not allowed** | The domain fails validation. Program emails send from `email.referral-mail.com` instead. |
+| **Not allowed** | The domain fails validation. If it fails the DMARC check, or has neither an A record nor an MX record, program emails send from `email.referral-mail.com` instead. If only its DKIM records fail, program emails still send from an address on this domain. |
 | **Overridden** | **Force Send From Email Domain** is on for this domain, so the checks are bypassed. See below. |
 | **Checking** | Extole is still reading your DNS. |
 
-Validation requires a passing DMARC record and either a resolving A record or a resolving MX record. **SPF Status** is reported alongside them and does not by itself change the overall status, but a failing SPF record still costs you deliverability — add `spf.extole.io` to your existing SPF record rather than publishing a second one. A domain can have only one SPF record. If it has two, mail servers fail the SPF check.
+The domain passes validation when all of these are true:
+
+* **DMARC Status** passes.
+* The domain has an A record or an MX record that resolves.
+* If you generated DKIM records for the domain, those records are published and validated.
+
+What makes the DMARC check pass depends on the DMARC record your domain publishes:
+
+| Your DMARC record | What the check needs |
+|---|---|
+| One record with `p=none` | Nothing else. The check passes. |
+| One record with `p=quarantine` or `p=reject` | The three DKIM records, saved on the domain in Tech Center and published in your DNS. See [Adding DKIM Keys](#adding-dkim-keys). |
+| No record | A passing SPF check. Add `spf.extole.io` to your SPF record, or publish a DMARC record and follow the row for its policy. See [What Passes the SPF Check](#what-passes-the-spf-check). |
+| More than one record | One record only. Remove the others. DKIM records don't change this result. |
+
+A subdomain with no DMARC record of its own uses the record of its main domain. The `sp=` policy in that record applies, or the `p=` policy if the record has no `sp=`.
+
+If your domain has a DMARC record, **SPF Status** doesn't change the overall status, but a failing SPF record still costs you deliverability. Add `spf.extole.io` to your existing SPF record rather than publishing a second one. A domain can have only one SPF record. If it has two, mail servers fail the SPF check.
 
 <Info>
 **Adding a domain to the list**
 
 
-Use **+ New Domain** to add a sending domain. If you do not see that control, ask your CSM or [Support](mailto:support@extole.com) to add the domain for you; you can generate its DKIM records and check its status yourself afterwards.
+To add a sending domain, click **+ New Domain** under **Email Domains**. You need the [Admin role](/guides/user-management/managing-users/user-roles-permissions) to open Tech Center. Without it, ask a team member who has it to add the domain, set up its DKIM records, and tell you its status. If your team has no Admin, ask Extole Chat how to restore Admin access. If a reply doesn't solve the problem, click **File a support ticket** on that reply. If you don't have Extole Chat, contact Extole Support with your account name and the domain.
 </Info>
+
+### What Passes the SPF Check
+
+If a domain has no DMARC record, its SPF record decides whether the domain passes the DMARC check:
+
+| The domain's SPF record | SPF check |
+|---|---|
+| One record that includes `spf.extole.io`, directly or through another include, even if the record ends in `-all` | Passes |
+| One record that doesn't authorize Extole, ends in `~all` or `?all`, and uses no macros | Passes |
+| One record that doesn't authorize Extole, and ends in `-all` or uses macros | Fails |
+| No record, or more than one | Fails |
+
+The check also fails if reading the record takes more than 10 DNS lookups.
+
+If your sending domain is also a branded domain, such as `refer.mycompany.com`, and its CNAME record points to an Extole Program Domain that ends in `extole.io`, the check reads Extole's own SPF record and passes. You don't need an SPF record for that domain. The DMARC and DKIM checks apply to it as they do to any other sending domain.
+
+### Set the Address Your Program Emails Come From
+
+After your domain's **Overall send status** is **Available**, go to the [My Account](https://my.extole.com/account-settings) page, change the address in **Company Email From** to one on that domain, such as `do-not-reply@mycompany.com`, and click **Publish Changes**. The default address isn't on your domain.
+
+For the default, and for a campaign or an email that uses its own address instead, see [Company Email From](/guides/programs-and-campaigns/campaign-creation-and-editing/my-account-settings#company-email-from).
 
 [//]: ___
 
@@ -260,7 +313,7 @@ Use **+ New Domain** to add a sending domain. If you do not see that control, as
 
 Every email domain carries a **Force Send From Email Domain** switch, shown on the **+ New Domain** form when the domain is created and on the edit form afterwards. The domain's own page shows its state as **Force send**.
 
-With the switch off, Extole checks the From domain on every send and rewrites the From address to `email.referral-mail.com` when that domain does not pass. With it on, Extole skips those checks for this domain and sends from the address you configured, whatever the DNS checks report. The domain's validation then reports as passing and its overall send status reads **Overridden**.
+With the switch off, Extole checks the From domain on every send. If the domain fails the DMARC check, or has neither an A record nor an MX record, Extole rewrites the From address to `email.referral-mail.com`. With it on, Extole skips those checks for this domain and sends from the address you configured, whatever the DNS checks report. The domain's validation then reports as passing and its overall send status reads **Overridden**.
 
 Turn it on only when a seed test has confirmed that mail from the domain reaches the inbox and Extole's automatic checks reject a configuration you know works.
 

@@ -9,19 +9,33 @@ Share emails are sent from the advocate's own email address, so a friend sees a 
 
 ### When Extole Rewrites the From Address
 
-Each time a message is rendered, Extole reads the DMARC record published by the domain in the From address and decides from that:
+Each time a message is rendered, Extole reads the DMARC record published by the domain in the From address. If there isn't one, Extole reads the domain's SPF record. The result decides the From address:
 
 | The From domain publishes | From address Extole sends |
 |---|---|
 | `p=quarantine` or `p=reject`, and Extole's DKIM keys are not installed for that domain | Rewritten to `@email.referral-mail.com` |
 | `p=quarantine` or `p=reject`, and Extole's DKIM keys are installed and resolving | The address unchanged |
 | `p=none` | The address unchanged |
-| No DMARC record, and an SPF record that does not hard-fail | The address unchanged |
-| No DMARC record, and an SPF record ending in `-all` | Rewritten to `@email.referral-mail.com` |
+| More than one DMARC record | Rewritten to `@email.referral-mail.com` |
+| No DMARC record, and an SPF record that passes Extole's SPF check | The address unchanged |
+| No DMARC record, and no SPF record or one that fails Extole's SPF check | Rewritten to `@email.referral-mail.com` |
+| Neither an A record nor an MX record | Rewritten to `@email.referral-mail.com` |
+
+For the SPF records that pass, including a record that ends in `-all`, see [What Passes the SPF Check](/technical/operational-tasks/account-configuration/extole-dns-requirements#what-passes-the-spf-check).
+
+If **Force Send From Email Domain** is on for your sending domain, Extole skips these checks and sends your program emails from the address unchanged. See [Force Send From Email Domain](/technical/operational-tasks/account-configuration/extole-dns-requirements#force-send-from-email-domain).
 
 Extole also rewrites the From address when an advocate shares with their own address.
 
-A subdomain with no DMARC record of its own inherits the policy in its parent domain's `sp=` tag. A sending domain such as `share.yourcompany.com` is therefore treated as strict whenever `yourcompany.com` publishes `sp=quarantine` or `sp=reject`, even though the subdomain itself publishes nothing.
+If an advocate's own address is on your sending domain, such as an employee's work address, their share emails always come from `@email.referral-mail.com`, whatever the domain publishes and even if **Force Send From Email Domain** is on. The same applies to an address on another Extole account's sending domain, or at `extole.com`. To see what your customers' friends see, test a share from a personal address. Program emails from your **Company Email From** address aren't affected.
+
+A subdomain with no DMARC record of its own inherits the policy of its main domain: the `sp=` tag, or the `p=` tag if the record has no `sp=`. A sending domain such as `share.yourcompany.com` is therefore treated as strict if `yourcompany.com` publishes `sp=quarantine` or `sp=reject`, or publishes `p=quarantine` or `p=reject` with no `sp=` tag, even though the subdomain itself publishes nothing.
+
+### The Name in the From Line
+
+A share email shows the advocate's name next to the address if their first name uses only unaccented letters, digits, and underscores, in words separated by single spaces. If the first name has a hyphen, an apostrophe, or an accent, such as `Anne-Marie` or `José`, the friend sees the address alone. If only the last name has one, such as `O'Neil`, the friend sees the first name alone with the address.
+
+Extole keeps the name when it rewrites the address.
 
 ### Advocates on Gmail
 
@@ -35,8 +49,12 @@ Nothing you publish in your own DNS changes this, because the From domain belong
 
 Sending every share from a branded address on a domain you control does make shares pass DMARC, but it is not a setting — the share email puts the advocate's address in the From as it renders, so it takes a change to the share email creative. Shares then arrive as a message from your brand rather than from the advocate, and Gmail is more likely to place them in the **Promotions** tab.
 
+To show your brand in the From line and keep the advocate's address, change the display name in the share email creative. This is also a change to the creative, not a setting.
+
 ### Program Emails from Your Own Domain
 
-Welcome, reward, and stats emails are sent from the address in your campaign's **Company Email From** setting. To have them arrive under your own domain rather than `@email.referral-mail.com`, install Extole's DKIM keys for that sending domain and keep all three CNAME records resolving to the targets Extole gives you. See [Extole DNS Requirements](/technical/operational-tasks/account-configuration/extole-dns-requirements).
+Welcome, reward, and stats emails are sent from the address in your campaign's **Company Email From** setting. They arrive under your own domain, rather than `@email.referral-mail.com`, if that sending domain passes the checks above.
 
-If those records are missing, point at the wrong targets, or stop resolving, Extole treats the domain as unauthenticated. When the domain also inherits or publishes an enforcing DMARC policy, the From address on every program email is rewritten to `@email.referral-mail.com`.
+If your sending domain publishes or inherits `p=quarantine` or `p=reject`, install Extole's DKIM keys for it, and keep all three CNAME records resolving to the targets Extole gives you. For the records, and for what a domain with a different policy needs, see [Extole DNS Requirements](/technical/operational-tasks/account-configuration/extole-dns-requirements#checking-an-email-domain).
+
+If those records are missing, point at the wrong targets, or stop resolving while that policy applies, Extole rewrites the From address on every program email from that domain to `@email.referral-mail.com`.
