@@ -1,16 +1,18 @@
 ---
 title: "Why a CTA Opens a Different Program's Share Experience"
-description: "Why a CTA or a program domain can serve a different program when several programs are live at once, and the two settings that fix it."
+description: "Why a CTA or a program domain can serve a different program when several programs are live at once, and the changes that fix it."
 ---
 
-# Overview
+## Overview
 
 When you run more than one referral program on the same site, each program has its own
 call-to-action, but they can end up opening the **same** share experience. A customer clicks the
 CTA for one program and the share experience that opens belongs to another one.
 
-This is not a broken CTA and it is not a mis-targeted campaign. It happens because Extole keeps each
-person in one program at a time, and something that should have decided the program first did not.
+This is not a broken CTA and it is not a mis-targeted campaign. A person can be in several programs at once.
+When more than one program could answer, Extole decides between them in an order that depends on your
+account's targeting version, as [How Extole Picks Which Program Answers a Zone](#how-extole-picks-which-program-answers-a-zone)
+describes. Something that should have decided the program first did not.
 
 There are two causes, and they have different fixes:
 
@@ -58,9 +60,10 @@ that journey decides, whichever CTA they clicked.
 
 ### On V4 Targeting
 
-The steps differ and the result is the same. A hint that names a program still comes first.
-Without one, Extole keeps the person in a program they are already in. For a new person with more than one program available, the first click picks one of the
-programs, and from then on that program keeps answering.
+The steps differ and the result is usually the same. A hint that names a program still comes first.
+Without one, Extole ranks the campaigns that answer the zone in the order
+[Targeting](/guides/platform-overview/targeting) gives. If the ranking does not decide it, Extole
+picks one of the tied campaigns.
 
 <Info>
 Your program-specific CTA zones normally behave correctly for exactly this reason: each CTA zone
@@ -69,9 +72,9 @@ name is published by one campaign, so it has a single candidate and always serve
 
 ## Why the Share Experience Is the Zone That Collides
 
-Every CTA has a **CTA Popup Zone Name** setting, which names the zone the CTA opens. On the
-call-to-action component it defaults to `share_experience`, so programs built from the same theme
-inherit the same value. (Some themes set a different default — the welcome offer themes use
+A Flow Builder CTA built on the onsite promotions component has a **Popup Zone Name** setting, which
+names the zone the CTA opens. On the call-to-action component it defaults to `share_experience`, so
+programs built from the same theme inherit the same value. (Some themes set a different default — the welcome offer themes use
 `welcome_experience` — but sibling programs built the same way still share whichever one they
 inherit.)
 
@@ -86,6 +89,9 @@ The result for a customer with more than one program available to them:
 - Every later CTA click, for any of the programs, matches that first journey and serves the **same**
   share experience — even though they clicked a different program's CTA.
 
+On V4 targeting, the first click decides this way only while the programs have the same journey
+priority and the person has no more recent journey in another of them.
+
 Which program a person is pinned to therefore depends on which CTA they happened to click first,
 which is why the symptom looks intermittent and customer-specific.
 
@@ -95,14 +101,17 @@ The section above is the usual case. The person stays on the first program they 
 later click shows that same share experience.
 
 There is a second case, and you tell them apart by repeating the click. Two programs can answer the
-same share experience name, and Extole shows whichever answer arrives first. Nothing in My Extole
-names this. You see it on the click:
+same share experience name, and Extole shows one of them. You see it on the click:
 
 - The usual case stays put. Repeat the click and the same wrong program opens every time.
 - This case flips. Two clicks a few seconds apart can open two programs.
 
-A program label does not fix the flipping case. The label can choose a program when only one
-program is answering, and it cannot stop a second program from answering the same name.
+On V4 targeting, a program label does not fix the flipping case. The label can choose a program
+when only one program is answering, and it cannot stop a second program from answering the same
+name. On V3 targeting, if your campaigns target by program label, the label stops the other program
+from starting a journey from that request. On both versions, `target=campaign_id:` and
+`target=program:` on the request stop the other program from answering. See
+[Option 1](#option-1-name-the-campaign-or-program-on-the-request).
 
 <Info>
 Repeat the same click ten times in one session. The same wrong program every time is the usual case
@@ -121,7 +130,7 @@ Three things that look like the fix are not:
 - **Adjusting the program-label rules** on the campaigns. The person is not being excluded by a
   rule — they are being matched by an existing journey, which happens first.
 - **A `campaign_id` on its own.** Adding `campaign_id` without the form in
-  [Option 2](#option-2-name-the-campaign-on-the-request) leaves the other programs eligible, so the
+  [Option 1](#option-1-name-the-campaign-or-program-on-the-request) leaves the other programs eligible, so the
   person stays in the program they already opened.
 
 ## A Second Cause: A Promotion Link Labeled for No Program
@@ -132,23 +141,28 @@ to the bare program domain, and gets that first program again instead of your ma
 
 This one has a different cause, and it is worth checking first because it is a single field.
 
-Every promotion link carries a **program label**, including the built-in link for the bare program
+A promotion link can carry a **program label**, and so can the built-in link for the bare program
 domain. Extole reads that label before it looks at the visitor's journey, and narrows the candidates
 to the campaigns that carry it. That is what makes a promotion link reliable: it decides the program
 outright, whatever journey the visitor already holds. That built-in link is the only one on your
 account, and it handles the root path (`/`) of every program domain on your account. See
 [Giving a Program Its Own Branded Domain](/technical/operational-tasks/account-configuration/extole-dns-requirements#giving-a-program-its-own-branded-domain).
 
-The narrowing only happens when the label **matches a program label in use on the account**. When a
-link is labeled for a program that does not exist — most often a default such as `refer-a-friend`
-left in place on an account whose programs are named something else — Extole finds no candidates for
-that label, stops, and falls through to the journey check described above. The visitor's existing
-journey then decides, and a promotion link they opened earlier keeps serving its program.
+The narrowing only happens when the label **matches a program label in use on the account**. On V4
+targeting, the link's label has to equal a program label, ignoring case. On V3 targeting, it can also
+be a label that your account's label setup turns into a program label. When a link is labeled for a
+program that does not exist — most often a default such as `refer-a-friend` left in place on an
+account whose programs are named something else — Extole finds no candidates for that label and moves
+on to the next hint, then to the usual selection that
+[How Extole Picks Which Program Answers a Zone](#how-extole-picks-which-program-answers-a-zone)
+describes for your targeting version.
 
 <Warning>
-A mislabeled link fails silently. Nothing errors, and a first-time visitor still sees the right
-program, because they hold no journey for the fall-through to match. The symptom only appears for
-someone who opened one of your other promotion links first.
+A mislabeled link shows no error. A first-time visitor holds no journey, so one of the programs that
+answer the zone opens. On V4 targeting, Extole ranks the campaigns that answer the zone in the order
+[Targeting](/guides/platform-overview/targeting) gives, and picks one of the tied campaigns if the
+ranking does not decide it. Someone who opened one of your other promotion links first
+usually gets that program again.
 </Warning>
 
 ### How to Check and Fix It
@@ -165,34 +179,12 @@ domain, in the same browser session.
 ## How to Fix a Shared Zone Name
 
 When the collision is a shared zone name rather than a mislabeled link, there are two remedies, and
-they trade a campaign change against a site change.
+they trade a site change against a campaign change.
 
-### Option 1: Give Each Program Its Own Share Experience Zone
+### Option 1: Name the Campaign or Program on the Request
 
-Recommended when you can change the campaigns. Each zone then has a single candidate, so the click
-decides again:
-
-1. For each program, choose a distinct zone name — for example `share_experience_poa`,
-   `share_experience_will`.
-2. In each campaign, open the CTA component's **basic settings** and set **CTA Popup Zone Name** to
-   that program's name.
-3. Build and publish every campaign you changed.
-4. Update any place that requests the old shared zone name directly — site tags, app integrations,
-   email links, and promotion links — so they ask for the program's new name.
-
-Once each share experience zone name is published by one campaign, the CTA click is what selects
-the program again, because the single candidate is reached through journey entry rather than
-journey check.
-
-<Warning>
-Changing a zone name changes what your site tags must request. Inventory every surface that asks
-for the old name before you publish, or those surfaces will request a zone no campaign publishes.
-</Warning>
-
-### Option 2: Name the Campaign on the Request
-
-Use this when you cannot give each program its own zone name. This is a change to the tag on your
-site, not a setting in My Extole. The request that opens the share experience names the campaign,
+Recommended. This is a change to the tag on your site, not a setting in My Extole, so you can make it
+yourself. The request that opens the share experience names the campaign,
 and it includes the program's label:
 
 ```
@@ -200,8 +192,17 @@ GET /zone/share_experience?labels=<program label>&target=campaign_id:<campaign i
 ```
 
 `target=campaign_id:` limits the share experience to that campaign, so another program cannot answer
-the same zone name. On V4 targeting, see [Targeting](/guides/platform-overview/targeting) for
-how a named campaign ranks against the usual selection.
+the same zone name. This works the same way on V3 and V4 targeting. If the named campaign doesn't
+answer the zone, the share experience does not open.
+
+To name the program instead of one campaign, send `target=program:<program label>`:
+
+```
+GET /zone/share_experience?labels=<program label>&target=program:<program label>
+```
+
+`target=program:` limits the share experience to that program's campaigns, on both versions. Use it
+when a program has more than one campaign that can answer the zone.
 
 <Warning>
 Send the program label with it. On V3 targeting, a campaign that targets by program label still
@@ -214,14 +215,49 @@ sending it does no harm there.
 </Warning>
 
 <Warning>
-`journey.campaign_id` is a different value, and it does not do this job. It prefers one campaign and
-still lets another program answer the same share experience, so the wrong program still appears some
-of the time. Use `target=campaign_id:` when the click has to open one campaign.
+`journey.campaign_id` is a different value, and it does not do this job. It is the first hint
+Extole checks, and it picks that campaign only if the campaign answers and qualifies; otherwise
+selection carries on as usual. Use `target=campaign_id:` when the click has to open one campaign.
 </Warning>
 
-This keeps one shared zone name. Each CTA has to send its own campaign on the request that opens
+This keeps one shared zone name. Each CTA has to send its own campaign or program on the request that opens
 the share experience, not only on an earlier page view. Try it on one program before you roll it
 out.
+
+### Option 2: Give Each Program Its Own Share Experience Zone
+
+Use this when you can't change the tag on your site. Each zone then has a single candidate, so the
+click decides again.
+
+Give each program's share experience a distinct name, and point that program's CTAs at it. Step 2
+says when you can rename it yourself and when Extole Support renames it:
+
+1. For each program, choose a distinct zone name — for example `share_experience_poa`,
+   `share_experience_will`.
+2. Rename each campaign's share experience to that program's zone name. Use **Rename Zone** in the
+   share experience's menu on the campaign's **Assets** tab, as
+   [Creative Controls](/guides/programs-and-campaigns/campaign-creation-and-editing/using-extole-s-campaign-editor#creative-controls)
+   describes. If that menu does not offer **Rename Zone**, ask Extole Support to rename it, and send
+   the link to each campaign and the name you chose for it.
+3. In the same campaign, open the **basic settings** of each CTA that has a **Popup Zone Name**
+   setting, and set it to the same name.
+4. Build and publish every campaign you changed.
+5. Update any place that requests the old shared zone name directly — site tags, app integrations,
+   email links, and promotion links — so they ask for the program's new name. That includes
+   **Extole-Hosted Experience to Trigger on URL Landing**. See
+   [Share Link and Promote Link Behavior](/guides/programs-and-campaigns/managing-campaigns/share-link-and-promote-link-behavior#what-each-destination-value-does).
+
+If you later duplicate one of these campaigns for another program, follow steps 2 and 3 for the copy
+too, so its share experience and CTAs get a new name.
+
+Once each share experience zone name is published by one campaign, the CTA click is what selects
+the program again, because the single candidate is reached through journey entry rather than
+journey check.
+
+<Warning>
+Changing a zone name changes what your site tags must request. Inventory every surface that asks
+for the old name before you publish, or those surfaces will request a zone no campaign publishes.
+</Warning>
 
 ## How to Confirm the Behavior
 
