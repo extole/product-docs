@@ -261,14 +261,15 @@ A paginated download, `download?limit=<N>`, is the preview that My Extole shows 
 
 A time range covers everything from its start up to, but not including, its end. The same rule applies to a named range, such as `PREVIOUS_MONTH`, and to an explicit range written as `<start>/<end>`.
 
-- A named range ends on a boundary, in your account's timezone. `PREVIOUS_DAY` ends at 00:00 today, and `PREVIOUS_MONTH` ends at 00:00 on the first day of the current month.
+- A range whose name starts with `PREVIOUS_` ends on a boundary, in your account's timezone. `PREVIOUS_DAY` ends at 00:00 today, and `PREVIOUS_MONTH` ends at 00:00 on the first day of the current month.
+- A range whose name starts with `LAST_` ends when the report runs. In a scheduled report, it ends at the end of the scheduled period, even if the run starts later. `LAST_DAY` covers the 24 hours up to that moment, and `LAST_MONTH` covers the month up to it, not the previous calendar month. In a report that takes dates without times, a `LAST_` range ends at 00:00 today.
 - In an explicit range, a date with no time means 00:00 at the start of that day, in your account's timezone. `2026-10-01/2026-10-31` covers October 1 through October 30.
 - To include the whole of the last day, end the range on the day after it. `2026-10-01/2026-11-01` covers all of October.
+- To cover the same period each time you run a report, use an explicit range.
 
 Read a report's `period_start` and `period_end` from the record rather than assuming what a named range covers:
 
-- `LAST_DAY` is the trailing 24 hours from the time the report ran. `PREVIOUS_DAY` is the previous calendar day.
-- `ALL_TIME` starts at your account's own data start, not at the report type's. Check that the window covers the whole life of the record before you read a count as a lifetime total.
+- `ALL_TIME` starts when your account launched, or at the report type's own data start if that is later. Check that the window covers the whole life of the record before you read a count as a lifetime total.
 - Aggregate reports, such as the campaign and program summaries, lag the raw event reports by minutes to hours. When two windows over an aggregate disagree with a raw event count, the raw count is current.
 
 ## Filters That Drop Every Row

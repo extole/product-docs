@@ -1,0 +1,100 @@
+---
+title: "Advocate Sees a Not Eligible to Share Message"
+description: "Find out why your share experience shows an advocate the email form or a message that they are not eligible to share, instead of their share link, and what to change."
+---
+
+## Overview
+
+In a Flow Builder campaign, the share experience asks Extole for a share link as soon as it has the advocate's email address. If it gets no link, it shows your ineligibility message. The default is *Sorry, you are not eligible to share*. In the Refer a Member template, the default asks the advocate to use the email address associated with their account.
+
+Two separate checks decide what the advocate sees:
+
+- **Does Extole know their email address?** This alone decides whether the share experience shows the email form. The share experience doesn't read an eligibility value from the profile.
+- **Did Extole return a share link?** Your campaign's targeting decides this when the share experience asks for the link. Extole also returns no link if no live campaign accepts the request, or if Extole can't create the link.
+
+## What the Advocate Sees
+
+| What the advocate sees | What it means |
+| --- | --- |
+| The email form when the page opens | Extole doesn't know the person's email address in this browser session. |
+| Your ineligibility message when the page opens | Extole already knows the person's email address, for example because your site identifies signed-in customers. Extole returned no share link. |
+| The email form, then your ineligibility message after they submit it | Extole returned no share link for the email address they entered. |
+| Their share link, then your ineligibility message after they share by email | Extole created the link, but recorded the share with no campaign. In [Find What Refused the Link](#find-what-refused-the-link), look for the `shared` step instead of the share link step. |
+| The share options, with no link and no message | Extole returned no share link. Some legacy campaigns don't show a message for it. |
+| A request to check their email, or your own login page | The page requires a verified person. See [Levels of Verification](/technical/operational-tasks/security-and-compliance/verifying-consumers#levels-of-verification). |
+
+The table describes the share experiences in Extole's library. If your share experience has been edited by hand, it can run its own check and show the same screens.
+
+When the ineligibility message appears, the share experience also signs the person out of Extole in that browser. If they click the back arrow or reload the page, they see the email form, unless your site identifies them again.
+
+## Check the Profile and the Link
+
+Two responses in the browser show which check failed.
+
+1. Open the page in a new private window of a desktop browser, with the browser's network panel open. If your site identifies the advocate, go through your own sign-on.
+2. Before you submit anything, read the last response to `GET /api/v4/me`. If the page has already asked for a share link, read the one before that request. After the page signs a person out, it reads the profile again, and that response has no email address.
+3. If the page shows the email form, submit it as the advocate did.
+4. Read the response to the request for the share link, `POST /api/v6/zones/share_link_creation`. The last part of the path can be different in your campaign.
+
+| Profile response | Link response | What to check |
+| --- | --- | --- |
+| No email address | Any | If your site should identify the person, see [When the Profile Has No Email Address](#when-the-profile-has-no-email-address). If there is also no share link after the submit, check the campaign too. |
+| An email address | No share link | The campaign. See [Find What Refused the Link](#find-what-refused-the-link). |
+| An email address | A share link | The share experience's own files. The page received the link and doesn't show it. Compare the files with the library template, and start with the condition that shows the email form or your ineligibility message. |
+
+### When the Profile Has No Email Address
+
+Check these causes in order:
+
+1. **The page signed the person out earlier in this browser**, after Extole returned no share link. Test again in a new private window.
+2. **Your sign-on sent no identifier, or Extole rejected it.** [Test your JWT](/technical/operational-tasks/security-and-compliance/verifying-consumers#testing-your-jwt), and read [Identifier Errors](/technical/operational-tasks/security-and-compliance/verifying-consumers#identifier-errors).
+3. **Your sign-on identified the person by another identifier**, such as a partner user ID, and their profile has no email address. See [How Extole Matches an Event to a Profile](/technical/integration-overview/how-extole-matches-an-event-to-a-profile).
+4. **Your sign-on and the page use different browser sessions.** Extole remembers the person in a cookie, so check whether the browser blocks it. See [Extole Cookie Handling](/guides/compliance-and-policies/extole-cookie-handling).
+
+## Find What Refused the Link
+
+Each flow in a Flow Builder campaign has its own targeting. An advocate can pass the targeting of the flow that shows the share experience and still not pass the targeting of the share flow, which creates the link.
+
+Start with the link response:
+
+- **Status `400` with the code `no_creative`:** either the campaign's targeting refused the advocate, or no live campaign accepted the request. The response is the same for both, so use the person's steps below to tell them apart.
+- **An `error` in place of the link:** in a Flow Builder campaign, the advocate passed the targeting, but Extole couldn't create the link. If your account has [Extole Chat](/product/extole-chat/index) turned on, give it the `error` and `details` from the response. In My Extole, it appears as **Ask Extole AI**. If a reply doesn't solve the problem, click **File a support ticket** on that reply. If your account doesn't have Extole Chat, email [support@extole.com](mailto:support@extole.com) with the `error` and `details`, and the advocate's email address.
+- **Any other error code:** solve that error first. See [Common Errors](/api-reference/getting-started/common-errors).
+
+To read the person's steps:
+
+1. In My Extole, go to **User Support** > **Person Search**, open the person, and choose **Show Steps**.
+2. At the time of the visit, find the step named after the last part of the link request's path. The list shows each name in words, so `share_link_creation` appears as **Share Link Creation**.
+3. Check the step's **Campaign**.
+
+What you find separates the two causes:
+
+- **The step has no campaign.** Read the step's own event, as described in [A Person's Steps](/technical/troubleshooting/debug-an-inbound-integration#a-persons-steps-follow-one-person). If the event lists this campaign, the advocate didn't pass the share flow's targeting, and the campaign's `journey_trigger_results` show the rule that failed. If the event lists only other campaigns, this campaign had no live step for the request.
+- **The step has this campaign.** The advocate passed the targeting. The link response holds the link or the `error`.
+- **There is no step with that name.** Check that the page sent the request, and that you opened the person from the profile response. If both are right, no live campaign has a step for the request.
+
+If the advocate didn't pass the share flow's targeting, the rule that failed is part of the flow's targeting scenario or was added to it. A scenario can turn an advocate away because they aren't in its audience, or because the visit comes through a program domain that it doesn't accept. By default, every scenario also includes the **Fraud Prevention & Traffic Filtering** rule. It turns away an advocate if the visit comes from a country that the rule doesn't accept, or if their profile, email address, email domain, or one of their recent IP addresses is blocked. See [Targeting Scenarios](/guides/flow-campaigns/how-to-target-a-program#targeting-scenarios).
+
+If this campaign has no live step for the request, none of its advocates can get a link. If another advocate gets a link from the same campaign, this isn't the cause.
+
+A share link that is already on the profile shows only that Extole created a link at some time. It doesn't show that Extole accepted this request.
+
+### Older and Legacy Campaigns
+
+- **An older Flow Builder campaign**, whose share experience has no **Share Link** setting, creates the link itself. Look for a step whose name ends in **Share Link Requested Rendered**, such as **Advocate Share Link Requested Rendered**, and read it the same way.
+- **A legacy campaign** can record the request as the step **Share Link Requested**. Check the step's **Journey**. On `unqualified_advocate`, the campaign refused the person. On `ADVOCATE`, the person qualified, so if the response has no link, Extole couldn't create it.
+- **Some legacy campaigns** request the link at a path that contains `/me/shareables`. Extole checks no campaign rule for that request and records no step for it, so read the error in the response.
+
+## What to Do
+
+**If the advocate should be eligible,** change the targeting rules on your campaign's share flow, or correct the data that the rule reads, then publish. See [How to Target a Program](/guides/flow-campaigns/how-to-target-a-program). You don't need to change your quality rules. A low quality score doesn't stop an advocate from getting a share link.
+
+**If this campaign has no live step for the request,** check that the campaign is live. Then open the share experience in Flow Builder and check its **Share Link** setting. It must name the **Share Link** component of the campaign's share flow, and the on/off toggle next to that component's name must be on. Refer a Friend, Refer a Member, and ambassador templates fill in the setting for you. When you add a share experience yourself, fill it in before you publish.
+
+**If the advocate isn't eligible,** the message is correct. You can change its text in the share experience's settings.
+
+## Related
+
+- [Share Form Stuck in the Pending State](/technical/troubleshooting/share-form-stays-on-pending)
+- [How to Target a Program](/guides/flow-campaigns/how-to-target-a-program)
+- [Debug an Inbound Integration](/technical/troubleshooting/debug-an-inbound-integration)
