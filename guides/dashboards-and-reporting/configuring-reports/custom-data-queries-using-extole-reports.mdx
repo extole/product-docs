@@ -843,7 +843,7 @@ A metrics report calculates its columns in two stages. It calculates every colum
 
 After grouping, the report has only these columns: the dimension columns, the `GROUP_*` columns, constant columns, hidden columns built only from dimension columns and constants, and other columns calculated after grouping. A constant column is built only from fixed values, such as `"0"`, and from `REPORT_PARAMETERS`. A column calculated after grouping can compare or read any of these, so one `BOOLEAN_FORMAT` can nest inside another.
 
-A value built inside such a column's formula from `now()`, from a field of the event, or from a lookup such as `PERSON` is none of these, so the report cannot calculate it after grouping. Wrap that value in a `GROUP_*` function so it becomes an aggregation column too.
+The formula of such a column can't build a value from `now()`, from a field of the event, or from a lookup of an event field or a dimension column, such as `PERSON(event.personId).email`. The report can't calculate that value after grouping. Wrap it in a `GROUP_*` function so it becomes an aggregation column too.
 
 If a column calculated after grouping reads any other value, the report fails with an error that names the column.
 
@@ -958,15 +958,15 @@ Controls which events are included based on attribution status.
 
 ## Visit Type
 
-Segments events by whether the person is new to a given scope.
+Segments events by whether the person has done the same step before in a given scope.
 
 | Value | Description |
 | --- | --- |
 | `ALL` | All visit types |
-| `NEW_TO_CLIENT` | First visit to this client |
-| `NEW_TO_PROGRAM` | First visit to this program |
-| `NEW_TO_CAMPAIGN` | First visit to this campaign |
-| `NORMAL` | Returning visitor |
+| `NEW_TO_CLIENT` | The person's first time doing this step with this client |
+| `NEW_TO_PROGRAM` | The person's first time doing this step in this program |
+| `NEW_TO_CAMPAIGN` | The person's first time doing this step in this campaign |
+| `NORMAL` | None of the three above applies |
 
 ## Quality
 
