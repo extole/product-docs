@@ -198,17 +198,19 @@ Create the data components in the same run as their business events. A business 
 
 Take the field names from the partner's documented payload — a partner page in this documentation set, the partner's developer documentation, or a captured sample. One unknown field does not defer the rest.
 
-Define the mapping first:
+Map the transaction and the person separately. In this example, `order_id` identifies the purchase and `customer_id` identifies the customer.
 
 | Extole field | Partner field | Required | Key type | Persist type |
 | :--- | :--- | :--- | :--- | :--- |
-| `partner_conversion_id` | Transaction identifier | Yes for transaction events | `UNIQUE_PARTNER_EVENT_KEY` | `STEP` |
-| `partner_user_id` | Customer identifier | Recommended | `PARTNER_PROFILE_KEY` | `STEP` |
+| `partner_conversion_id` | Transaction identifier (`order_id`) | Yes for transaction events | `UNIQUE_EVENT` | `STEP` |
+| `customer_id` | Customer identifier (`customer_id`) | Recommended | `PARTNER_PROFILE_KEY` | `STEP` |
 | `cart_value` | Transaction amount | Recommended for revenue events | `VALUE` | `STEP` |
 | `email` | Email address | Required when no other identity is sufficient | `NONE` | `STEP` |
 | `first_name` | First name | Optional | `NONE` | `STEP` |
 | `last_name` | Last name | Optional | `NONE` | `STEP` |
 | `coupon_code` | Applied coupon | Optional | `NONE` | `STEP` |
+
+Use `UNIQUE_PARTNER_EVENT_KEY` only if the transaction field also needs to identify a profile. For profile lookup, the data item's name must match the incoming field name. The example below reads `order_id` into `partner_conversion_id` for de-duplication. Changing the key type alone wouldn't make `order_id` a person key. See [Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#unique-event-keys).
 
 Duplicate one `business_event_data` component into the `data` socket for each field:
 
@@ -257,7 +259,7 @@ curl --request POST \
         "name": "keyType",
         "type": "ENUM",
         "values": {
-          "default": "UNIQUE_PARTNER_EVENT_KEY"
+          "default": "UNIQUE_EVENT"
         }
       }
     ]
@@ -273,7 +275,7 @@ Quote the key with escaped double quotes, as above. A single-quoted `--data` pay
 Give every business event its own data components; a field captured on one is not visible on another:
 
 - **Identity**, on every event: the partner customer identifier as `PARTNER_PROFILE_KEY` when the partner sends a stable one, `email` when it is the only identity available.
-- **The transaction identifier as `UNIQUE_PARTNER_EVENT_KEY`**, on transaction events, so an event tied to a partner-side record can deduplicate. A standalone event such as `account_opened` has none.
+- **The transaction identifier**, on transaction events: use the same ID for every delivery of one transaction and a new ID for each new transaction.
 - **The amount as `VALUE`**, on revenue events.
 
 Lifecycle events such as `shipped` and `canceled` arrive independently, so repeat the identity set on each: they must resolve to the same person and, through the transaction identifier, the same original transaction.
@@ -397,7 +399,7 @@ Open the JSON for the `INPUT` event and the events it caused, and check:
 - The `INPUT` event's `name` is the wire event you sent. Its `raw_data` holds the payload as Extole received it, including `container` and, for a friend journey, `advocate.email`.
 - One of the caused events has `type` `STEP` and the canonical `name`. That is the business event. Its `data` holds the mapped values, and its `person_profile` matches the person on the `INPUT` event.
 - The `STEP` event's `campaign_context.quality` is `HIGH` or `LOW`, which means a campaign selected it. `NONE`, or no `campaign_context` at all, means Extole recorded the event without attributing it to a campaign.
-- `duplicate` is `true` when Extole already processed an event with the same unique partner event identifier. Expect that only when you are testing duplicate handling.
+- To test de-duplication, resend the same order for the same person in the same container. Check that `person_id` stays the same and the second `STEP` event has `duplicate` set to `true`.
 
 When no campaign selected the event, read the `STEP` event's `step_matching_campaign_contexts` as [A Person's Steps](/technical/troubleshooting/debug-an-inbound-integration#a-persons-steps-follow-one-person) describes.
 
@@ -425,7 +427,7 @@ Repeat the test with a new unique identifier each time, unless duplicate handlin
 - Test-container isolation from production dashboard analytics and reports.
 - Every supported legacy alias.
 - Missing required identity.
-- A repeated unique partner event identifier.
+- A retry of the same order and a new order for the same customer.
 - Invalid amount and status values.
 - Partner retry behavior.
 - Campaign targeting with the current program label.

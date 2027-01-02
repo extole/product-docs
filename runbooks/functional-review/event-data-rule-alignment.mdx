@@ -95,7 +95,7 @@ If a rule condition cannot be parsed into testable predicates, record **Needs in
 <Warning>
 ****Config only.** This section reads the campaign graph/configuration alone. Inbound events do not label which field is the unique key, so do **not** infer or validate the key from Input Records or inbound payloads here. Whether incoming records actually carry the configured key is a separate data check: **Dedup-key coverage by source** in [Input / Runtime Event Validation](/runbooks/functional-review/input-runtime-event-validation).**
 
-The values the key field carries at runtime are a separate check: [Unique Partner Event Key Collisions](/runbooks/functional-review/input-runtime-event-validation#unique-partner-event-key-collisions) in Input Records.
+The values the key field carries at runtime are a separate check: [Unique Event Key Collisions](/runbooks/functional-review/input-runtime-event-validation#unique-event-key-collisions) in Input Records.
 </Warning>
 
 One key per event type is normal. A share, a sign-up, and a purchase identify different things, so they usually carry different keys (for example `partner_share_id`, `signup_id`, and `partner_conversion_id`). Do **not** flag a campaign for having more than one distinct key.
@@ -103,7 +103,7 @@ One key per event type is normal. A share, a sign-up, and a purchase identify di
 Two configuration problems are real:
 
 - **A reversal rule that matches on a key the conversion does not use.** When a return, refund, or cancellation rule ties the reversal to a specific conversion by comparing keys, both events must carry the same key in the same format. When the reversal rule does not compare keys — for example, a rule that counts any return by the friend — a different key is context, not a finding.
-- **A step that declares more than one unique key.** Extole uses only the first `UNIQUE_PARTNER_EVENT_KEY` on a step and silently ignores the others (see [Duplicate Action Alerts and Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys)).
+- **A business event with more than one unique key.** Count `UNIQUE_EVENT` and `UNIQUE_PARTNER_EVENT_KEY` together. Extole uses only one of these fields for de-duplication. See [Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys#unique-event-keys).
 
 **Answers**
 
@@ -113,8 +113,8 @@ Two configuration problems are real:
 
 ### Procedure
 
-1. From the campaign configuration, for each business-event / input-event / targetable-step, extract the configured unique/partner event key (dedup/idempotency key field or expression). Record it as `unique_partner_key` on the Step 1 manifest.
-2. Record every step that declares more than one unique key, with all of its keys in order. The first is the one Extole uses.
+1. For each business-event / input-event / targetable-step, find the fields whose built `key_type` is `UNIQUE_EVENT` or `UNIQUE_PARTNER_EVENT_KEY`. Record the field or expression as `unique_partner_key` on the Step 1 manifest.
+2. If you find more than one, list all the fields with their key types. Don't infer which field Extole uses from the order in the configuration.
 3. For each return, refund, cancellation, or other reversal event, open the rule that ties it to a conversion. Record whether that rule compares a key, and which one. Pair events by the rule, not by name.
 4. For each reversal rule that compares a key, check that the conversion it reverses uses the same configured key. Record the pair as matched or mismatched.
 5. Note any earning/reward-path event with no configured key where the flow expects deduplication or uniqueness.
@@ -145,7 +145,7 @@ Do **not** flag different keys on different event types, or a key difference on 
 Partner event keys (config only):
   Event: <component name> — Key: <configured key field/expression, or none>
   Event: <component name> — Key: <configured key field/expression, or none>
-  Steps with more than one unique key: <step: key 1 (used), key 2, ... | none>
+  Steps with more than one unique key: <step: key 1 (type), key 2 (type), ... | none>
   Reversal rules:
     <conversion component> ↔ <reversal component>: <compares key: match | compares key: mismatch, key A vs key B | does not compare keys (context)>
     (or "none configured")
