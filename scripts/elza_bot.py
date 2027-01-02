@@ -52,10 +52,8 @@ EVENTS_THAT_CAN_RUN_FROM_MAIN = ("workflow_dispatch", "issue_comment")
 FIX_COMMIT_PREFIX = "elza-bot: "
 MAXIMUM_FIX_COMMITS_SINCE_A_PERSON = 2
 PERSON_MERGES_LINE = "Found by: catalog-curator"
-MARKDOWN = r"[^a-z0-9:]*"
-LIST_NUMBER_OR_TICK = rf"(?:(?:\d+|x){MARKDOWN})?"
-PERSON_MERGES_WORDS = MARKDOWN.join(re.escape(word) for word in PERSON_MERGES_LINE.replace(":", " :").split())
-PERSON_MERGES_PATTERN = re.compile(rf"{MARKDOWN}{LIST_NUMBER_OR_TICK}{PERSON_MERGES_WORDS}(?![a-z0-9-])", re.IGNORECASE)
+MARKUP = r"(?:</?[a-z][^<>]*>|[\W_])*"
+PERSON_MERGES_PATTERN = re.compile(MARKUP.join(re.findall(r"\w+", PERSON_MERGES_LINE)), re.IGNORECASE)
 SEVERITY_RANK = {"blocking": 0, "should-fix": 1, "consider": 2}
 ASK_DECISIONS = {"keep": "keep", "withdraw": "withdraw", "side-with-author": "the author is right"}
 THREADS_QUERY = """
@@ -261,7 +259,7 @@ def approval_blockers(review: dict, result: dict, pull: dict, judge_status: str,
 
 
 def leaves_the_merge_to_a_person(body: str) -> bool:
-    return any(PERSON_MERGES_PATTERN.match(line) for line in body.splitlines())
+    return PERSON_MERGES_PATTERN.search(body) is not None
 
 
 def body_of(repository: str, number: int) -> str:

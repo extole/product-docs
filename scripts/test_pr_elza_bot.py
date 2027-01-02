@@ -222,19 +222,20 @@ class ApprovalTests(unittest.TestCase):
 class PersonMergesLineTests(unittest.TestCase):
     def test_the_line_is_found_in_the_ways_an_author_writes_it(self):
         for line in ("Found by: catalog-curator", "  found BY:   Catalog-Curator  ", "Found by:catalog-curator", "Found by : catalog-curator.",
-                     "**Found by:** catalog-curator", "**Found by**: `catalog-curator`", "_Found by: catalog-curator_", "__Found by: catalog-curator__",
-                     "- Found by: catalog-curator", "* **Found by:** catalog-curator", "1. Found by: catalog-curator", "- [x] Found by: catalog-curator",
+                     "**Found by:** catalog-curator", "**Found by**: `catalog-curator`", "_Found by: catalog-curator_", "__Found by:__ catalog-curator",
+                     "- Found by: catalog-curator", "1. Found by: catalog-curator", "- [x] Found by: catalog-curator",
                      "> Found by: catalog-curator", "### Found by: catalog-curator", "| Found by: | catalog-curator |",
-                     "Found by: [catalog-curator](https://example.com/run)", "Found by: catalog-curator (weekly run)", "Found\u00a0by:\u00a0catalog-curator"):
+                     "Found by: [catalog-curator](https://example.com/run)", "Found by: catalog-curator (weekly run)", "Found\u00a0by:\u00a0catalog-curator",
+                     "Found by: catalog\u2011curator", "Found by: catalog-curator-citations", "Found by catalog-curator", "Found by:\n- catalog-curator",
+                     "<sub>Found by: catalog-curator</sub>", '<p>Found by: <a href="https://example.com/run">catalog-curator</a></p>',
+                     "<!-- Found by: catalog-curator -->", "Placement: none. Found by: catalog-curator"):
             for body in (line, f"Adds a page.\n{line}\nMore.", f"Adds a page.\r\n{line}\r\nMore."):
                 with self.subTest(body=body):
                     self.assertTrue(elza_bot.leaves_the_merge_to_a_person(body))
 
-    def test_a_mention_or_another_finder_is_not_the_line(self):
-        for body in ("", "Adds a page.", "This was found by: catalog-curator, and Garry corrected it.", "Found by the catalog-curator job.",
-                     "catalog-curator found this page.", "Write `Found by: catalog-curator` in the body.", "Not found by: catalog-curator",
-                     "Found by: a reader, not catalog-curator", "Found by: docs-curator", "Found by: catalog-curator-beta",
-                     "Found by: catalog-curators", "Found by:\ncatalog-curator", "Found by:"):
+    def test_a_body_that_does_not_say_it_was_found_by_the_curator_is_not_held(self):
+        for body in ("", "Adds a page.", "catalog-curator found this page.", "Found by: a reader, not catalog-curator", "Found by: docs-curator",
+                     "Found by:", "The catalog-curator job has an open ticket for this page.", "Found by: a reader\n\nRelated: catalog-curator"):
             with self.subTest(body=body):
                 self.assertFalse(elza_bot.leaves_the_merge_to_a_person(body))
 
@@ -285,6 +286,11 @@ class MergeTests(unittest.TestCase):
         self.assertIn("its body has the line `Found by: catalog-curator`", outcome)
         self.assertTrue(settled)
         self.assertEqual(commands, [self.MERGE])
+
+    def test_a_body_that_cannot_be_read_again_stops_the_merge(self):
+        for state in ("CLEAN", "BEHIND"):
+            with self.subTest(state), mock.patch.object(elza_bot, "body_of", side_effect=RuntimeError("no answer")), self.assertRaises(RuntimeError):
+                self.merge(state)
 
     def test_a_clean_pull_request_merges_at_the_reviewed_commit(self):
         for before_the_approval_counts in ("UNKNOWN", "BLOCKED", "UNREADABLE"):
@@ -416,7 +422,7 @@ class ReviewOneTests(unittest.TestCase):
         self.assertIn("A person merges it, because a person has commented", changes[-1])
 
     def test_a_pull_request_with_the_line_is_approved_and_left_to_a_person(self):
-        for bodies in ({"body": CURATOR_BODY}, {"body_after_review": CURATOR_BODY}):
+        for bodies in ({"body": CURATOR_BODY}, {"body_after_review": CURATOR_BODY}, {"body": CURATOR_BODY, "body_after_review": ""}):
             with self.subTest(bodies):
                 changes = self.review(**bodies)
                 self.assertIn('"event": "APPROVE"', changes[0])
