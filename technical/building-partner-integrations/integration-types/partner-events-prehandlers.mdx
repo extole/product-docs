@@ -95,6 +95,7 @@ Give each wire event its own prehandler, sequenced with `order`.
 | `type` | Fields | Matches on |
 | :--- | :--- | :--- |
 | `EVENT_NAME_MATCH` | `event_names` | The event name as it arrived — for a webhook, your path segment. |
+| `EVENT_ATTRIBUTES_MATCH` | `event_attributes` | The event name, and optionally the app type and top-level data values. Ignores upper and lower case. |
 | `HTTP_HEADER_MATCH` | `http_headers`, `http_header_names` | A header's presence, or its value against a set. |
 | `DATA_EXISTS` | `data_keys` | A key's presence in the event data. |
 | `EXPRESSION` | `expression` | Anything the script context reaches. An evaluatable string beginning `javascript@runtime:`, as bundled components use. |
@@ -122,20 +123,25 @@ Two instances of one integration answer the same event name and see the same hea
 | `EXPRESSION` | `expression` | Anything the builder exposes. The only type that can rename an event. |
 | `SET_DATA` | `data`, `default_data`, `delete_data` | Sets, defaults, and removes data keys; values are evaluatable expressions. |
 | `MAP_DATA_ATTRIBUTES` | `data_attribute_mappings` | Copies `source_attribute` to `attribute`, with an optional `default_value`. |
-| `MAP_EVENT_DATA` | `fields` | Reads each field from its `input_name`, applies its transforms in order, and writes the result under its `name`. |
+| `MAP_EVENT_DATA` | `fields` | Reads each field from its `input_name`, applies its transforms in order, and writes the result under its `name`, which defaults to the `input_name`. |
 | `SET_SANDBOX` | `sandbox_id` | Routes the event to a sandbox. |
 | `JAVASCRIPT_V1` | `javascript` | As `EXPRESSION`, with a bare function body. |
 
-Prefer `MAP_DATA_ATTRIBUTES` for a flat rename. The mapping types address top-level keys, so write an `EXPRESSION` for what they cannot reach: an order nested under a `data` key, a line-item array to sum, an amount in minor units to divide.
+Prefer `MAP_DATA_ATTRIBUTES` for a flat rename. It addresses top-level keys only. `MAP_EVENT_DATA` also reads a nested field by its dotted path, such as `data.order.id`, and can change a value with a `JAVASCRIPT` transform, such as dividing an amount in minor units. Write an `EXPRESSION` for what neither can do, such as renaming the event.
 
-A reshape adds rather than replaces: `addData` keeps existing values, `MAP_DATA_ATTRIBUTES` leaves the source attribute in place, and `SET_DATA` removes only the keys named in `delete_data`.
+The action types differ in what they remove:
+
+- **`EXPRESSION`**: `addData` keeps the event's other fields. Call `removeData` to remove one.
+- **`MAP_DATA_ATTRIBUTES`**: leaves the source attribute in place.
+- **`SET_DATA`**: removes only the keys named in `delete_data`.
+- **`MAP_EVENT_DATA`**: removes a top-level input field that it renames, or that has a `DROP` transform. A nested input field stays.
 
 `MAP_DATA_ATTRIBUTES` copies the source only when the target attribute is absent from the event. When both are present the mapping is skipped, so a file whose header is half renamed behaves the same as one that was not renamed at all. Prehandlers run before Extole resolves the person from the event, so a mapping onto `email` or `advocate.email` takes part in matching and attribution. That also means the mapping hides the next header change from you: a file with the wrong header keeps working, and nothing reports that it was renamed.
 
 `MAP_EVENT_DATA` has two notifications of its own:
 
 - **`prehandler_event_data_mapping_failure`** names the fields that a mapping had a problem with on an event. The event continues, and so do the mapping's other fields.
-- **`prehandler_event_data_mapping_collision`** is sent when you save a prehandler. It means that another enabled prehandler maps some of the same fields on the same events. The notification names both prehandlers and the fields. Map each of those fields in one prehandler only. Extole compares prehandlers that choose their events with the `EVENT_ATTRIBUTES_MATCH` condition.
+- **`prehandler_event_data_mapping_collision`** is sent when you save a prehandler. It means that another enabled prehandler maps some of the same fields on the same events. The notification names both prehandlers and the fields. Map each of those fields in one prehandler only. Extole compares only prehandlers that choose their events with the `EVENT_ATTRIBUTES_MATCH` condition.
 
 ### Flatten the Whole Identity Set, Including the Email Address
 
