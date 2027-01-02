@@ -48,16 +48,36 @@ description: "Understand the trigger rules available when building campaigns on 
 
 > **Configuration:**
 
-- **Event Data Parameter**: parameter from the incoming event (e.g., product_type, order_value).
+- **Event Parameter**: parameter from the incoming event (e.g., product_type, order_value).
 - **Comparison**: Equals, Does not equal, Is blank, Is not blank, Contains, Does not contain, Matches Regex, Does not match Regex.
 - **Value**: the value to compare against or a regex.
 
 > **Where It Can Be Used:**
 
-- **Trigger Rule:** If the event does not satisfy this rule, don't create the event at all
+- **Trigger Rule:** If the event does not satisfy this rule, don't create the event at all. On a reward, don't trigger that reward
 - **Quality Rule:** If the event doesn't satisfy this rule, create it, but it will be low quality
-- **Reward Rules:** If the event doesn't satisfy this rule, don't send a reward
 - **Targeting Scenario:** As an ongoing rule, if the event doesn't satisfy this rule, this campaign doesn't target the person for that event. See [Ongoing Rules](/guides/flow-campaigns/how-to-target-a-program#ongoing-rules)
+
+### Letter Case in Event Data Comparison
+
+Every comparison ignores case, including regex. With **Equals** and `subscription`, an event that carries `Subscription` passes.
+
+In the current version of the rule, the note under **Value** says *All comparisons, including regex, ignore case*.
+
+A rule in your campaign is a copy, and you bring it to a new version yourself, as [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components) describes. To make sure that a rule in your campaign ignores case, open it and read the note under **Value**. If the note doesn't say that all comparisons ignore case, replace or upgrade the rule:
+
+- **Replace it**: delete the rule, then add **Event Data Comparison** again. Choose the one from Extole's own components, not one listed under **Yours**. The new rule starts with no **Event Parameter** and no **Value**, so set up the comparison again.
+- **Upgrade it**: if the rule has an upgrade available, [upgrade it over the API](/technical/platform-integrations/rest-apis/component-upgrades-over-rest).
+
+Read the note under **Value** again before you publish.
+
+Duplicating a campaign copies each rule as it is in the version you duplicate. Check the rules in the copy too.
+
+### When the Event Doesn't Carry the Parameter
+
+- **Is blank** passes, and **Is not blank** fails.
+- The other comparisons use the text `null` in place of the missing value. **Equals** and **Contains** fail, and **Does not equal**, **Does not contain**, and **Does not match Regex** pass, unless your value or regex matches that text.
+- To require the parameter, add another Event Data Comparison rule set to **Is not blank**.
 
 ## **Input Event Matches Event Names**
 
@@ -257,6 +277,12 @@ before the rule runs. To put it there from an event you send, prefix the event d
 >
 
 > **Configuration:** Usually configured by Extole’s technical services team.
+
+### When a Value Is Blank
+
+An empty string, or a value with only spaces, isn't null. In JavaScript and in SpEL, an expression that only checks that a value isn't null passes on a blank value. To require a value, check that it's neither null nor blank.
+
+For example, an action can run as another person, such as the friend's advocate. If the value that identifies that person is blank, the action fails, so the rule that guards it needs both checks.
 
 # Legacy rules
 
