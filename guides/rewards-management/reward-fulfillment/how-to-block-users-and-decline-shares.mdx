@@ -19,16 +19,36 @@ If a user has violated the terms of your program, you can disable the user by fo
 2. Search for the user by email address (or last name, order/partner conversion ID/custom partner ID, code/shareable, coupon, user ID, Extole person ID, or event ID) and select their profile from the list to bring up their user details.
 3. In the top right corner, click **Block**.
 
-  1. Blocking a user does the following things:
+  1. In a legacy campaign, blocking a user does the following things. For a Flow Builder campaign, see [What a Block Stops](#what-a-block-stops).
 
-    1. All pending events (such as shares, clicks, and conversions) are immediately blocked and declined.
+    1. Pending events (such as shares, clicks, and conversions) are declined when Extole evaluates them for a reward.
     2. All new events are immediately blocked and declined (e.g. shares will not be sent).
     3. Any clicks on that user's share will be declined. This means that any new friends will not receive any rewards.
     4. Any transaction event, such as conversions, account openings, and quote submissions, will be blocked and declined. This means that no one will receive any rewards.
 
 ### What a Block Stops
 
-**Block** stops rewards. The person's activity is still recorded, and the quality engine declines it, so neither the blocked person nor the friends they refer earn rewards.
+**Block** stops the person's rewards: they can't earn one in any campaign. What happens to their activity, and to the friends they refer, depends on the campaign:
+
+- **Flow Builder campaign with [Fraud Prevention & Traffic Filtering](/guides/flow-campaigns/how-to-target-a-program#fraud-prevention-&-traffic-filtering) on**: by default, an event from a blocked person, or from someone whose advocate or friend is blocked, doesn't become a business event in that campaign, so don't look for it among the campaign's low-quality events. Friends that the blocked person refers don't earn rewards from events after the block either. A friend's reward that an earlier event already started, such as one in a pending period, can still be issued. If no other campaign takes the event, Extole can still record it on the person's profile with no campaign, at **Quality = NONE**.
+- **Flow Builder campaign without Fraud Prevention & Traffic Filtering, or with it off**: unless another rule in the campaign checks for blocked people, the person's activity counts as usual, and the friends they refer can still earn rewards.
+- **Legacy campaign**: the activity is still recorded, and the quality engine declines it. Friends that the blocked person refers don't earn rewards either.
+
+The person's page in My Extole shows which type of block they have:
+
+- **Blocked: Rewards** is the block that **Block** sets.
+- **Blocked: Events and Rewards** applies in every campaign, legacy campaigns included. Extole still records the events it receives for the person, such as a share, a sign-up, or a conversion, but they don't become business events, so they earn no reward for anyone. The events for blocking and unblocking the person are the exception: a campaign can still act on them. Only Extole can set this block. To ask for it, email Extole Support at [support@extole.com](mailto:support@extole.com) with the person's email address.
+
+A person has one type of block at a time, and a new block replaces the old one. **Fraud Prevention & Traffic Filtering** checks for both types.
+
+**Blocked: Events and Rewards** stops the person's own events, not the events of the friends they refer. What a friend's event can earn depends on the campaign:
+
+- **Flow Builder campaign**: unless **Fraud Prevention & Traffic Filtering** or another rule checks for blocked people, the event still counts, and the friend can earn a reward from it. The blocked person earns nothing from it.
+- **Legacy campaign**: the event still counts, and both the friend and the blocked person can earn a reward from it. The **Blocked** quality rule checks only for **Blocked: Rewards**.
+
+A campaign may still show your program's content to a person with **Blocked: Events and Rewards**. What they view and click on a web page or in an email still counts, for example as **Promotion Viewed** or **Promotion Clicked**. A tap on a call to action that your app shows with the Extole mobile SDK doesn't count.
+
+The API returns the two types of block as `REWARDS` and `EVENTS`. See [Get person block status](/api-reference/persons/get-person-block-status).
 
 <Note>
   Blocking does not invalidate rewards that have already been sent. See the FAQ below.
@@ -41,7 +61,7 @@ Blocking sends no email. Neither **Block** in My Extole nor the [Person Block AP
 Blocking and unblocking do raise a `profile_block` and a `profile_unblock` event on that person, so a campaign can be built to trigger on one — a removal-from-program notice, for example. That is campaign configuration rather than a setting, so reach out to your CSM if you want blocked people to be told. If your account already has one, check which event it listens for: a campaign built to react to your own inbound event will not fire for a block applied by the button or the API.
 
 <Warning>
-  Send the notice before you block, not after. A blocked person's activity is scored as low quality, and campaign actions that require high quality — sending an email among them — are skipped for them. Sending the event to someone who is already blocked records the step on their profile and sends no email, with no error to tell you. If they are already blocked, unblock them for the moment the event is processed; a campaign that applies the block itself will re-apply it as part of handling the event.
+  Send the notice before you block, not after. An event for someone who is already blocked may send no email, with no error to tell you. In a legacy campaign, activity from a person who shows **Blocked: Rewards** is scored as low quality. The step is recorded on their profile, and campaign actions that require high quality — sending an email among them — are skipped. In a Flow Builder campaign with **Fraud Prevention & Traffic Filtering** on, the event doesn't become a business event in that campaign, so nothing in the campaign that starts from it runs. If they are already blocked, unblock them for the moment the event is processed; a campaign that applies the block itself will re-apply it as part of handling the event.
 </Warning>
 
 ### Block Users in Bulk
