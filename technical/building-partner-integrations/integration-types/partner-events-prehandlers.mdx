@@ -140,7 +140,7 @@ The action types differ in what they remove:
 
 `MAP_EVENT_DATA` has two notifications of its own:
 
-- **`prehandler_event_data_mapping_failure`** names the fields that a mapping had a problem with on an event. The event continues, and so do the mapping's other fields. If a transform fails, Extole doesn't write that field and leaves its input in place. If the value has the wrong type, Extole writes it without converting it.
+- **`prehandler_event_data_mapping_failure`** names the fields that a mapping had a problem with on an event. The event continues, and so do the mapping's other fields. If a transform fails, Extole doesn't write that field and leaves its input in place. If Extole can't convert a value to the field's type, it writes the value unchanged.
 - **`prehandler_event_data_mapping_collision`** is sent when you save a prehandler. It means that another enabled prehandler maps some of the same fields on the same events. The notification names both prehandlers and the fields. Map each of those fields in one prehandler only. Until you do, the prehandler with the lower `order` runs first. If both have the same `order`, either can run first. Extole compares only prehandlers that choose their events with the `EVENT_ATTRIBUTES_MATCH` condition.
 
 ### Flatten the Whole Identity Set, Including the Email Address
@@ -149,7 +149,7 @@ A data component can only read a key the prehandler left behind, so flatten the 
 
 The email address is the one that gets dropped: Stripe carries it as `receipt_email` on the payment intent and `billing_details.email` on the charge, while the ids sit at the top of the object. Extole resolves a person from `person_id`, `email`, `partner_user_id`, and any key a published campaign registers as `PARTNER_PROFILE_KEY`, but without an email address there is no destination for a reward or message.
 
-Write the prehandler and the data mappings against one shape: a `valueExpression` aimed at the partner's raw nesting captures nothing once the prehandler has flattened it.
+Write the prehandler and the data mappings against one shape: if a prehandler removes the partner's nested object, a `valueExpression` that reads inside it fails, and Extole doesn't record the business event.
 
 ### What the Scripts Can Reach
 
@@ -270,6 +270,6 @@ curl --request GET "$EXTOLE_API_HOST/v6/prehandlers/$PREHANDLER_ID/built" \
   --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN"
 ```
 
-Then send a copy of the partner's real webhook, headers included, and confirm a step on the canonical business event with every mapped field populated and no failure notification. Empty data means the mapping is wrong; no step means it did not match or never ran.
+Then send a copy of the partner's real webhook, headers included, and confirm a step on the canonical business event with every mapped field populated and no failure notification. Empty data means the mapping is wrong. No step means the prehandler did not match or never ran, or a data component's `valueExpression` failed.
 
 A notification that starts with "Error executing prehandler" names one of Extole's own processing steps, not a prehandler in your account. See [Events Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/what-to-do-when-you-get-a-notification#events-notifications).
