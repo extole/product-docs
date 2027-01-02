@@ -46,6 +46,18 @@ An [Admin](/guides/user-management/managing-users/user-roles-permissions#admin) 
 3. Under **Matching Entity**, select **Email Domain**.
 4. Enter the domain in **Value** and click **Save**.
 
+### Exclude Your Employees by Email Domain
+
+To keep your employees from earning rewards, an Admin can block your company's email domain:
+
+1. In My Extole, open **Security Center** > **Quality Control**.
+2. Under **Blocked Events List**, click **+ New Rule**.
+3. Under **Matching Entity**, select **Email Domain**. Enter your company's domain in **Value** and click **Save**.
+
+The block applies to every campaign in your account that uses the **Blocked Email Domains** rule or, in Flow Builder, the [Fraud Prevention & Traffic Filtering](/guides/flow-campaigns/how-to-target-a-program#fraud-prevention-&-traffic-filtering) rule. That includes a program you run for employees.
+
+Extole matches the email address on the person's profile. An employee who uses a personal address isn't blocked, and a visitor whose email address isn't known yet still sees the program.
+
 ## Advocate Share Quality Rules
 
 For the advocate share event, you may configure the following rules. When a share fails a quality rule, Extole will not send a share email. Social posts, however, will still be permitted. Please note, if you have an older campaign, some of these rules may look different.
@@ -56,7 +68,7 @@ For the advocate share event, you may configure the following rules. When a shar
 | Prevent Mass Shares | A share count of over the specified limit during a time period is invalid. | NA |
 | Minimum / Maximum Shares | A share count under or over the specified minimum and maximum limits are invalid. This rule can be set to count all shares as unique, even if sent to the same person. | NA |
 | Spam Messages | Block advocate email shares when the Extole system suspects they are spam by checking the content of the personalized message for spam triggers. | By default, this rule is enabled. |
-| Valid Emails Only | Block events associated with invalid emails. | NA |
+| Valid Emails Only | Block events associated with invalid emails. See [What Valid Emails Only Checks](#what-valid-emails-only-checks). | NA |
 | Specified Participant | The participant can only share if their Extole profile has a specified property with a specified value. For example, if you only want to reward a particular segment of your customer base, you could add a specific parameter to those customers' profiles and only reward those whose parameter matches a certain value (i.e., "parameter called `employee` with a value of `true`"). | NA |
 
 ## Clicked & Signed Up Quality Rules
@@ -73,7 +85,7 @@ The following rules can be configured for both click events and sign up events. 
 | Block Self Referral by IP | Events with a friend IP address the same as the advocate IP address are invalid. | NA |
 | Block Self Referral | Guard against self referral based on email address. The email check compares the two local parts after removing dots and any `+` suffix, and drops the digits when at least three letters remain, so `jane.doe@example.com` and `jane.doe+friend@example.com` match. You can also guard against self referral based on browser ID. | By default, guarding against self referral based on browser ID is enabled. |
 | Similar Email Address | Events with a similar advocate or friend email address are invalid. For example if there is already a friend at "julio.friend@gmail.com[](mailto:julio.friend@gmail.com)" then "julio.friend+1@gmail.com[](mailto:julio.friend+1@gmail.com)" would be considered a similar friend. | NA |
-| Valid Emails Only | Block events associated with invalid emails. | NA |
+| Valid Emails Only | Block events associated with invalid emails. See [What Valid Emails Only Checks](#what-valid-emails-only-checks). | NA |
 | Specified Participant | The participant can only share if their Extole profile has a specified property with a specified value. For example, if you only want to reward a particular segment of your customer base, you could add a specific parameter to those customers' profiles and only reward those whose parameter matches a certain value (i.e., "parameter called `employee` with a value of `true`"). | NA |
 
 ## Friend Conversion Quality Rules
@@ -89,8 +101,17 @@ For the friend conversion event, you may configure the following rules.
 | Block Self Referral by IP | Events with a friend IP address the same as the advocate IP address are invalid. | NA |
 | Block Self Referral | Guard against self referral based on email address. The email check compares the two local parts after removing dots and any `+` suffix, and drops the digits when at least three letters remain, so `jane.doe@example.com` and `jane.doe+friend@example.com` match. You can also guard against self referral based on browser ID. | By default, this rule is enabled and guarding against self referral based on browser ID is enabled. |
 | Similar Email Address | Events with a similar advocate or friend email address are invalid. For example if there is already a friend at "julio.friend@gmail.com[](mailto:julio.friend@gmail.com)" then "julio.friend+1@gmail.com[](mailto:julio.friend+1@gmail.com)" would be considered a similar friend. | By default, this rule is enabled. |
-| Valid Emails Only | Block events associated with invalid emails. | By default, this rule is enabled. |
+| Valid Emails Only | Block events associated with invalid emails. See [What Valid Emails Only Checks](#what-valid-emails-only-checks). | By default, this rule is enabled. |
 | Specified Participant | The participant can only share if their Extole profile has a specified property with a specified value. For example, if you only want to reward a particular segment of your customer base, you could add a specific parameter to those customers' profiles and only reward those whose parameter matches a certain value (i.e., "parameter called `employee` with a value of `true`"). | NA |
+
+### What Valid Emails Only Checks
+
+**Valid Emails Only** checks the people on the event, not only the address the event carries. An event fails the rule in either of these cases:
+
+- The event carries an email address, but the person's profile has none.
+- A share names a recipient, but no friend with an email address is linked to it.
+
+If the address on a failed event looks correct, check that the person's profile, or the friend's profile for a share, has an email address.
 
 ## Approval Workflow Configuration
 
@@ -126,6 +147,8 @@ The rules page gives you control over the following reward rules:
 | The rewardee has not been awarded for the same relationship before. | Use this rule to ensure that rewards are only being sent to people who have not yet been rewarded for this relationship. | By default, this rule is enabled to prevent advocates from being rewarded for the same friend twice. |
 | Allow other person in relationship to refer rewardee. | Enable this rule to allow advocates and friends to refer each other and receive rewards. | By default, this rule is disabled so that friends cannot refer the advocates that referred them. |
 | If the parameter named ____ has the value ____ OR matches the regex ____. | This rule allows you to reward based on attributes that are passed Extole on the event. For example, if you only wanted to reward for certain product types, you could pass "product_type" in the conversion tag and if the value is "car" then reward $1000. That means that if the "product_type" passed is not "car" Extole will not trigger a reward. In more sophisticated cases, you can do a regex to support a variety of product IDs, versus just one value. For example: "reward if product_id matches the regex (. *,)?123(,.*)" will support the product IDs that support that pattern. | NA |
+
+The limit on the number of rewards counts every earlier reward the person has in the same reward slot, whichever campaign or program issued it. A reward slot is the name a reward is issued under, such as `ADVOCATE_ANY_PURCHASE`. A new campaign or program that uses the same slot doesn't restart the count. To count only recent rewards, set the month or the number of days in the rule.
 
 ## Advanced Reward Rule Configurations
 
