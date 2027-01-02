@@ -59,6 +59,31 @@ curl --request POST "$EXTOLE_API_HOST/v2/campaigns/$CAMPAIGN_ID/duplicate" \
   --data '{"name": "Spring Referral Program", "program_label": "your-program-label"}'
 ```
 
+## Subscribe to a Library
+
+Once your account subscribes to a library, the list includes the library's components under the subscribed `component_path`, from the campaigns that the filter on subscribed accounts keeps, as [Example: Campaign Templates](#example-campaign-templates) describes. The **Extensions** page in My Extole lists extensions from the same subscriptions. If a library grants your account access but your account doesn't subscribe to it yet, none of its components appear in either place, and your account can subscribe to it.
+
+1. **List the libraries that grant your account access** with [List component granters](/api-reference/expert/components-grants/list-component-granters). Each row names the library in `client_id` and `client_short_name`, and the components it grants in `component_path`.
+2. **List your account's subscriptions** with [List component subscriptions](/api-reference/expert/components-subscriptions/list-component-subscriptions). A library that grants your account access and has no subscription here is one you can subscribe to.
+3. **Subscribe** with [Subscribe to a component](/api-reference/expert/components-subscriptions/subscribe-to-a-component). Send the library's `client_id` and the grant's `component_path`:
+
+```bash
+curl --request POST "$EXTOLE_API_HOST/v1/component-subscriptions" \
+  --header "Authorization: Bearer $MANAGEMENT_API_ACCESS_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"client_id": "'"$LIBRARY_CLIENT_ID"'", "component_path": "'"$COMPONENT_PATH"'"}'
+```
+
+Listing granters and subscribing need an access token with the `CLIENT_ADMIN` scope. Once the subscription is saved, the list includes the library's components under that `component_path`, and the **Extensions** page lists the published extensions among them.
+
+### Example: Install an Extension
+
+An extension, such as the Reward Bank, installs on your account rather than into a campaign. Each install is a campaign of its own.
+
+1. **Find the extension.** List the components with `having_any_types` set to `extension,extension-v10.0,extension-v10.1`, the types the **Extensions** page lists, and keep the row from the library that provides it. If it isn't there, subscribe to that library first, as above.
+2. **Copy it.** Send the row's `id` to [Duplicate a component](/api-reference/components/duplicate-a-component) with no target. Set `component_display_name` to name the new campaign. The response's `campaign_id` is that campaign.
+3. **Publish that campaign** with [Publish a campaign](/api-reference/campaigns/publish-a-campaign), then configure the extension's settings.
+
 ## Find a Component That Fits a Socket
 
 A socket accepts components of certain types. To list only the components that fit a socket, add the component that holds the socket and the socket's name:
