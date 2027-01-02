@@ -153,7 +153,19 @@ Because the baseline is the average of the earlier periods, a decline that happe
 | Failed Production Rewards Count Threshold (basic) | 20 | Maximum acceptable number of failed production rewards in a period. |
 | Low Production Volume Threshold | 10 | When the latest period has fewer **Production Rewards Earned** than this, the monitor combines the periods in pairs. If the latest pair is also below it, the monitor runs no checks on that run. |
 
-The monitor also lists **Large Increase Threshold (%)**, **Non-Production vs Production Rewards Threshold (%)**, and two **Minimum Non-Production Rewards** settings. It sends no alert for an increase and runs no non-production check, so these settings don't change its alerts.
+The monitor also lists **Large Increase Threshold (%)**, **Non-Production vs Production Rewards Threshold (%)**, and two **Minimum Non-Production Rewards** settings. It sends no alert for an increase in reward volume and runs no non-production check, so these settings don't change its alerts.
+
+### What a Reward Rates Alert Looks Like
+
+Extole sends each Reward Rates alert as two notifications with the same message and different names. One is named for the alert:
+
+- **Large decrease:** `<account>: Unusual reward decrease alert`
+- **Failed vs earned:** `<account>: Unusual failed reward rate alert`
+- **Low quality steps:** `<account>: Unusual reward increase alert`. This alert reports rewards earned on low quality steps, not a rise in reward volume.
+
+An earlier installation can use `<account>: address Reward Rates report alerts` for all three.
+
+The other notification is named `report_posthandler:<id>` for all three alerts. It's the one you receive when you [subscribe to the alert's tag](#subscribe-to-the-alerts). Its message names the metric and says why it alerted.
 
 ## Other Monitors
 
@@ -196,6 +208,8 @@ Each alert has a tag that you can subscribe a user to:
 | Webhook Volume Drop | `webhook_volume_drop_alert` |
 
 Create one subscription for each tag, because a subscription matches only a notification that has all of its tags. [Create the Subscription](/technical/platform-integrations/rest-apis/campaign-publish-notifications-over-rest#create-the-subscription) shows the request. Put the alert's tag in `having_all_tags`, and choose the channels. Every `filtering_level` except `NONE` includes these alerts.
+
+Extole sends each alert as two notifications, and only one of them has the tag in the table. A subscription to that tag brings you each alert once. For Reward Rates, Rewards per Day, Rewards by Event, and Manual Reward Rate, that notification is named `report_posthandler:<id>`. An email about it has that name as its subject, and My Extole shows it as `Report Posthandler:<id>` under **Notifications**. The message says what the monitor found.
 
 To list the alerts that reached you, send the same tag in `having_all_tags` to [List Recent Notifications](/api-reference/user-notifications/list-recent-notifications).
 
