@@ -11,7 +11,7 @@ Extole installs Campaign Monitors on your account under **Partners** > **Extensi
 
 Your account keeps the copy of the extension that was installed, so an earlier installation can differ from this page.
 
-Alerts arrive as My Extole notifications. See [Subscribing to My Extole Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) to choose who receives them and through which channels. Extole's support team receives the same alerts and may contact you about one.
+Alerts arrive as My Extole notifications for the users who subscribe to them by tag. The four categories under **Manage Notifications** don't include these alerts. See [Subscribe to the Alerts](#subscribe-to-the-alerts) to choose who receives them and through which channels. Extole's support team receives the same alerts and may contact you about one.
 
 ## How a Monitor Works
 
@@ -126,7 +126,7 @@ An installation made before December 11, 2026 can use an older name:
 - Weekly run: `<account>: Unusual traffic decrease alert for <program>` or `<account>: Unusual traffic increase alert for <program>`
 - Daily run: `<account>: address Program Summary V4 alerts - stats dropped for <program>` or `<account>: address Program Summary V4 alerts - stats raised for <program>`
 
-Extole sends each alert as two notifications with the same name and message. Both carry the tags `monitoring_frequency_weekly` or `monitoring_frequency_daily`, `program:<program>`, and `report-runner:<id>`, which identifies the scheduled report behind the alert. Only one of the two has the tag `summary_per_program_drop_alert` for a decrease or `summary_per_program_raise_alert` for an increase, so filter by that tag to count each alert once. The same notification has a tag that starts with `alert-`. That tag is different for each alert, so leave it out of the filter.
+Extole sends each alert as two notifications with the same name and message. Both carry the tags `monitoring_frequency_weekly` or `monitoring_frequency_daily`, `program:<program>`, and `report-runner:<id>`, which identifies the scheduled report behind the alert. Only one of the two has the tag `summary_per_program_drop_alert` for a decrease or `summary_per_program_raise_alert` for an increase, so subscribe to that tag, or filter by it, to count each alert once. The same notification has a tag that starts with `alert-`. That tag is different for each alert, so leave it out of the subscription or filter.
 
 One alert can cover several metrics of the same program. A decrease alert covers significant drops, stalled metrics, metrics that dropped to zero, and a low contribution rate. The message names each metric, the check that fired, the period that ended, and the series the monitor compared, for example a list of the previous weekly values followed by the latest value.
 
@@ -176,6 +176,28 @@ A monitor that Extole adds to the extension later, such as Webhook Volume Drop, 
 2. Under **Monitors**, click the button that starts with **+ New**.
 3. Select the monitor, then click **Add**.
 4. Close the monitor's panel, then click **Apply Changes**. This publishes every unpublished change to the extension.
+
+## Subscribe to the Alerts
+
+Each alert has a tag that you can subscribe a user to:
+
+| Alert | Tag |
+| --- | --- |
+| Program Performance Overview, decrease | `summary_per_program_drop_alert` |
+| Program Performance Overview, increase | `summary_per_program_raise_alert` |
+| Reward Rates, large decrease | `reward_rates_drop_by_percentage_alert` |
+| Reward Rates, failed vs earned | `reward_rates_failed_to_earned_prod_rewards_rate_alert` |
+| Reward Rates, low quality steps | `reward_rates_raise_above_target_value_alert` |
+| Rewards per Day | `rewards_per_day_raise_above_target_value_alert` |
+| Rewards by Event | `rewards_by_event_raise_above_target_value_alert` |
+| Person Rewards | `person_rewards_alert` |
+| Manual Reward Rate | `wismr_raise_above_target_value_alert` |
+| Reward Limit Coverage | `reward_limit_coverage_alert` |
+| Webhook Volume Drop | `webhook_volume_drop_alert` |
+
+Create one subscription for each tag, because a subscription matches only a notification that has all of its tags. [Create the Subscription](/technical/platform-integrations/rest-apis/campaign-publish-notifications-over-rest#create-the-subscription) shows the request. Put the alert's tag in `having_all_tags`, and choose the channels. Every `filtering_level` except `NONE` includes these alerts.
+
+To list the alerts that reached you, send the same tag in `having_all_tags` to [List Recent Notifications](/api-reference/user-notifications/list-recent-notifications).
 
 ## Reading an Alert
 
