@@ -60,14 +60,14 @@ it to date a record that carries no timestamp.
 ## Listing Accounts
 
 `GET /v4/clients` lists every account the token can see. Each account carries a `client_type` of
-`CUSTOMER`, `EX_CUSTOMER`, `TEST`, `PROSPECT`, `UNCLASSIFIED`, or `COMPONENT_LIBRARY`. To count
-customers, count the `CUSTOMER` accounts; the other types are demonstration, test, and library
-accounts.
+`CUSTOMER`, `EX_CUSTOMER`, `TEST`, `PROSPECT`, `UNCLASSIFIED`, `COMPONENT_LIBRARY`, or `TRIAL`. To
+count current customers, count the `CUSTOMER` accounts.
 
 ## Rewards List Parameters
 
-`GET /v2/rewards` filters on `reward_supplier_id`, `state`, `person_id`, `partner_reward_id`,
-`code`, `link`, `reward_type`, `time_interval`, and `success_only`. It has no campaign or program filter.
+`GET /v2/rewards` filters on `reward_supplier_id`, `partner_reward_supplier_id`, `state`, `person_id`,
+`partner_reward_id`, `action_id`, `root_event_id`, `code`, `link`, `reward_type`, `time_interval`, and
+`success_only`. It has no campaign or program filter.
 
 - `code` and `link` match the value the recipient redeems, such as a coupon code or a gift card
   redemption link. To match several values, repeat the parameter: `code=A1B2&code=C3D4`. This
@@ -75,6 +75,12 @@ accounts.
 
 - `time_interval` is one parameter carrying both ends of the window, in the form
   `time_interval=<from>/<to>`. Separate start and end parameters are ignored.
+
+  - The window applies to the time the reward was created, which the response returns as `created_at`.
+  - If you also filter on `state`, the window still applies to the time the reward was created.
+  - A reward created at `<from>` is in the window. A reward created at `<to>` isn't.
+
+- The list starts with the newest reward.
 - `success_only` applies only together with `state`. Without `state`, the list holds every reward,
   whatever its state. With `state`, the default of `true` compares `state` with the reward's latest
   successful state change. Pass `success_only=false` to compare it with the latest attempt, successful
