@@ -32,7 +32,7 @@ The following quality rules are applied to all events. Please note, if you have 
 | Blocked Email Domains | Participants with email domains that appear on the block list cannot share or receive shares. | Extole has a comprehensive email domain block list built-in, which includes disposable email domains. |
 | Blacklisted Site Domains | Events originating from blacklisted site domains are invalid. | Extole has a comprehensive site domain block list built-in, which you may add to if desired. |
 | Blocked | Block events if the actions or participants(s) leading to the event are blocked. | NA |
-| Extole Global Block | Block events if Extole has identified the participant as fraudulent across the platform. | NA |
+| Extole Global Block | Block events if the participant's email address is on your account's **Blocked Events List** or on Extole's own block list. On a friend's event, the rule also checks the advocate's address. An address on your **Permitted Events List** passes. In both of your lists, the rule reads only the **Normalized Email** entries. | NA |
 | Block Person by IP | Block any specified IP addresses from being able to participate in the program. | NA |
 
 ### Blocked Email Domains
@@ -62,6 +62,8 @@ In a referral program, the two rules check different people:
 
 - **Fraud Prevention & Traffic Filtering** checks both people in the referral. If either one has a blocked address, the event fails. A customer your employee refers is blocked too.
 - **Blocked Email Domains** checks the person who did the event. On an advocate's event, it also checks the friend. On a friend's event, it doesn't check the advocate, so an employee who shares a link can still earn a reward when the friend buys. To prevent that, add a [reward rule expression](#reward-rule-expressions) to the advocate's reward that checks `person.email`.
+
+**Blocked Email Domains** checks events such as shares, clicks on share links, sign-ups, and purchases. It doesn't hide the share experience, so an employee with a blocked address can still see it.
 
 ## Advocate Share Quality Rules
 
@@ -148,12 +150,14 @@ The rules page gives you control over the following reward rules:
 | The rewardee has an email address. | This rule ensures reward are only attempted to be sent to people with email addresses. | Because in most cases email is how we deliver a reward, this is enabled by default. |
 | The rewardee should be rewarded every “(N)th” qualifying transaction. | You can create a second bonus reward on every nth transaction. For example, you could give an advocate a bonus reward for every five unique friends they drive to purchase. | NA |
 | The rewardee identified by their email has earned fewer than (0) rewards.... since the last month of (0) (1-12 map to Jan-Dec)... and in the past (0) day(s). | Use this rule to restrict the number of rewards an advocate or friend may earn and to restrict the time period under which the rule applies. If you set both the month and the number of days, Extole counts only the rewards that fall inside both periods. The month period starts at 00:00 UTC on the 1st of that month, the last time it occurred. A limit of 0 means no limit. Most commonly this can be used to limit the number of rewards earned in a month or year. | Because we allow for an approval buffer period to catch fraudulent events, we recommend not restricting the number of rewards an advocate can obtain. Instead, use Extole to track these people and create a separate super-advocate or influencer campaign for these users. |
-| The rewardee identified by their email has received less than $(0).... since the last month of (0) (1-12 map to Jan-Dec)... and in the past (0) day(s). | Use this rule to restrict the total value of rewards an advocate or friend may earn and to restrict the time period under which the rule applies. If you set both the month and the number of days, Extole counts only the rewards that fall inside both periods. The month period starts at 00:00 UTC on the 1st of that month, the last time it occurred. A limit of 0 means no limit. Most commonly this can be used to limit the dollar/currency amount of rewards earned in a month or year. | This rule is usually enabled for cash rewards to keep earned rewards under the tax-reporting amount.Please note that max reward limits apply to all rewards that are configured. If you run a burst campaign, test, or new program, these limits will still apply and not reset. |
+| The rewardee identified by their email has received less than $(0).... since the last month of (0) (1-12 map to Jan-Dec)... and in the past (0) day(s). | Use this rule to restrict the total value of rewards an advocate or friend may earn and to restrict the time period under which the rule applies. If you set both the month and the number of days, Extole counts only the rewards that fall inside both periods. The month period starts at 00:00 UTC on the 1st of that month, the last time it occurred. A limit of 0 means no limit. Most commonly this can be used to limit the dollar/currency amount of rewards earned in a month or year. | This rule is usually enabled for cash rewards to keep earned rewards under the tax-reporting amount. A burst campaign, test, or new program that issues rewards in the same reward slot doesn't reset the limit. |
 | The rewardee has not been awarded for the same relationship before. | Use this rule to ensure that rewards are only being sent to people who have not yet been rewarded for this relationship. | By default, this rule is enabled to prevent advocates from being rewarded for the same friend twice. |
 | Allow other person in relationship to refer rewardee. | Enable this rule to allow advocates and friends to refer each other and receive rewards. | By default, this rule is disabled so that friends cannot refer the advocates that referred them. |
 | If the parameter named ____ has the value ____ OR matches the regex ____. | This rule allows you to reward based on attributes that are passed Extole on the event. For example, if you only wanted to reward for certain product types, you could pass "product_type" in the conversion tag and if the value is "car" then reward $1000. That means that if the "product_type" passed is not "car" Extole will not trigger a reward. In more sophisticated cases, you can do a regex to support a variety of product IDs, versus just one value. For example: "reward if product_id matches the regex (. *,)?123(,.*)" will support the product IDs that support that pattern. | NA |
 
 The limit on the number of rewards counts every earlier reward the person has in the same reward slot, whichever campaign or program issued it. A reward slot is the name a reward is issued under, such as `ADVOCATE_ANY_PURCHASE`. A new campaign or program that uses the same slot doesn't restart the count. To count only recent rewards, set the month or the number of days in the rule.
+
+The limit on the total value covers the same reward slot when it identifies the rewardee by email. It adds up only the rewards with the same face value type as the new reward, such as USD or points.
 
 ## Advanced Reward Rule Configurations
 
@@ -162,6 +166,8 @@ In addition to standard Reward Rules, Extole Support can help you write custom r
 For example, rather than a reward rule that dictates "Advocates can only earn \$500," an advanced reward rule could say "Advocates whose profile identifies them as based in the US can only earn \$500."
 
 ### Reward Rule Expressions
+
+This section is for a legacy campaign that has a **Rules** tab. In a Flow Builder campaign, **Expression Reward Rule** takes its own form of expression, so an expression from this section doesn't run there as written. To reward a person in Flow Builder only if they have no earlier reward, you don't need an expression. Add **Has Not Been Rewarded**, and choose [which rewards it counts](/guides/flow-campaigns/how-to-set-up-reward-rules#which-rewards-a-rule-counts).
 
 Each reward has an advanced rule, **Matches the expression**. Choose **SpEL** or **JS**, then enter the expression. Extole runs it for the person who would receive the reward, and declines the reward when the expression is false. The advocate reward and the friend reward each have their own rules, so an expression on the friend reward declines only the friend's reward.
 
