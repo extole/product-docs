@@ -86,12 +86,12 @@ A different host, such as the same domain with `www.` in front, is a separate br
 
 Adding a branded domain doesn't move your links to it. To move your whole account from the Extole Program Domain to the branded domain, complete these steps in order:
 
-1. In the [Tech Center](https://my.extole.com/tech-center), under **Program Domains**, edit the branded domain. List your sites under **Production Sites Extole Should Support Requests From** and **Testing Sites Extole Should Support Requests From**, and click **Save**. Extole then accepts requests to the branded domain from those sites.
+1. In the [Tech Center](https://my.extole.com/tech-center), under **Program Domains**, edit the branded domain. List your sites under **Production Sites Extole Should Support Requests From** and **Testing Sites Extole Should Support Requests From**. Include every testing site listed on the Extole Program Domain. Click **Save**. Extole then accepts requests to the branded domain from those sites.
 2. Wait until the **CNAME Status** of the branded domain is **Pass**.
 3. Open the branded domain over HTTPS in a browser, such as `https://refer.mycompany.com`, and check that the browser shows no security warning. To see when a new domain's certificate is ready, go to [Certificates for Your Branded Domain](#certificates-for-your-branded-domain).
 4. Get the core tag for the branded domain from the Tag Generator. For the steps, see [Update Your Core Tag](/guides/platform-overview/implementing-your-referral-program/technical-items/migrating-to-a-new-program-domain#step-3-update-your-core-tag).
 5. Replace the core tag on your site with that tag. New share links that your site creates through the tag then use the branded domain.
-6. Edit the Extole Program Domain, select **Disable program domain and redirect all traffic to:**, choose the branded domain, and click **Save**. If no other program domain is active, events that your servers send without naming a domain then use the branded domain too.
+6. Edit the Extole Program Domain, select **Disable program domain and redirect all traffic to:**, choose the branded domain, and click **Save**. Extole adds every site listed on the Extole Program Domain to the branded domain as a production site. The sites that you listed as testing sites in step 1 stay testing sites. If no other program domain is active, events that your servers send without naming a domain then use the branded domain too.
 
 Links already shared on the Extole Program Domain keep working, because Extole forwards them to the branded domain. Keep the CNAME record pointed at the Extole Program Domain. For what changes when you redirect a domain, and how to reverse it, see [Migrating to a New Program Domain](/guides/platform-overview/implementing-your-referral-program/technical-items/migrating-to-a-new-program-domain#what-happens-when-you-redirect-a-domain).
 
@@ -254,7 +254,7 @@ The **Email Domains** table carries one column per DNS check — **SPF Status**,
 | Status | What it means |
 |---|---|
 | **Available** | The domain passes validation. Program emails send from an address on this domain. |
-| **Not allowed** | The domain fails validation. If it fails the DMARC check, or has neither an A record nor an MX record, program emails send from `email.referral-mail.com` instead. |
+| **Not allowed** | The domain fails validation. If it fails the DMARC check, or has neither an A record nor an MX record, program emails send from `email.referral-mail.com` instead. If only its DKIM records fail, program emails still send from an address on this domain. |
 | **Overridden** | **Force Send From Email Domain** is on for this domain, so the checks are bypassed. See below. |
 | **Checking** | Extole is still reading your DNS. |
 
@@ -281,7 +281,7 @@ If your domain has a DMARC record, **SPF Status** doesn't change the overall sta
 **Adding a domain to the list**
 
 
-Use **+ New Domain** to add a sending domain. If you do not see that control, ask your CSM or [Support](mailto:support@extole.com) to add the domain for you. If you don't have Client Admin access, ask them to generate and save its DKIM records too. You can check its status yourself afterwards.
+You need Client Admin access to add a sending domain, and to generate and save its DKIM records. To add one, click **+ New Domain** under **Email Domains**. If you don't have that access, ask your CSM or [Support](mailto:support@extole.com) to do both for you. You can check the domain's status yourself afterwards.
 </Info>
 
 ### What Passes the SPF Check
@@ -296,6 +296,8 @@ If a domain has no DMARC record, its SPF record decides whether the domain passe
 | No record, or more than one | Fails |
 
 The check also fails if reading the record takes more than 10 DNS lookups.
+
+If your sending domain is also a branded domain with a CNAME record to your Extole Program Domain, such as `refer.mycompany.com`, the check reads Extole's own SPF record and passes. You don't need an SPF record for that domain. The DMARC and DKIM checks apply to it as they do to any other sending domain.
 
 ### Set the Address Your Program Emails Come From
 
