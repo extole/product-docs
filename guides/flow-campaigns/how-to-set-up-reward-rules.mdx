@@ -75,7 +75,10 @@ For the **Annual Reward Value Limit** rule, you can set:
 
 - **Scope**: where the rule looks — this campaign, this program, or the whole account.
 - **Reward Name**: which rewards it counts. With a name in it, the rule counts only the rewards issued under that name. Left empty, the rule counts rewards of every name within its scope.
-- **Recent Activity Window**: how far back the rule looks. With a period in it, the rule counts only the rewards earned within that period. Left blank, it counts rewards from all time. To see it on Has Been Rewarded or Has Not Been Rewarded, turn on **Show Advanced** in the rule's panel. Has Not Been Rewarded For Relationship doesn't have this setting.
+- **Recent Activity Window**: how far back the rule looks. With a period in it, the rule counts only the rewards earned within that period. Left blank, it counts rewards from all time. Has Not Been Rewarded For Relationship doesn't have this setting.
+- **Reward States**: which reward states count, on Has Been Rewarded and Has Not Been Rewarded. It starts with EARNED, FULFILLED, SENT, and REDEEMED, so these two rules don't count a canceled reward. Reward Limit and Has Not Been Rewarded For Relationship don't have this setting. They count rewards in every state, including canceled ones.
+
+To see **Recent Activity Window** or **Reward States** on Has Been Rewarded or Has Not Been Rewarded, turn on **Show Advanced** in the rule's panel.
 
 The rules start from different defaults:
 
@@ -114,7 +117,7 @@ A rule in your campaign is a copy, and it stays on its version until you [upgrad
 
 On some earlier versions, **Maximum Count** is the number of earlier rewards a person can have, as on Has Not Been Rewarded: 0 allows one reward, and 1 allows two. An upgrade keeps the number you set. After you upgrade or replace the rule, set **Maximum Count** to the number of rewards a person can earn.
 
-To check how your rule counts, [get the built campaign](/api-reference/campaigns/get-a-built-campaign) over the API and find the rule's `count_max`. It's always the number of earlier rewards a person can have:
+To check how your rule counts, [get the built campaign](/api-reference/campaigns/get-a-built-campaign) over the API. In the steps of the reward the rule is on, find the trigger whose `trigger_name` is the rule's name, such as Reward Limit, and read its `count_max`. It's always the number of earlier rewards a person can have:
 
 - If `count_max` is one less than **Maximum Count**, your **Maximum Count** is the number of rewards a person can earn.
 - If the two are equal, your **Maximum Count** is the number of earlier rewards a person can have.
@@ -153,9 +156,15 @@ Each reward rule is checked on its own when a reward is checked, so compare a co
 
 # Which Actions a Rule Counts
 
-**Has Taken Action**, **Has Not Taken Action**, and **Other Person Has Taken Action** count the business events a person has completed. By default, they count only high-quality events from the same program, so an event that failed a [quality rule](/guides/flow-campaigns/default-business-event-quality-rules) isn't counted. If you set a **Recent Activity Window**, they count only the events within that period. Has Taken Action and Other Person Has Taken Action can also leave out events by value, with **Value is greater than** and **Value is less than**.
+**Has Taken Action** and **Has Not Taken Action** count the person's business events. **Other Person Has Taken Action** and **Other Person Has Not Taken Action** count the business events of the other person in the referral. By default, all four count only high-quality events from the same program, so an event that failed a [quality rule](/guides/flow-campaigns/default-business-event-quality-rules) isn't counted.
 
-If no event counts, the result is the same as if the person never took the action: Has Taken Action and Other Person Has Taken Action fail, and Has Not Taken Action passes. If a rule gives a result you didn't expect, check the event's quality and program on the person's profile.
+These settings can leave out more events:
+
+- **Recent Activity Window**: the rule counts only the events within that period.
+- **Calendar Period**, on Has Taken Action: the rule counts only the events in the same calendar month, quarter, or year as the event it's checking. If your rule doesn't have this setting, [upgrade it](/technical/configuring-extole/configuration-concepts#upgrading-components) or replace it.
+- **Value is greater than** and **Value is less than**, on Has Taken Action and Other Person Has Taken Action: the rule counts only the events whose value is in that range. An event with no value isn't counted.
+
+If no event counts, the result is the same as if the person never took the action: Has Taken Action and Other Person Has Taken Action fail, and Has Not Taken Action and Other Person Has Not Taken Action pass. If a rule gives a result you didn't expect, open the event on the profile of the person who took the action, and check its quality, program, and date.
 
 To count other events, turn on **Show Advanced** in the rule's panel and change **Quality** or **Scope**.
 
