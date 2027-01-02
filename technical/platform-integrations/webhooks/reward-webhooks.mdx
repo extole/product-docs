@@ -121,13 +121,18 @@ A webhook delivers each event on its own `retry_intervals` schedule. A webhook c
 Due to the asynchronous nature of the webhooks, the delivery order of events is not guaranteed.
 
 These retries deliver the event. The reward itself is retried by Extole for coupon and gift card
-suppliers only. **Retry** in My Extole does not apply to a custom reward paid through your reward
-webhook, and a retry request through the API answers `reward_retry_not_supported`. To send such a
-reward to your endpoint again, resend the event.
+suppliers only. For a custom reward that is **Earned** or **Failed**, **Retry** in My Extole does not
+send the reward to your webhook again, and a retry request through the API answers
+`reward_retry_not_supported`. To send such a reward to your endpoint again, resend the event.
+
+The exception is a custom reward over its hourly or daily limit, which shows **Trying to earn**. A
+retry checks the limit again, and Extole earns the reward if it is now within the limit.
 
 The custom reward's **Fulfillment** setting decides when it moves on from **Earned**:
 
 - **Manual Fulfill**: the reward stays **Earned** until you [mark it fulfilled](#marking-a-reward-as-fulfilled).
+  If **Fail if not fulfilled in** is set, Extole marks the reward **Failed** when that many days pass
+  first.
 - **Auto Fulfill**: Extole marks the reward **Fulfilled** as soon as it is earned, whatever your
   endpoint answers. Read the webhook's dispatch results, not the reward's state, to check that your
   endpoint accepted it.

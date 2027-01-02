@@ -53,7 +53,9 @@ Extole calls five Hawk Marketplace endpoints, all on `https://api.blackhawknetwo
 | Order an eGift card                    | `/rewardsOrderProcessing/v1/submitEgiftIndividual`               |
 | Check the status of a submitted order  | `/rewardsOrderProcessing/v1/orderInfo/byKeys`                    |
 
-In a new BHN installation, Extole tries an order call up to six times over about a day. The status check runs on a much longer schedule, escalating out to roughly a month, because physical cards are manufactured and mailed rather than delivered instantly.
+In a new BHN installation, Extole tries an order call up to six times over about a day. An earlier installation keeps the retry schedule and order handling it was installed with. An upgrade does not change them, so contact [support@extole.com](mailto:support@extole.com) to move to a new installation.
+
+The status check runs on a much longer schedule, escalating out to roughly a month, because physical cards are manufactured and mailed rather than delivered instantly.
 
 The first reloadable order uses `submitOpenLoopPersonalizedIndividual` and arrives loaded. A later reward for the same person and client program number is not a second card: the request handler rewrites that call to [`submitFunding`](https://developer.blackhawknetwork.com/hawkmarketplace/reference/dosubmitfunding) and funds the card already issued. That rewrite is part of the maintained integration, not an extra webhook.
 
@@ -98,7 +100,7 @@ The JSON body always carries `clientProgramNumber`, `paymentType`, and `orderDet
 | Physical single-load | Recipient also has `id` (the person id) and `address` from person data `address_line1`, `address_line2`, `address_city`, `address_region`, `address_postal_code`, `address_country`. |
 | Physical reloadable | Recipient `id` is a per-person card key stored as `blackhawk.card.{cardName}.cardId`. If this person already has a non-failed reward for the same `clientProgramNumber`, rewrite the URL to `/rewardsOrderProcessing/v1/submitFunding`. That body still includes `clientProgramNumber`, `paymentType`, and `financialAccountId` when present; the `recipient` object contains only `id` (the stored card key). `amount` stays on the order detail. |
 
-The shared order response handler parses the BHN JSON. In a new BHN installation, it treats each answer as follows:
+The shared order response handler parses the BHN JSON. In a new BHN installation, it treats each answer as follows. For an earlier installation, see [Integration Model](#integration-model).
 
 | BHN's answer | What the handler does |
 | :----------- | :-------------------- |
@@ -244,7 +246,7 @@ Refer to BHN's Developer Documentation for more detailed information on card ord
 
 Contact [support@extole.com](mailto:support@extole.com) rather than issuing a second reward. This applies to eGift, virtual, and physical cards. **Resend** in My Extole does not ask BHN to send the card again, even after you correct the email on the person's profile.
 
-The `SENT` state means BHN emailed or mailed the card. It does not tell you whether the recipient has used it, and used cards cannot be reversed.
+The `FULFILLED` state means BHN reported the order as complete, funded, or shipped. Extole adds `SENT` itself, without contacting BHN. It can do so right after the reward is fulfilled, and it does so each time you click **Resend**. Neither state tells you whether the recipient has used the card, and used cards cannot be reversed.
 
 In your message, include:
 
