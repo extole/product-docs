@@ -171,9 +171,17 @@ The reports on the job's page depend on the job's **Event Name**. When it's `opt
 
 ## When a Zone Returns Nothing
 
-When no campaign answers a zone request, a Web Friendly Endpoint returns an empty response with no error, and an API request returns `no_creative`. Send the request again with `debug=true`, and read the log in the response headers as [Debugging](/api-reference/getting-started/common-errors#debugging) describes. If the log says `rendered campaign`, a campaign answered, so check what its creative returns. If it says `nothing to render`, check these in order:
+When no campaign answers a zone request, a Web Friendly Endpoint returns an empty response with no error, and an API request returns `no_creative`. Send the request again with `debug=true`, and read the log in the response headers as [Debugging](/api-reference/getting-started/common-errors#debugging) describes. The log says what happened:
 
-- **Does the request have a `target` parameter?** When `target` names a campaign or program, no other campaign can answer. Check that the one it names serves this zone.
+- `rendered campaign`: a campaign answered. Check what its creative returns.
+- `unable to render creative` or `unable to display`: a campaign answered, but its content failed to render. Look for the [**Technical** notification](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) `creative_render_failure` or `display_render_failure`, which names the campaign and the error. Some failures, such as a redirect to an invalid URL, send no notification.
+- `nothing to render`: no campaign answered.
+
+If a Web Friendly Endpoint returns an empty response with no log, an expression in a campaign that serves the zone may have failed. Look for the notifications in [When Only a Report Shows the Event](#when-only-a-report-shows-the-event). Extole can also turn the log off for an account.
+
+When the log says `nothing to render`, check these in order:
+
+- **Does the request have a `target` parameter?** When `target` names a campaign, program, or journey, no campaign outside it can answer. Check that the one it names serves this zone.
 - **Does the log list campaigns after `campaign candidates=`?** If it doesn't, no live or paused campaign serves the zone name, or the matching rules of each one that does refused the request. Extole then creates no step for the zone. Compare the matching rules on the campaign's zone step with the request. The app type is one of them: see [Why a Zone Shows on Your Website but Not in Your App](/technical/troubleshooting/why-a-zone-shows-on-your-website-but-not-in-your-app).
 - **Is a campaign listed, but none selected?** A qualifying rule on the zone step, or a rule on the journey, refused the request. The log doesn't name the rule. The step is recorded with no campaign, so read the rule results on its own event as [A Person's Steps](#a-persons-steps-follow-one-person) describes. On V3 targeting, the reason can be the request's program label: see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience). V3 can also list a campaign whose matching rules refused the request, next to one whose matching rules passed.
 
@@ -197,7 +205,7 @@ Work through these in order and stop at the first check that fails. That check n
 | An `INPUT` event arrives, with no `STEP` after it | No campaign listens for that event name | **Input event names with triggered steps** |
 | A report lists the input event, but a stream doesn't show it and no step follows | In a campaign that listens for the event, an expression that sets a business event's data failed | [When Only a Report Shows the Event](#when-only-a-report-shows-the-event) |
 | The event creates a step for other people, but not for one person | A trigger rule refused this person or this event's data, Extole refused the step as a repeat, or this person's events are blocked | [When One Person's Event Creates No Step](#when-one-persons-event-creates-no-step) |
-| A zone request returns an empty response or `no_creative` | No campaign serves the zone name, or a rule in each campaign that does refused the request | [When a Zone Returns Nothing](#when-a-zone-returns-nothing) |
+| A zone request returns an empty response or `no_creative` | No campaign serves the zone name, or a rule in each campaign that does refused the request. An empty response can also mean that the campaign's content failed to render | [When a Zone Returns Nothing](#when-a-zone-returns-nothing) |
 | Steps appear under **All Containers** only | The events were routed to a test container | The step's **Container**; your test data rules |
 | The step is on an anonymous person | The event carried no identifier Extole could match | The event's JSON in the stream |
 | The step exists but has no journey | The person wasn't part of a referral journey when the step was recorded. Or a rule in the campaign's targeting scenario refused the person, for example because this person, or the other person in the referral, is blocked. When the advocate's referrals are all with anonymous profiles, the friend's click and purchase may be on two profiles | The step's **Journey**; the step event's `step_matching_campaign_contexts` and `journey_trigger_results` in **Event By Event Id**; the person's earlier steps; [When the Friend's Click and Purchase Are on Two Profiles](#when-the-friends-click-and-purchase-are-on-two-profiles) |
