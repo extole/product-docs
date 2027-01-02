@@ -65,10 +65,16 @@ event.data."share.message"
 
 # Filter Syntax
 
-Filters are semicolon-separated boolean expressions. All entries must be satisfied (implicit AND between statements). An empty filter is dropped, so the report type's default filter applies, or no filter at all if the report type has no default. To keep every row, use an always-true filter such as `"1"=="1"`.
+A filter is one or more conditions joined by `;`, `and`, or `or`. A `;` means the same as `and`. An empty filter is dropped, so the report type's default filter applies, or no filter at all if the report type has no default. To keep every row, use an always-true filter such as `"1"=="1"`.
 
 ```
 expression operator expression
+```
+
+Conditions combine from left to right: each `;`, `and`, or `or` joins everything before it with the next condition. Parentheses can't group conditions. List the alternatives first, and the conditions that apply to all of them after. This filter matches an event whose name is `converted` or `shared` and whose quality is `HIGH`:
+
+```
+event.name=="converted" or event.name=="shared";event.quality=="HIGH"
 ```
 
 Each side of a filter is an expression in the same language as your mappings, except that grouping functions aren't available in a filter. An expression can be:
@@ -80,7 +86,7 @@ Each side of a filter is an expression in the same language as your mappings, ex
 
 In an input records report that maps `Source=event.data.source`, the filter `source=="email"` matches no rows, because no column or field there is named `source`. On a step record report, `source` reads the step record's own `source` field instead.
 
-On a metrics report, a filter on a grouping column applies to the grouped rows. In a report that maps `Name=event.name;Events=GROUP_COUNT(event.id, name:"ALL");`, the filter `Events>"2"` keeps only the names counted more than twice, and compares the counts as numbers.
+On a metrics report, a filter on a grouping column applies to the grouped rows, separately from the filter's other conditions. In a report that maps `Name=event.name;Events=GROUP_COUNT(event.id, name:"ALL");`, the filter `Events>"2"` keeps only the names counted more than twice, and compares the counts as numbers.
 
 **Operators:** `==`, `!=`, `>=`, `<=`, `>`, `<`, `like`, `not like`
 
@@ -109,7 +115,7 @@ event.quality=="HIGH";event.campaignId!="null"
 Multiple filters:
 
 ```
-event.stepName=="converted";event.quality=="HIGH";event.visitType!="NORMAL"
+event.name=="converted";event.quality=="HIGH";event.visitType!="NORMAL"
 ```
 
 Null checks:
@@ -329,7 +335,7 @@ Maps a timestamp to the start of the period it falls in.
 
 **Parameters:**
 - `(anonymous)` — timestamp column
-- `period` — one of: `NONE`, `DAY`, `WEEK`, `MONTH`, `QUARTER`, `YEAR`, `TRAILING_WEEK`, `TRAILING_TWO_WEEKS`, `TRAILING_THREE_WEEKS`, `TRAILING_MONTH`
+- `period` — one of: `NONE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `QUARTER`, `YEAR`, `TRAILING_WEEK`, `TRAILING_TWO_WEEKS`, `TRAILING_THREE_WEEKS`, `TRAILING_MONTH`
 
 ```
 start_date(event.eventTime, period:"DAY")
@@ -377,7 +383,7 @@ person(event.personId).data.someKey
 PERSON(event.data.related_person_id).normalizedEmail
 ```
 
-Key Person properties: `id`, `email`, `normalizedEmail`, `firstName`, `lastName`, `locale`, `data`, `steps`, `rewards`, `friends`, `advocates`, `shareables`, `journeys`, `audienceMemberships`, `recentRequestContexts`.
+Key Person properties: `id`, `email`, `normalizedEmail`, `firstName`, `lastName`, `locale`, `data`, `steps`, `rewards`, `recentAssociatedFriends`, `recentAssociatedAdvocates`, `shareables`, `journeys`, `audienceMemberships`, `recentRequestContexts`.
 
 ### CAMPAIGN
 
@@ -391,10 +397,10 @@ Loads the latest state of a campaign.
 ```
 campaign(event.campaignId).campaignName
 CAMPAIGN(event.campaignId).description
-campaign(event.campaignId).state
+campaign(event.campaignId).currentState
 ```
 
-Key Campaign properties: `id`, `name`, `campaignName`, `description`, `state`, `version`, `programLabel`, `tags`, `steps`, `rewardRules`.
+Key Campaign properties: `campaignId`, `campaignName`, `description`, `currentState`, `programLabel`, `programType`, `campaignType`, `startDate`, `stopDate`, `lastPublishedDate`, `tags`.
 
 ### CAMPAIGN_SUMMARY
 
@@ -478,7 +484,7 @@ EVENT(event.id).selectedCampaignContext.triggerResults
 
 Key ConsumerEvent properties: `id`, `rootEventId`, `type`, `eventTime`, `person`, `data`, `sandbox`, `clientContext`.
 
-Additional StepConsumerEvent properties: `name`, `stepName`, `campaignId`, `personId`, `visitType`, `quality`, `attribution`.
+Additional StepConsumerEvent properties: `name`, `aliases`, `firstSiteVisit`, `duplicate`, `partnerEventId`, `referralContext`, `selectedCampaignContext`, `journeyContext`.
 
 <Tip>
 To read the name or the `data` payload of the input event behind a step or reward, use [INPUT_RECORD](#input_record) with `event.rootEventId` instead of `event()`. `input_record()` loads only the inbound request, so it reads far less data and the report runs faster. `event()` searches the raw events around each ID's event time, so over a long report range it can read most of the client's events in that range. Use `event()` for properties that exist only on the consumer event, such as `person`, `selectedCampaignContext`, `referralContext`, and `causeEventId`.
@@ -496,10 +502,10 @@ Combines all known reward events for a given reward ID into a single summary.
 ```
 reward(event.data.reward_id).currentState
 REWARD(event.data.reward_id).faceValue
-reward(event.rewardId).supplierId
+reward(event.rewardId).rewardSupplierId
 ```
 
-Key RewardSummary properties: `id`, `currentState`, `faceValue`, `supplierId`, `rewardType`, `partnerRewardId`, `code`, `link`, `instructions`, `image`, `expiryDate`, `email`, `data`. `code` and `link` hold what the recipient redeems. `partnerRewardId` is the reward supplier's reference for the reward. States: `EARNED`, `FULFILLED`, `SENT`, `REDEEMED`, `FAILED`, `CANCELED`, `REVOKED`.
+Key RewardSummary properties: `rewardId`, `personId`, `currentState`, `faceValue`, `faceValueType`, `rewardSupplierId`, `partnerRewardId`, `code`, `link`, `instructions`, `image`, `expiryDate`, `data`. `code` and `link` hold what the recipient redeems. `partnerRewardId` is the reward supplier's reference for the reward. `currentState` is one of `reward_earned`, `reward_fulfilled`, `reward_fulfillment_failed`, `reward_sent`, `reward_redeemed`, `reward_failed`, `reward_canceled`, `reward_revoked`, `reward_expired`.
 
 ### REWARD_SUPPLIER
 
@@ -643,7 +649,7 @@ Paginated, memory-efficient collection extraction from a person profile. Preferr
 person_collection(person(event.personId).id, collection:"steps", filter:stepName=="converted", extracting:eventId, reduce:"count")
 person_collection(person(event.personId).id, collection:"steps", filter:aliasName=="false", extracting:eventId, reduce:"count")
 person_collection(person(event.personId).id, collection:"steps", filter:stepName=="converted" and quality=="HIGH", extracting:value, reduce:"sum")
-person_collection(person(event.personId).id, collection:"rewards", filter:currentState=="FULFILLED", reduce:"count")
+person_collection(person(event.personId).id, collection:"rewards", filter:state=="FULFILLED", reduce:"count")
 ```
 
 ### FIRST
@@ -668,7 +674,7 @@ Returns the last element of a collection, optionally after sorting. Same paramet
 ```
 last(collection(person(event.personId).steps, filter:stepName=="converted"), sortBy:eventDate).eventDate
 LAST(EVENT(event.eventId).person.steps, sortBy:eventDate).partnerEventId
-LAST(COLLECTION(PERSON(event.personId).recentRequestContexts), sortBy:createdAt).geoIp.ip_address
+LAST(COLLECTION(PERSON(event.personId).recentRequestContexts), sortBy:createdAt).geoIp.ipAddress
 ```
 
 ### INDEX
@@ -694,7 +700,7 @@ Expands an array into multiple rows — one row per element.
 
 ```
 explode(event.arrayPropertyName)
-EXPLODE(PERSON(event.personId).recentRequestContexts).geoIp.zip_code
+EXPLODE(PERSON(event.personId).recentRequestContexts).geoIp.zipCode
 EXPLODE(SPLIT(event.data.tags))
 ```
 
@@ -978,6 +984,7 @@ Filters events by conversion quality signal.
 | Value | Description |
 | --- | --- |
 | `NONE` | No period bucketing |
+| `HOUR` | Calendar hour |
 | `DAY` | Calendar day |
 | `WEEK` | Calendar week |
 | `MONTH` | Calendar month |
@@ -1020,7 +1027,7 @@ Filters events by conversion quality signal.
 ## Count Events by Step (Metrics Report)
 
 ```
-step=event.stepName; count=group_count_distinct(event.id, step_name:"ALL"); unique_persons=group_count_distinct(event.personId, step_name:"ALL");
+step=event.name; count=group_count_distinct(event.id, step_name:"ALL"); unique_persons=group_count_distinct(event.personId, step_name:"ALL");
 ```
 
 ## Traffic Funnel With Attribution Filters
