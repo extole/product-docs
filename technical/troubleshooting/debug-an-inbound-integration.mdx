@@ -24,8 +24,8 @@ Each tool below shows a different part of that path. Most debugging time is lost
 | Tool | Where to find it | What it shows | Stages it covers |
 | --- | --- | --- | --- |
 | Event Streams | **Tech Center** > **Event Streams** | Every event, of every type, with its full payload, from the moment you start streaming | Arrival through evaluation, live |
-| Event Live View | **Tech Center** > **Event Live View**, also under **Support** | Recent events your campaigns acted on, with campaign, quality score, and review status | Evaluation, historical |
-| A person's steps | **Support** > **Person Search** > the person > **Show Steps** | Every step on one person, with campaign, program, container, quality, and journey | Identity through evaluation, for one person |
+| Event Live View | **Tech Center** > **Event Live View**, also under **User Support** | Recent events your campaigns acted on, with campaign, quality score, and review status | Evaluation, historical |
+| A person's steps | **User Support** > **Person Search** > the person > **Show Steps** | Every step on one person, with campaign, program, container, quality, and journey | Identity through evaluation, for one person |
 | Debugging reports | **Reports** > **+ New Report**, searched by name | Input events and steps across the whole account, over any time range | Arrival, matching, and reporting, in bulk |
 
 ## Event Streams: Watch Events Arrive
@@ -68,7 +68,7 @@ Unlike a stream, Event Live View looks back in time, so it's the right tool when
 
 ## A Person's Steps: Follow One Person
 
-When the problem is about one person — "this customer bought and the advocate got nothing" — start from the person. Find them under **Support** > **Person Search** by email, partner user ID, order number, or Extole person ID, open their profile, and choose **Show Steps** from the actions menu.
+When the problem is about one person — "this customer bought and the advocate got nothing" — start from the person. Find them under **User Support** > **Person Search** by email, partner user ID, order number, or Extole person ID, open their profile, and choose **Show Steps** from the actions menu.
 
 The **Steps** list shows every step recorded on that person, with its **Name**, **Campaign**, **Program**, **Container**, **Quality**, **Journey**, and **Date**. Select a step to see its data, and open it as JSON for the full record. Read it for three things:
 
@@ -100,11 +100,13 @@ To connect future referrals, give Extole an identifier on both sides:
 - Include an advocate column in each file row, such as `advocate.email` or `advocate_code`. See [Creating Advocate-Friend Relationships](/technical/platform-integrations/files/file-based-events#creating-advocate-friend-relationships).
 - When the friend redeemed a one-time coupon code that Extole issued, include it in the row's `coupon_code` column. A coupon code from your own promotions doesn't connect the purchase to a referral. See [Event File Records](/technical/platform-integrations/files/file-based-events#event-file-records).
 
-Extole credits the referral an event names, such as with `advocate_code`. If the event names none, Extole uses the friend's most recent referral in the same container. So when a friend's journey has several events, such as an application and a later payment, each one needs its own advocate reference unless the friend's profile already holds the referral.
+When an event names a referral, such as with `advocate_code`, Extole credits that referral. When a friend's business event, such as a conversion, names none, Extole uses the friend's most recently updated referral in the same container. If that event carries an earlier `event_time`, Extole considers only the referrals the friend had before that time. See [Event Dated Before the Referral Is Unattributed](/technical/troubleshooting/event-dated-before-the-referral-is-unattributed).
 
-Attribution isn't retroactive, so the purchases already recorded stay unattributed. Before you send an old event again with an advocate code, check who holds that code now. Extole looks up the code when it processes the event, whatever date the event carries, and credits the person who holds the code at that time.
+When a friend's journey has several events, such as an application and a later payment, each one needs its own advocate reference unless the friend's profile already holds the referral.
 
-When you've verified the friend was referred, create the qualifying event manually in **Support** > **Create Event**, using the campaign's makegood event when it has one. Check first that no reward was already issued. See [How to Manually Create a Referral or other Event](/guides/rewards-management/reward-fulfillment/how-to-manually-create-a-referral-or-other-event).
+Attribution isn't retroactive, so the purchases already recorded stay unattributed. Before you send an old event again with an advocate code, check who holds that code now. Extole looks up the code when it processes the event, whatever date the event carries. It credits the person who holds the code at that time.
+
+When you've verified the friend was referred, check that no reward was already issued. Then create the qualifying event manually in **User Support** > **Create Event**. If the campaign has a makegood event, use that event. See [How to Manually Create a Referral or other Event](/guides/rewards-management/reward-fulfillment/how-to-manually-create-a-referral-or-other-event).
 
 ## Debugging Reports: Check the Whole Feed
 
