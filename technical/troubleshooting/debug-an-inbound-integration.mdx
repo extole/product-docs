@@ -39,25 +39,37 @@ Use it while you reproduce the problem:
 3. Send the event from your integration, then refresh the stream.
 4. Open the event and read it as JSON. Check the `name`, the `data` fields, the `sandbox` container, and the `event_context` — `app_type` and `input_event_type` tell you which integration sent it.
 
-Because the stream carries every event type, one test shows the whole chain. An `INPUT` event followed by a `STEP` event is an event that arrived and matched a campaign. An `INPUT` event with nothing after it arrived and matched nothing. If an expression that sets a business event's data fails, the stream doesn't show the event at all. See [Common Findings](#common-findings). For expressions that narrow a busy stream further, see [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). To run the same test over the REST API, see [Event Streams Over REST](/technical/platform-integrations/rest-apis/event-streams-over-rest), or ask Extole AI to run it for you as [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview#have-extole-ai-run-an-event-stream) describes.
+Because the stream carries every event type, one test shows the whole chain. An `INPUT` event followed by a `STEP` event is an event that arrived and matched a campaign. An `INPUT` event with nothing after it arrived and matched nothing. If the stream doesn't show the event, but a report lists it, see [When Only a Report Shows the Event](#when-only-a-report-shows-the-event). For expressions that narrow a busy stream further, see [Event Stream Query Language](/technical/platform-integrations/extensions/event-streams-overview/event-stream-query-language). To run the same test over the REST API, see [Event Streams Over REST](/technical/platform-integrations/rest-apis/event-streams-over-rest), or ask Extole AI to run it for you as [Event Streams Overview](/technical/platform-integrations/extensions/event-streams-overview#have-extole-ai-run-an-event-stream) describes.
+
+### When Only a Report Shows the Event
+
+A stream shows only the events that arrive while it runs and that its filters keep. If a report lists the input event, but the stream doesn't show it, check the stream's start time, stop date, and filters first.
+
+If the stream should have shown the event and no step follows, an expression that sets a business event's data usually failed, in a campaign that listens for the event. Extole then records none of the business events that the event triggers, in any campaign.
+
+Look for the [**Technical** notification](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) `step_data_expression_failure` or `step_builder_expression_failure`. It names the event and the campaign to correct.
 
 ### Which Integration Sent an Event
 
 Read the event's `app_type` to see which integration or system sent it. A sender can set its own `app_type`, and a prehandler can change it. The table lists the values that Extole's own senders use, and values that Extole records when a request sets none. Your account can show others.
 
-| `app_type` | What sent the event |
-| --- | --- |
-| `javascript_sdk` | The JavaScript SDK on your website |
-| `mobile-sdk-ios` | The iOS SDK |
-| `mobile_sdk_android` | The Android SDK |
-| `Web` | A request to a Web Friendly Endpoint such as `/zones` or `/events`, a share link click, or a `POST /api/v6/zones/{event_name}` request, that set no app type |
-| `API` | Any other request to the Integration: Consumer to Extole API that set no app type, such as `POST /api/v6/zones` with the zone's name in the body |
-| `Event Dispatcher` | A server-to-server request to the Events API that set no app type |
-| `Client API` | A request to the Management API that set no app type, such as an update to a person or an opt-out |
-| `Client Zone API` | A server-to-server zone request, such as `POST /v5/zones/{zone_name}`, that set no app type |
-| `Webhook Dispatcher` | An event that a webhook creates |
-| `Batch SFTP` | A batch job for a file that arrived in an SFTP folder |
-| `Batch Manual` | Any other file: a batch job from an upload, or a [File Integration](/technical/platform-integrations/extensions/file-integration) run |
+If you don't recognize the `app_type`, read the `api_type` next to it. It names the API that received the event, and neither a sender nor a prehandler can change it. An **Input Records** report reads the two as `event.appType` and `event.apiType`.
+
+| `app_type` | `api_type` | What sent the event |
+| --- | --- | --- |
+| `javascript_sdk` | `CONSUMER` | The JavaScript SDK on your website |
+| `mobile-sdk-ios` | `CONSUMER` | The iOS SDK |
+| `mobile_sdk_android` | `CONSUMER` | The Android SDK |
+| `Web` | `CONSUMER` | A request to a Web Friendly Endpoint such as `/zones` or `/events`, a share link click, or a `POST /api/v6/zones/{event_name}` request, that set no app type |
+| `API` | `CONSUMER` | Any other request to the Integration: Consumer to Extole API that set no app type, such as `POST /api/v6/zones` with the zone's name in the body |
+| `Event Dispatcher` | `EVENT_DISPATCHER` | A request to the Events API that set no app type, such as one from your server or from **Create Event** in My Extole |
+| `Client Zone API` | `CLIENT_ZONE` | A server-to-server zone request, such as `POST /v5/zones/{zone_name}`, that set no app type |
+| `Client API` | `CLIENT` | Any other request to the Management API or the Integration: Server to Extole API that set no app type, such as an opt-out or an update to a person |
+| `Webhook Dispatcher` | `WEBHOOK_DISPATCHER` | An event that a webhook creates |
+| `Batch SFTP` | `EVENT_DISPATCHER` | A batch job for a file that arrived in an SFTP folder |
+| `Batch Manual` | `EVENT_DISPATCHER` | Any other file: a batch job from an upload, or a [File Integration](/technical/platform-integrations/extensions/file-integration) run |
+
+A row from a file has the same `api_type` as a request to the Events API. To tell them apart, look for `batch_job_id` in the event's app data, which Extole adds to every event that a batch job creates.
 
 ## Event Live View: Check What Your Campaigns Did
 
@@ -83,6 +95,14 @@ To see why a step has no campaign or journey, read the step's own event. Take th
 
 If you can't find the steps you expected, search for the person by every identifier your integration sends. Two profiles for the same customer usually means the event carried a different identifier from the one the share or earlier events used.
 
+### When One Person's Event Creates No Step
+
+If the event creates a step for other people, but not for this person, the cause is usually one of these:
+
+- **A trigger rule refused this person or this event's data.** Trigger rules can read the person's profile and history as well as the event. Find a person the event worked for, and run **Event By Event Id** with the `event_id` of that person's step. Read the rules in `trigger_results`, and compare each one with this person and event.
+- **Extole refused the step as a repeat.** See [Duplicate Action Alerts and Unique Event Keys](/technical/troubleshooting/duplicate-action-alerts-and-unique-event-keys).
+- **This person's events are blocked.** The person's profile in **Person Search** then shows **Blocked: Events and Rewards**.
+
 ## When the Friend's Click and Purchase Are on Two Profiles
 
 A friend who clicks a share link on a browser Extole hasn't identified is recorded as an anonymous person. The referral is saved between the advocate and that anonymous profile, which has no email address. The advocate's stats dashboard counts that anonymous friend in its **Referrals** number. See [Advocate Stats Count Friends Who Are Not Identified](/technical/troubleshooting/advocate-stats-count-friends-who-are-not-identified).
@@ -96,6 +116,8 @@ You're looking at this case when all three hold:
 - The qualifying event's record, from **Event By Event Id**, shows the person identified by email and the event arriving from your server or a file. It carries no advocate and no coupon code.
 
 An anonymous referral created around the time the friend says they used the link is consistent with their story. Nothing in Extole proves which anonymous profile is theirs.
+
+An advocate can show as anonymous on a referral too. The referral is saved with the profile that holds the share link. If the advocate got that link in a browser session where Extole never received their email address, that profile has none, even when the same advocate has another profile that does. Search for the advocate's email address in **Person Search**, and compare that profile with the one on the referral.
 
 To connect future referrals, give Extole an identifier on both sides:
 
@@ -141,17 +163,33 @@ Open the job on the **Batch Jobs** page and check these fields:
 
 A campaign listens for the name the job sent, so compare it with the event name on the campaign's trigger.
 
-The reports on the job's page depend on the job's **Event Name**. When it's `optouts_sftp_event`, the page offers only an **Event Report**, which runs the same `batch_event_error` report as the **Failed Records Report** below, so only Extole can run it. When it's any other name or empty, the page offers these three:
+The reports on the job's page depend on the job's **Event Name**. When it's `optouts_sftp_event`, the page offers only an **Event Report**, which runs the same `batch_event_error` report as the **Failed Records Report** below. When it's any other name or empty, the page offers these three:
 
 - **Event Report**: the input events the job created. Each one carries the job's ID in its app data, under the key `batch_job_id`, and the report is an **Input Records** report filtered on `event.appData.batch_job_id`. Take an event ID from it and follow that event with **Event By Event Id** or the person's steps.
-- **Failed Records Report**: the job's `batch_event_error` client events, filtered on the same `batch_job_id`. It lists the rows that failed parsing or validation, and the rows that passed validation but whose input event then failed to send. Only Extole can run this report. To get the failed rows, send Extole Support the job's ID. Each row's message tells you which kind it is. **Cannot produce batch event** means that Extole couldn't read or validate the row, so correct the row. **Cannot produce input event** means that the row passed validation, but its event couldn't be sent, for example because Extole couldn't read the row's `event_time`. An empty report means no row failed.
+- **Failed Records Report**: the job's `batch_event_error` client events, filtered on the same `batch_job_id`. It lists the rows that failed parsing or validation, and the rows that passed validation but whose input event then failed to send. Each row's message tells you which kind it is. **Cannot produce batch event** means that Extole couldn't read or validate the row, so correct the row. **Cannot produce input event** means that the row passed validation, but its event couldn't be sent, for example because Extole couldn't read the row's `event_time`. The report doesn't list every event that couldn't be sent. To check that every valid row created an event, compare the total in the **Input Event Count Report** with the job's **Valid Records**.
 - **Input Event Count Report**: how many input events the job dispatched, counted by event name. Use it to see which event names the rows went out under.
+
+## When a Zone Returns Nothing
+
+When no campaign answers a zone request, a Web Friendly Endpoint returns an empty response with no error, and an API request returns `no_creative`. Send the request again with `debug=true`, and read the log in the response headers as [Debugging](/api-reference/getting-started/common-errors#debugging) describes. The log says what happened:
+
+- `rendered campaign`: a campaign answered. Check what its creative returns.
+- `unable to render creative` or `unable to display`: a campaign answered, but its content failed to render. Look for the [**Technical** notification](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) `creative_render_failure` or `display_render_failure`, which names the campaign and the error. Some failures, such as a redirect to an invalid URL, send no notification.
+- `nothing to render`: no campaign answered.
+
+If a Web Friendly Endpoint returns an empty response with no log, an expression in a campaign that serves the zone may have failed. Look for the notifications in [When Only a Report Shows the Event](#when-only-a-report-shows-the-event). Extole can also turn the log off for an account.
+
+When the log says `nothing to render`, check these in order:
+
+- **Does the request have a `target` parameter?** When `target` names a campaign, program, or journey, no campaign outside it can answer. Check that the one it names serves this zone.
+- **Does the log list campaigns after `campaign candidates=`?** If it doesn't, no live or paused campaign serves the zone name, or the matching rules of each one that does refused the request. Extole then creates no step for the zone. Compare the matching rules on the campaign's zone step with the request. The app type is one of them: see [Why a Zone Shows on Your Website but Not in Your App](/technical/troubleshooting/why-a-zone-shows-on-your-website-but-not-in-your-app).
+- **Is a campaign listed, but none selected?** A qualifying rule on the zone step, or a rule on the journey, refused the request. The log doesn't name the rule. The step is recorded with no campaign, so read the rule results on its own event as [A Person's Steps](#a-persons-steps-follow-one-person) describes. On V3 targeting, the reason can be the request's program label: see [Why a CTA Opens a Different Program's Share Experience](/technical/troubleshooting/why-a-cta-opens-a-different-programs-share-experience). V3 can also list a campaign whose matching rules refused the request, next to one whose matching rules passed.
 
 ## A Debugging Sequence
 
 Work through these in order and stop at the first check that fails. That check names the stage to fix.
 
-1. **Did the event arrive?** Start an Event Stream filtered to the event name, and send a test event. For past traffic, run **Input event names with triggered steps** for the time range and look for the name and its count. If the stream shows nothing, run that report too, because a stream doesn't show an event when an expression that sets a business event's data fails. If neither shows the event, the problem is on the sending side: the tag, SDK, API call, partner configuration, or file never reached Extole, or reached it under a different name.
+1. **Did the event arrive?** Start an Event Stream filtered to the event name, and send a test event. For past traffic, run **Input event names with triggered steps** for the time range and look for the name and its count. If the stream shows nothing, run that report too. If only the report shows the event, see [When Only a Report Shows the Event](#when-only-a-report-shows-the-event). If neither shows the event, the problem is on the sending side: the tag, SDK, API call, partner configuration, or file never reached Extole, or reached it under a different name.
 2. **Did it arrive under the name the campaign expects?** Compare the `name` on the input event with the event name on the campaign's trigger. Matching ignores case, but not spelling — `order_complete` does not match `order_completed`. A partner integration has two vocabularies: the partner's own event name belongs on the trigger, and the Extole name (`converted`, `shipped`) belongs on the step. See [Sending Partner Events to Extole](/technical/building-partner-integrations/integration-types/partner-events-to-extole).
 3. **Did it create a step?** Run **Input event names with triggered steps** for the name. Events with no triggered steps mean no live campaign is listening for that name, the campaign's trigger rules rejected the event, or an expression in a campaign failed. See [Common Findings](#common-findings).
 4. **Did the step land on the right person?** Open the person's steps. If the step is on an anonymous or unexpected profile, the event didn't carry the identifier the rest of the journey used.
@@ -165,10 +203,12 @@ Work through these in order and stop at the first check that fails. That check n
 | --- | --- | --- |
 | Nothing in the stream when you send the event | The sender didn't reach Extole, the stream started after the event, or an expression that sets a business event's data failed | Your integration's own request log; **Input Events By Event Time**; restart the stream and resend |
 | An `INPUT` event arrives, with no `STEP` after it | No campaign listens for that event name | **Input event names with triggered steps** |
-| A report lists the input event, but a stream doesn't show it and no step follows | In a campaign that listens for the event, an expression that sets a business event's data failed. Extole then records none of the business events that the event triggers, in any campaign | The [**Technical** notification](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) `step_data_expression_failure` or `step_builder_expression_failure`, which names the event and the campaign to correct |
+| A report lists the input event, but a stream doesn't show it and no step follows | In a campaign that listens for the event, an expression that sets a business event's data failed | [When Only a Report Shows the Event](#when-only-a-report-shows-the-event) |
+| The event creates a step for other people, but not for one person | A trigger rule refused this person or this event's data, Extole refused the step as a repeat, or this person's events are blocked | [When One Person's Event Creates No Step](#when-one-persons-event-creates-no-step) |
+| A zone request returns an empty response or `no_creative` | No campaign serves the zone name, or a rule in each campaign that does refused the request. An empty response can also mean that the campaign's content failed to render | [When a Zone Returns Nothing](#when-a-zone-returns-nothing) |
 | Steps appear under **All Containers** only | The events were routed to a test container | The step's **Container**; your test data rules |
 | The step is on an anonymous person | The event carried no identifier Extole could match | The event's JSON in the stream |
-| The step exists but has no journey | The person wasn't part of a referral journey when the step was recorded. When the advocate's referrals are all with anonymous profiles, the friend's click and purchase may be on two profiles | The step's **Journey**; the step event's `step_matching_campaign_contexts` and `journey_trigger_results` in **Event By Event Id**; the person's earlier steps; [When the Friend's Click and Purchase Are on Two Profiles](#when-the-friends-click-and-purchase-are-on-two-profiles) |
+| The step exists but has no journey | The person wasn't part of a referral journey when the step was recorded. Or a rule in the campaign's targeting scenario refused the person, for example because this person, or the other person in the referral, is blocked. When the advocate's referrals are all with anonymous profiles, the friend's click and purchase may be on two profiles | The step's **Journey**; the step event's `step_matching_campaign_contexts` and `journey_trigger_results` in **Event By Event Id**; the person's earlier steps; [When the Friend's Click and Purchase Are on Two Profiles](#when-the-friends-click-and-purchase-are-on-two-profiles) |
 | The step is there, but a reward with the **Every Unique Action** behavior never starts | A business event in the campaign triggers the reward, and that business event didn't carry the data parameter named in the reward's **Unique Reward Data Parameter** setting, such as `order_id`. A business event carries only the data you add to it, unless its **Data Capture Policy** is **All Data** | The `STEP` event's JSON in the stream; the business event's **Data** and the reward's settings in the campaign |
 | The step is scored **Suspicious** | A quality rule failed | The person's **Approvals** tab |
 | A batch job finished, but nothing happened | The job counts rows it sent in as input events, not steps created | The job's **Event Name** and **Event Report**; the target person's steps |
