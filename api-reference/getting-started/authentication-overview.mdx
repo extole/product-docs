@@ -156,7 +156,16 @@ https://share.acme.com/v4/me
 
 ### Cookie lifecycle
 
-When using the JavaScript SDK, you don't typically have to worry about cookies. They are all managed by the core.js library while making zone requests. Other direct event and consumer API calls use those browser-stored access tokens. When the platform binds an identity, Extole rotates the cookie and returns a new token. The cookie is suppressed when cookie consent is not enabled for the program.
+When using the JavaScript SDK, you don't typically have to worry about cookies. They are all managed by the core.js library while making zone requests. Other direct event and consumer API calls use those browser-stored access tokens. The cookie is suppressed when cookie consent is not enabled for the program.
+
+An event or zone request can replace a working token with a new one:
+
+- **A request to a Web Friendly Endpoint moves the session to a different profile**, such as when the participant gives a different email address on `/zones` or `/events`. The earlier token stops working. On a `/v6` request with a different email address, the token stays with its profile.
+- **A JWT on the request verifies the participant.** The other methods in [Verifying Consumer Identity](#verifying-consumer-identity) upgrade the token the participant already has.
+
+Read the token from storage for each call instead of keeping a copy. A Consumer to Extole API call with a token that no longer works returns `403 invalid_access_token`. A Web Friendly Endpoint can give the participant a new anonymous token instead, so a page that still sends the old token continues as a new anonymous person.
+
+For calls from your server, use a [bearer access token](#bearer-access-tokens) instead of a participant's consumer token.
 
 ### Web Friendly vs API endpoints
 
@@ -171,7 +180,7 @@ A consumer access token has one of three identity levels. Each level is a functi
 | Level          | What it can do                                                                                                                                                                                                                                                                                                                                    |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Anonymous**  | Device-only token. Records journey activity without an identity profile.                                                                                                                                                                                                                                                                          |
-| **Identified** | The token is associated with an email address or `partner_user_id`. Can add journey information to the identity profile; cannot modify profile properties or read private profile data (last name, friend information, reward information). _Note: First name is considered public information and can be read from an identified profile.&#x20;_ |
+| **Identified** | The token is associated with an email address or `partner_user_id`. Can add journey information to the identity profile and fill in most profile properties that have no value yet. Can't replace a value the profile already has, or read private profile data (last name, friend information, reward information). By default, first name and profile picture are public, so this token can read them. Extole can set your account to keep them private. |
 | **Verified**   | Carries the `VERIFIED_CONSUMER` scope. Identity has been confirmed. Full access to the profile, including the ability to update profile properties.                                                                                                                                                                                               |
 
 A token is upgraded through the lifecycle as identity is established. The most common upgrade path: anonymous to identified (event carries `email`) to verified (one of the verification methods below).

@@ -129,6 +129,17 @@ component id. That id names a component of the origin's campaign, so the upgrade
   `component_upgrade_upgrade_failed`.
 - A value computed by an expression is copied as it is.
 
+A `COMPONENT_ID` setting on a component you already have keeps its values when they differ from the
+values in the version of the origin that you last copied or upgraded to. They differ when you changed
+them. A fixed component id also differs when the component was copied from another campaign, because
+your copy points at a component in your own campaign.
+
+When a setting keeps its values, the upgrade also adds each key that only the origin has, as it does
+for other settings. If the origin is in another campaign and has a fixed component id under such a
+key, the upgrade fails with `component_upgrade_upgrade_failed`. Before you upgrade, compare your
+setting with the origin's, and add each key that yours doesn't have. A key that is present with an
+empty value counts as yours.
+
 ## When the Upgrade Is Refused
 
 | Condition | Error |
@@ -138,10 +149,16 @@ component id. That id names a component of the origin's campaign, so the upgrade
 | The component, or a component under it, uses an audience, a client key, a client domain pattern, a prehandler, or another restricted account-level element | `component_upgrade_restricted_external_elements` |
 | You and the origin each put a different component in a socket that holds one component, or the origin moved your copied component out of one | `component_upgrade_single_socket_conflict` |
 | A `COMPONENT_ID` setting points at a component the upgrade removes, or names a path your campaign does not have | `component_upgrade_upgrade_failed` |
+| Your `COMPONENT_ID` setting keeps its values, and the origin is in another campaign and has a fixed component id under a key your setting doesn't have. See [Component ID Settings](#component-id-settings) | `component_upgrade_upgrade_failed` |
+| The upgrade brings a child component to a new version, and the new version's types or facets don't match the filter of the child's socket | `component_upgrade_upgrade_failed` |
+| A setting on a child component has the source `PARAMETER`, and the socket has no parameter with the same name and type after the upgrade | `component_upgrade_upgrade_failed` |
 | The campaign is being saved, was saved after the call started, or another upgrade is running | `campaign_concurrent_update` |
 
 `component_upgrade_restricted_external_elements` lists the elements it found, grouped by type, in
 `restricted_external_elements`.
+
+The upgrade doesn't check a child component against its socket's filter when the child stays on its
+version.
 
 ## Timing and How to Tell It Finished
 

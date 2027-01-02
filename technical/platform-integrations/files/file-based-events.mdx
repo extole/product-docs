@@ -9,7 +9,7 @@ Extole supports regular file uploads to receive events that may have happened of
 
 How the file is delivered decides which setup you use:
 
-- A recurring inbound feed: install [File Integration](/technical/platform-integrations/extensions/file-integration). The Event File job that ships with it matches CSV filenames; set **Watch Directory** on **File Name Matches**, or add **Lands In Directory**, if you also need to constrain the folder.
+- A recurring inbound feed: install [File Integration](/technical/platform-integrations/extensions/file-integration). The Event File job that ships with it matches CSV filenames; set **Watch Directory** on **File Name Matches** if you also need to constrain the folder.
 - A one-off upload: use [General File Uploads](/technical/platform-integrations/files/general-file-uploads) in the Tech Center.
 - The SFTP server the feed uses: [Extole SFTP Server](/technical/platform-integrations/files/extoles-sftp-server).
 
@@ -72,7 +72,7 @@ This page is the event file record shape — column names, required fields, and 
 
 [//]: # "What are Extole's file formatting standards and file naming conventions?"
 
-For a File Integration job, name the file so it matches that job's **Filename Match Pattern** (the default is any `.csv`). If you set **Watch Directory** on **File Name Matches**, or added **Lands In Directory**, upload to that watched SFTP folder (Lands In Directory watches `/incoming` when the folder is empty), not necessarily `/events`.
+For a File Integration job, name the file so it matches that job's **Filename Match Pattern** (the default is any `.csv`). If you set **Watch Directory** on **File Name Matches**, upload to that SFTP folder, not necessarily `/events`. An earlier installation can also have a **Lands In Directory** trigger, which watches a folder of its own. See [Triggers](/technical/platform-integrations/extensions/file-integration#triggers).
 
 The legacy SFTP drop for event files that are not run through File Integration is: `clientname@sftp.extole.io:/events`.
 
@@ -184,7 +184,7 @@ You can also access the interface in My Extole to view file processing in the [T
       </td>
 
       <td>
-        The date and time of the event as [ISO\_8601 format](https://www.w3.org/TR/NOTE-datetime). Generally this is`YYYY-MM-DDThh:mm:ssZ` (e.g. `2013-08-11T14:33:18-0700`). If not provided, Extole will use the processing time of the event file as the event time. When a row's `event_time` differs from the time Extole processes the row, Extole evaluates the event as of `event_time`: only referrals the person had before that moment are considered for it. A date without a time is read as the start of that day in your account time zone, so a referral made later that same day is not considered. Send the time as well. If the file can only carry a date, you can process it with a **Delayed Event** in [File Integration](/technical/platform-integrations/extensions/file-integration#delay-a-file-event) that has a **Delay** greater than zero. A row whose date has passed and is inside the **Lookback Window** is then sent after that delay, and the event that is sent is not evaluated as of the file's date.
+        The date and time of the event as [ISO\_8601 format](https://www.w3.org/TR/NOTE-datetime). Generally this is`YYYY-MM-DDThh:mm:ssZ` (e.g. `2013-08-11T14:33:18-0700`). If not provided, Extole will use the processing time of the event file as the event time. When a row's `event_time` differs from the time Extole processes the row, Extole evaluates the event as of `event_time`: only referrals the person had before that moment are considered for it. A date without a time is read as the start of that day in your account time zone, so a referral made later that same day is not considered. Send the time as well. If the file can only carry a date, you can process it with a **Delayed Event** in [File Integration](/technical/platform-integrations/extensions/file-integration#delay-a-file-event) that has a **Delay** greater than zero. A row whose date has passed is then sent when **Delay** has passed since the end of that day, or right away if it already has, and the event that is sent is not evaluated as of the file's date. A **Delayed Event** with a **Lookback Window** setting works as described in [Earlier Delayed Events](/technical/platform-integrations/extensions/file-integration#earlier-delayed-events).
       </td>
     </tr>
 
@@ -313,18 +313,30 @@ Upload the file as an **Event** batch job, as described in [Manually Uploading E
 | `advocate.email` | Yes, or another advocate column | The advocate's email address. |
 | `advocate.partner_user_id` | No | Your unique identifier for the advocate. |
 | `advocate.person_id` | No | The advocate's Extole person ID. |
+| `advocate_code` | No | The advocate's share code. See [Send the Advocate Code from the Share Link](#send-the-advocate-code-from-the-share-link). |
 | `advocate.first_name` | No | The advocate's first name. Extole uses it only when it creates a new advocate profile. |
 | `advocate.last_name` | No | The advocate's last name. Extole uses it only when it creates a new advocate profile. |
 | `partner_event_id` | No | Your unique identifier for the row. Give each row its own value, as the **Event File Records** table above recommends. |
 
-Use one advocate column per row: `advocate.email`, `advocate.partner_user_id`, or `advocate.person_id`.
+Use one advocate column per row: `advocate.email`, `advocate.partner_user_id`, `advocate.person_id`, or `advocate_code`.
 
 - If no profile matches `advocate.email` or `advocate.partner_user_id`, Extole creates a new advocate profile with that value.
-- If no profile matches `advocate.person_id`, Extole doesn't create the relationship.
+- If no profile matches `advocate.person_id`, or nobody holds the `advocate_code`, Extole doesn't create the relationship.
 
 <Warning>
 If the batch job limits which columns it passes on (`event_columns` in the batch job API), include the advocate column in that list. Extole drops every column that isn't listed, so the rows process without error but no relationship is created.
 </Warning>
+
+### Send the Advocate Code from the Share Link
+
+Use `advocate_code` when a friend can click a share link and then apply or buy with a different email address. The code names the advocate, so the email address the friend uses doesn't have to match an earlier one.
+
+1. Set the campaign's **Destination for Clicks on Share Links** to the address of a page on your site. If mobile visitors have a separate destination, use a page on your site there too. See [Share Link and Promote Link Behavior](/guides/programs-and-campaigns/managing-campaigns/share-link-and-promote-link-behavior#share-destination).
+2. On that page, read `extole_zone_advocate_code` from the page's address. Extole adds it when a share link redirects a friend to your site. See [Where the Redirect Comes From](/technical/troubleshooting/why-your-site-requests-a-zone-named-blank#where-the-redirect-comes-from).
+3. Save the value with the friend's application or order.
+4. Send the value in the `advocate_code` column of the friend's row.
+
+Extole credits the person who holds the code when it processes the row.
 
 ### Choosing the Event Name
 
