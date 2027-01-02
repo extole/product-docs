@@ -1,38 +1,47 @@
 ---
 title: "No Program Domain Is Configured for Hostname"
-description: "This error names your domain settings, but when those settings are correct the cause is a second Extole snippet on the page — often one belonging to a different account."
+description: "Extole raises this error when the account a snippet belongs to doesn't list the page's hostname as one of its sites. Check your site lists first, then look for another account's snippet on the page."
 ---
 
 # Overview
 
-A page reports `No program domain is configured for hostname` and the Extole API becomes unusable on it, yet your program domain and CNAME records are correct. This page explains why the error names the wrong layer, and where the real problem is.
+A page reports `No program domain is configured for hostname`, and the Extole API can't be used on it. The error means that an Extole snippet on the page belongs to an account that doesn't list the page's hostname as one of its sites. CNAME records aren't part of this check, so yours can be correct while the error shows.
 
-## Read Past the Error Wording
+The snippet is either your own, and you add the site in the Tech Center, or another account's, and you remove it from the page.
 
-Each Extole snippet — `core.js` — resolves a program domain by matching the page hostname against the program domain configured for the account that snippet belongs to.
+## How a Snippet Chooses Its Program Domain
 
-If a page loads **more than one** Extole snippet, and one of them belongs to a **different Extole account**, that second snippet has no program domain matching this hostname and raises the error. It does so even though your own snippet is present and working, because the error comes from the foreign snippet's failed lookup, not from your settings.
+By default, an Extole snippet, `core.js`, uses the program domain in its own URL and doesn't check the page's hostname.
+
+`core.js` checks the hostname only if that default is turned off for the account, or if the program domain in its URL isn't one of the account's active program domains. It then compares the page's hostname with two lists on each of the account's program domains, except a domain that redirects to another one:
+
+- **Production Sites Extole Should Support Requests From**
+- **Testing Sites Extole Should Support Requests From**
+
+`core.js` uses a program domain that lists the hostname. If none does, it raises the error.
 
 <Info>
-The message is accurate from the second snippet's point of view: there genuinely is no program domain configured for this hostname *in that other account*. It is misleading only because it reads as a statement about your account.
+Each snippet is checked only against the account it belongs to. Your own site lists don't apply to a snippet from another account.
 </Info>
 
-## The Common Trigger: A Brand or Account Merge
+## Your Own Snippet on a Site You Haven't Listed
 
-The usual cause is a brand or account merge. The page ends up carrying two legacy tags, one per pre-merge account, and the stale one was never removed. Everything in the surviving account is configured correctly, which is what makes the error confusing.
+When your snippet checks the hostname, it raises the error on any page whose hostname isn't in either list. For example, you launch a new site or subdomain, add your Extole tags to it, and don't add the site to your program domain.
 
-## Evidence That Settles It
+## Another Account's Snippet on Your Page
 
-- Your program domain and CNAME records are correct. This rules out the settings explanation.
-- The page loads more than one Extole snippet. Count them in the page source or in your tag manager, and check which account each belongs to.
-- A merge or rename happened before the error appeared.
+If a page loads **more than one** Extole snippet, one of them can belong to a **different Extole account** that doesn't list your hostname. If that snippet checks the hostname, it raises the error even though your own snippet is present and working.
+
+A brand or account merge can leave a page this way. The page carries two tags, one for each account from before the merge, and the old one was never removed.
 
 ## What to Do
 
-Remove the extra snippet from the page so exactly one — the one belonging to the account whose program domain matches this hostname — loads. This is a change to your own page or tag manager, made by your web team.
-
-Do not change or re-create the program domain. It was never the problem, and editing it while a foreign snippet is still on the page changes nothing the visitor sees.
+1. Read the hostname in the error message. It is the hostname of the page that raised the error.
+2. In the [Tech Center](https://my.extole.com/tech-center), edit each of your program domains and look for that hostname in both site lists. Skip a domain that redirects to another one, because its lists aren't checked. An entry such as `.yourcompany.com` covers every subdomain but not `yourcompany.com` itself. An entry with the type **This domain and its sub-domains** covers both, and `*` covers every site.
+3. If the hostname isn't listed and the site is yours, add it to the program domain that the site uses. Put a production site in the production list and a staging site in the testing list.
+4. If the hostname is listed, count the Extole snippets in the page source or in your tag manager. The program domain in each snippet's URL shows which account it belongs to. Have your web team remove any snippet that belongs to another account, so only your own loads. Your program domain doesn't need to change. Adding your hostname to the other account's site lists would also stop the error, but that account's program could then run on your page.
 
 ## Related
 
+- [Program Domain Setup](/guides/platform-overview/implementing-your-referral-program/technical-items/program-domain-setup)
 - [Quick Troubleshooting Guide](/guides/notifications-and-troubleshooting/troubleshooting/quick-troubleshooting-guide)

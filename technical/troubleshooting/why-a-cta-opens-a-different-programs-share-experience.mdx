@@ -36,31 +36,57 @@ case. See
 ## How Extole Picks Which Program Answers a Zone
 
 A zone is a named place on your site where Extole serves content. When a zone request arrives,
-Extole gathers every live campaign that publishes that zone name — the **candidates** — and then
-decides between them. On V3 targeting it does that in a fixed order:
+Extole gathers every campaign that can answer that zone name — the **candidates** — and then
+decides between them. Live campaigns are candidates, and so are paused and ended campaigns whose
+zone still runs in that state. If the request carries `target=campaign_id:` or `target=program:`,
+only the campaigns it names are candidates.
 
-1. **Explicit hints.** If the request carries a hint that names a program — most commonly the
-   program label on a promotion link the visitor followed — Extole narrows the candidates to the
-   campaigns carrying it and decides from those. This runs before the journey is consulted, which is
-   what makes a promotion link serve its own program reliably.
-2. **Journey check.** If no hint decided it, and the person is already in a journey that one of the
-   candidates owns, that candidate answers. The person stays in the program they are already in.
-3. **Journey entry.** Only if no candidate matches an existing journey does Extole start a new
-   journey and pick a candidate for it.
+On V3 targeting, Extole then decides in this order:
 
-That order is what keeps a returning advocate's experience consistent: someone part-way through
-one program does not get pulled into another one because they landed on a different page.
+1. **Explicit hints.** A hint points to a campaign or a program. The most common one is the program
+   label on a promotion link the visitor followed. Extole tries one hint at a time and keeps only the
+   campaigns the hint points to. If the person already has the same kind of journey in one of them,
+   such as an advocate journey for an advocate zone, that campaign answers first. When the hint is a
+   share link or a coupon code, Extole checks the advocate's journeys before the friend's. If no
+   journey matches, Extole starts a new one. It tries live campaigns before paused ones, and paused
+   ones before ended ones, whatever their journey priority. This step comes before the person's other
+   journeys, which is what makes a promotion link serve its own program reliably.
+2. **The advocate.** This step applies when the zone is on the friend side of the campaign and the
+   request identifies the advocate. If no hint decided it, Extole tries the friend's own journey from
+   that advocate, and then the advocate's journeys.
+3. **Journey priority.** If nothing has decided it yet, Extole takes the candidates with the highest
+   journey priority first. Among those, it makes two checks:
+   - **Journey check.** If the person is already in a journey that one of these candidates owns, that
+     candidate answers. If not, another candidate in the same program as the journey can answer, but
+     usually not while the journey's own campaign is live.
+     [Campaign Renders for Some People but Not Others](/technical/troubleshooting/campaign-renders-for-some-people-but-not-others)
+     gives that rule.
+   - **Journey entry.** If no journey matches, Extole starts a new one. It tries live campaigns before
+     paused ones, and paused ones before ended ones.
+
+   Extole goes to the next lower journey priority only if no candidate at this one accepts the
+   person.
+
+Among campaigns with the same journey priority, that order is what keeps a returning advocate's
+experience consistent: someone part-way through one program does not get pulled into another one
+because they landed on a different page.
 
 It also produces the behavior on this page. **When only one campaign publishes a zone name, there
 is only ever one candidate, so the zone always serves that program.** When several campaigns
-publish the same zone name, the journey check runs first — and once the person holds a journey,
-that journey decides, whichever CTA they clicked.
+with the same journey priority publish the same zone name, the journey check runs first — and once
+the person holds a journey in one of them, that journey decides, whichever CTA they clicked, unless
+the request carries a hint.
 
 ### On V4 Targeting
 
 The steps differ and the result is the same. A hint that names a program still comes first.
 Without one, Extole keeps the person in a program they are already in. For a new person with more than one program available, the first click picks one of the
 programs, and from then on that program keeps answering.
+
+On V3 targeting, Extole can forward one program label to another, so a request with the first label
+gets the second label instead. V4 targeting ignores program labels and has no forwarding.
+An account that has a label forward, or any other label setup of this kind, can't move to V4
+targeting until Extole removes it.
 
 <Info>
 Your program-specific CTA zones normally behave correctly for exactly this reason: each CTA zone
@@ -115,8 +141,9 @@ problem is gone.
 Three things that look like the fix are not:
 
 - **The program label on the share experience request.** On V3 targeting, for campaigns that
-  target by program label, the label decides which program a new journey can start in. A visitor
-  who already holds a journey never reaches that step, so the label leaves them where they are.
+  target by program label, the label decides which program a new journey can start in. When the
+  campaigns have the same journey priority, a visitor who already holds a journey in one of them
+  never reaches that step, so the label leaves them where they are.
   V4 targeting ignores the label.
 - **Adjusting the program-label rules** on the campaigns. The person is not being excluded by a
   rule — they are being matched by an existing journey, which happens first.
