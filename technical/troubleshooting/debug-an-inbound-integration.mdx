@@ -43,7 +43,9 @@ Because the stream carries every event type, one test shows the whole chain. An 
 
 ### When Only a Report Shows the Event
 
-Sometimes a report lists the input event, but a stream doesn't show it and no step follows. This usually means that an expression that sets a business event's data failed, in a campaign that listens for the event. Extole then records none of the business events that the event triggers, in any campaign.
+A stream shows only the events that arrive while it runs and that its filters keep. If a report lists the input event, but the stream doesn't show it, check the stream's start time, stop date, and filters first.
+
+If the stream should have shown the event and no step follows, an expression that sets a business event's data usually failed, in a campaign that listens for the event. Extole then records none of the business events that the event triggers, in any campaign.
 
 Look for the [**Technical** notification](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) `step_data_expression_failure` or `step_builder_expression_failure`. It names the event and the campaign to correct.
 
@@ -89,7 +91,7 @@ To see why a step has no campaign or journey, read the step's own event. Take th
 
 If you can't find the steps you expected, search for the person by every identifier your integration sends. Two profiles for the same customer usually means the event carried a different identifier from the one the share or earlier events used.
 
-### When One Person's Step Is Missing
+### When One Person's Event Creates No Step
 
 If the event creates a step for other people, but not for this person, the cause is usually one of these:
 
@@ -167,7 +169,7 @@ The reports on the job's page depend on the job's **Event Name**. When it's `opt
 
 Work through these in order and stop at the first check that fails. That check names the stage to fix.
 
-1. **Did the event arrive?** Start an Event Stream filtered to the event name, and send a test event. For past traffic, run **Input event names with triggered steps** for the time range and look for the name and its count. If the stream shows nothing, run that report too, because a stream doesn't show an event when an expression that sets a business event's data fails. If neither shows the event, the problem is on the sending side: the tag, SDK, API call, partner configuration, or file never reached Extole, or reached it under a different name.
+1. **Did the event arrive?** Start an Event Stream filtered to the event name, and send a test event. For past traffic, run **Input event names with triggered steps** for the time range and look for the name and its count. If the stream shows nothing, run that report too. If only the report shows the event, see [When Only a Report Shows the Event](#when-only-a-report-shows-the-event). If neither shows the event, the problem is on the sending side: the tag, SDK, API call, partner configuration, or file never reached Extole, or reached it under a different name.
 2. **Did it arrive under the name the campaign expects?** Compare the `name` on the input event with the event name on the campaign's trigger. Matching ignores case, but not spelling — `order_complete` does not match `order_completed`. A partner integration has two vocabularies: the partner's own event name belongs on the trigger, and the Extole name (`converted`, `shipped`) belongs on the step. See [Sending Partner Events to Extole](/technical/building-partner-integrations/integration-types/partner-events-to-extole).
 3. **Did it create a step?** Run **Input event names with triggered steps** for the name. Events with no triggered steps mean no live campaign is listening for that name, the campaign's trigger rules rejected the event, or an expression in a campaign failed. See [Common Findings](#common-findings).
 4. **Did the step land on the right person?** Open the person's steps. If the step is on an anonymous or unexpected profile, the event didn't carry the identifier the rest of the journey used.
@@ -182,7 +184,7 @@ Work through these in order and stop at the first check that fails. That check n
 | Nothing in the stream when you send the event | The sender didn't reach Extole, the stream started after the event, or an expression that sets a business event's data failed | Your integration's own request log; **Input Events By Event Time**; restart the stream and resend |
 | An `INPUT` event arrives, with no `STEP` after it | No campaign listens for that event name | **Input event names with triggered steps** |
 | A report lists the input event, but a stream doesn't show it and no step follows | In a campaign that listens for the event, an expression that sets a business event's data failed | [When Only a Report Shows the Event](#when-only-a-report-shows-the-event) |
-| The event creates a step for other people, but not for one person | A trigger rule refused this person or this event's data, Extole refused the step as a repeat, or this person's events are blocked | [When One Person's Step Is Missing](#when-one-persons-step-is-missing) |
+| The event creates a step for other people, but not for one person | A trigger rule refused this person or this event's data, Extole refused the step as a repeat, or this person's events are blocked | [When One Person's Event Creates No Step](#when-one-persons-event-creates-no-step) |
 | Steps appear under **All Containers** only | The events were routed to a test container | The step's **Container**; your test data rules |
 | The step is on an anonymous person | The event carried no identifier Extole could match | The event's JSON in the stream |
 | The step exists but has no journey | The person wasn't part of a referral journey when the step was recorded. Or a rule in the campaign's targeting scenario refused the person, for example because this person, or the other person in the referral, is blocked. When the advocate's referrals are all with anonymous profiles, the friend's click and purchase may be on two profiles | The step's **Journey**; the step event's `step_matching_campaign_contexts` and `journey_trigger_results` in **Event By Event Id**; the person's earlier steps; [When the Friend's Click and Purchase Are on Two Profiles](#when-the-friends-click-and-purchase-are-on-two-profiles) |
