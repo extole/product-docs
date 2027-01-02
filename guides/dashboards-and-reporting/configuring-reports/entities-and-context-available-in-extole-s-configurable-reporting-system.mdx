@@ -30,9 +30,9 @@ One step in the referral lifecycle recorded on a person's profile. Examples: a s
 | `campaignId` | Campaign context (may be null) |
 | `container` | Environment container — e.g. `production` |
 | `quality` | Quality signal: `HIGH`, `LOW`, etc. |
-| `visitType` | `NEW_TO_CLIENT`, `EXISTING_CLIENT`, `NORMAL`, etc. |
-| `attribution` | `ALL`, `REFERRED`, `NOT_REFERRED`, etc. |
-| `firstSiteVisit` | Whether this was the person's first site visit |
+| `visitType` | The first that applies, in this order: `NEW_TO_CLIENT`, `NEW_TO_PROGRAM`, `NEW_TO_CAMPAIGN`, `NORMAL` |
+| `attribution` | `ATTRIBUTED` when the step has a campaign, `UNATTRIBUTED` when it has none |
+| `firstSiteVisit` | Whether this is the person's first step with this name |
 | `rootEventId` | Root event in the causal chain |
 | `journeyName` | Journey this step belongs to (may be null) |
 | `variant` | A/B test variant (may be null) |
@@ -55,7 +55,7 @@ Share Message=event.data."share.message";
 # Null-safe data field
 Amount=default(event.data.amount, value:"0");
 
-# Filter to high-quality referred conversions
+# Filter to high-quality steps that a person does for the first time
 # (in Filters parameter)
 event.quality=="HIGH";event.visitType=="NEW_TO_CLIENT"
 ```
@@ -189,9 +189,9 @@ One reward on the person's profile, accessible via `person.rewards`.
 | --- | --- |
 | `rewardId` | Platform reward ID |
 | `name` | Reward slot name |
-| `personRole` | `advocate`, `friend`, etc. |
+| `personRole` | `ADVOCATE` or `FRIEND` |
 | `faceValue` | Reward face value |
-| `faceValueType` | `POINTS`, `CREDIT`, `COUPON_CODE`, etc. |
+| `faceValueType` | `PERCENT_OFF`, `POINTS`, `MONTH`, or a currency code such as `USD` |
 | `state` | Current reward state |
 | `dateEarned` | When the reward was earned |
 | `rewardSupplierId` | Supplier ID |
@@ -271,7 +271,7 @@ One device and geo snapshot, accessible via `person.recentRequestContexts`.
 
 ```
 # Last known zip code and city for the person
-Zip=LAST(COLLECTION(PERSON(event.personId).recentRequestContexts), sortBy:createdAt).geoIp.zip_code; City=LAST(COLLECTION(PERSON(event.personId).recentRequestContexts), sortBy:createdAt).geoIp.city.name;
+Zip=LAST(COLLECTION(PERSON(event.personId).recentRequestContexts), sortBy:createdAt).geoIp.zipCode; City=LAST(COLLECTION(PERSON(event.personId).recentRequestContexts), sortBy:createdAt).geoIp.city.name;
 ```
 
 # BuiltCampaign
@@ -287,7 +287,7 @@ The latest published state of a campaign. Use this when you need the current nam
 | `programLabel` | URL-safe program slug |
 | `programType` | Program type |
 | `description` | Campaign description |
-| `currentState` | `LIVE`, `PAUSED`, `STOPPED`, `ARCHIVED`, `ENDED`, `DRAFT` |
+| `currentState` | `NOT_LAUNCHED`, `LIVE`, `PAUSED`, `ENDED`, `STOPPED`, `ARCHIVED` |
 | `startDate` | Scheduled start date |
 | `stopDate` | Scheduled stop date |
 | `lastPublishedDate` | When the campaign was last published |
@@ -342,7 +342,7 @@ The brand account on the platform.
 | `id` | Client ID |
 | `name` | Full client name |
 | `shortName` | Short identifier slug |
-| `clientType` | `CUSTOMER`, `INTERNAL`, etc. |
+| `clientType` | `CUSTOMER`, `EX_CUSTOMER`, `TEST`, `PROSPECT`, `UNCLASSIFIED`, `COMPONENT_LIBRARY`, `TRIAL` |
 | `timezone` | Client's configured timezone |
 | `identityKey` | Identity key type used for this client |
 
@@ -382,8 +382,8 @@ The full lifecycle of one reward instance, built from all known reward state-cha
 | `rewardId` | Platform reward ID |
 | `personId` | Person who earned the reward |
 | `faceValue` | Reward face value |
-| `faceValueType` | `POINTS`, `CREDIT`, `COUPON_CODE`, etc. |
-| `currentState` | `EARNED`, `FULFILLED`, `SENT`, `REDEEMED`, `FAILED`, `CANCELED`, `REVOKED` |
+| `faceValueType` | `PERCENT_OFF`, `POINTS`, `MONTH`, or a currency code such as `USD` |
+| `currentState` | `reward_earned`, `reward_fulfilled`, `reward_fulfillment_failed`, `reward_sent`, `reward_redeemed`, `reward_failed`, `reward_canceled`, `reward_revoked`, `reward_expired` |
 | `rewardSupplierId` | Supplier that issued this reward |
 | `campaignId` | Campaign context |
 | `program` | Program label |
@@ -428,7 +428,7 @@ The configuration for how rewards are structured and issued.
 | --- | --- |
 | `rewardSupplierId` | Supplier ID |
 | `name` | Display name |
-| `type` | `COUPON`, `TANGO`, `PAYPAL_PAYOUTS`, `SALESFORCE_COUPON`, `CUSTOM`, etc. |
+| `type` | `MANUAL_COUPON`, `SALESFORCE_COUPON`, `TANGO_V2`, or `CUSTOM_REWARD` |
 | `displayType` | UI display type |
 | `faceValueType` | Value type |
 | `faceValue` | Configured face value |
@@ -484,7 +484,7 @@ The raw event object. Most reports use `StepRecord` or `InputRecord` as the prim
 | `eventContext.userId` | Client-side user ID |
 | `sandbox.container` | Environment container |
 
-**StepConsumerEvent** adds: `name`, `aliases`, `firstSiteVisit`, `duplicate`, `partnerEventId`, `referralContext`, `selectedCampaignContext`.
+**StepConsumerEvent** adds: `name`, `aliases`, `firstSiteVisit`, `duplicate`, `partnerEventId`, `referralContext`, `selectedCampaignContext`, `journeyContext`.
 
 **InputConsumerEvent** adds: `name`, `url`, `referrer`, `sourceIps`, `httpHeaders`, `httpCookies`, `labels`, `locale`.
 
