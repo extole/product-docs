@@ -9,6 +9,8 @@ Campaign Monitors is an Extole extension that checks the health of your referral
 
 Extole installs Campaign Monitors on your account under **Partners** > **Extensions**, where it appears as **Campaign Monitors** in the **Utilities** category. Each monitor is a component of the extension with its own settings. The default values below apply unless Extole or an admin on your account changed them.
 
+Your account keeps the copy of the extension that was installed, so an earlier installation can differ from this page.
+
 Alerts arrive as My Extole notifications. See [Subscribing to My Extole Notifications](/guides/notifications-and-troubleshooting/platform-and-admin/subscribing-to-my-extole-notifications) to choose who receives them and through which channels. Extole's support team receives the same alerts and may contact you about one.
 
 ## How a Monitor Works
@@ -37,7 +39,7 @@ The Program Performance Overview monitor watches the referral funnel. It runs we
 
 It evaluates two scopes:
 
-- **Program level:** the count metrics on each program's dashboard funnel, such as promotion clicks, shares, share clicks, signups, and conversions. If a program's funnel has a step that counts unwanted activity, such as blocked or test users, that count is read too. Rates and reward metrics are left out.
+- **Program level:** the count metrics in each program's report, such as promotion clicks, shares, share clicks, signups, and conversions. [What the Report Counts](/guides/dashboards-and-reporting/report-types/recommended-reports/program-and-campaign-events-summary-report#what-the-report-counts) says which metrics a report includes. The monitor can read a count that the program dashboard doesn't show. It skips rates and amounts of money, such as revenue. It also skips each metric with "reward" in its name, such as rewarded conversions.
 - **Account level:** metrics computed across all programs. The monitor alerts on a decrease in **Outcomes** or **NTF Customer Contribution Rate (%)**. The weekly monitor can also alert on an increase in **Non-Production Steps** or **Bot Steps Rate (%)**, but its default increase sensitivity of 999 holds back nearly all of those alerts. To get them, lower **Significant Increase Sensitivity (Weekly)** for the count or **Significant Rate Increase Sensitivity (Weekly)** for the rate. The monitor never alerts on **All Steps**, **All Production Steps**, **Production Steps Rate (%)**, **All New Customers**, **New Attributed Customers**, **All Blocked Steps**, **Blocked Steps Rate (%)**, **All Bot Steps**, **All Test Steps**, or **Test Steps Rate (%)**, which it reads only as context.
 
 These account-level metrics deserve a definition:
@@ -119,7 +121,10 @@ The name of a notification says which run sent it, the direction, and the progra
 
 An account-level alert ends with `for Account Level Funnel` in place of the program, and it carries the tag `program:Account Level Funnel`.
 
-An installation made before the name carried **Weekly** or **Daily** leaves that word out until its component is upgraded. See [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components).
+An installation made before December 11, 2026 can use an older name:
+
+- Weekly run: `<account>: Unusual traffic decrease alert for <program>` or `<account>: Unusual traffic increase alert for <program>`
+- Daily run: `<account>: address Program Summary V4 alerts - stats dropped for <program>` or `<account>: address Program Summary V4 alerts - stats raised for <program>`
 
 One alert can cover several metrics of the same program. A decrease alert covers significant drops, stalled metrics, metrics that dropped to zero, and a low contribution rate. The message names each metric, the check that fired, the period that ended, and the series the monitor compared, for example a list of the previous weekly values followed by the latest value.
 
@@ -157,14 +162,21 @@ The extension also has these monitors. Each has a short description and its sett
 | Reward Limit Coverage | Daily. Reports reward suppliers that have no daily reward cap, so a misconfiguration or a bad import cannot issue rewards all day unchecked. A supplier with only an hourly cap is reported as partially covered. | Minimum Uncapped Suppliers, Include Suppliers That Issued Nothing Yesterday, Reward Suppliers Deliberately Left Uncapped, Reward Value Types To Ignore, Maximum Suppliers Listed |
 | Webhook Volume Drop | Weekly. Alerts when a webhook that a campaign fires sends nothing for **Silent Weeks Before Alerting** (default 2) full weeks. The webhook must have sent in every one of the **Baseline Weeks** (default 6) before that, and averaged at least **Minimum Weekly Sends** (default 5) a week. If the webhook's data includes an `email_type`, each email type is checked separately. | Minimum Weekly Sends, Silent Weeks Before Alerting, Baseline Weeks, Webhooks To Ignore |
 
-An installation made before Webhook Volume Drop was added gets it when the extension is upgraded. See [Upgrading Components](/technical/configuring-extole/configuration-concepts#upgrading-components).
+### Add a Missing Monitor
+
+A monitor that Extole adds to the extension later, such as Webhook Volume Drop, doesn't appear in an earlier installation on its own. To add it:
+
+1. In My Extole, open **Partners** > **Extensions** and select **Campaign Monitors**.
+2. Under **Monitors**, click the button that starts with **+ New**.
+3. Select the monitor, then click **Add**.
+4. Close the monitor's panel, then click **Apply Changes**. This publishes every unpublished change to the extension.
 
 ## Reading an Alert
 
 Start from the report the alert links to, and compare the values in the alert with the metric's own dashboard before you change anything. These patterns account for most alerts that do not need a fix:
 
 - **A repeat of a known condition.** Check the alert's history for the same program and metric. If the same condition has alerted before and was already explained, nothing new happened. On the Program Performance Overview monitor, a stalled alert can repeat while the metric stays at zero. [The Checks](#the-checks) says how often. Any other alert describes the latest periods in the series, so compare those with the periods before them.
-- **A program-level alert on blocked, bot, or test counts.** A metric such as users blocked can stall at zero or spike after one week of blocked traffic. The monitor treats it like any other program metric. Your referral traffic is unaffected.
+- **A program-level alert on blocked, bot, or test counts.** If a program has its own metric for unwanted activity, such as users blocked, that count can stall at zero or spike after one week of blocked traffic. The monitor treats it like any other count. The alert describes that count, not your referral traffic.
 - **A rate at 0% because both counts were zero.** On a day with no new customers at all, **NTF Customer Contribution Rate (%)** reads 0%. The question is whether your customer events reached Extole that day. Compare your source system's count for that period with the Events report.
 - **A metric whose definition changed.** When a campaign was replaced or republished near the first bad period, compare which events carry the outcome mark in the old and new versions. An **Outcomes** series that moves on a publish date is a definition change. Check the conversion counts directly to see what customers did.
 - **An event count that dropped to zero.** The monitor's report can show zero on a day when Extole recorded events. If the metric counts one type of event, such as shares or conversions, select it under **Event Names** in the [Events report](/guides/dashboards-and-reporting/report-types/recommended-reports/events-report). Use the same program and dates as the alert. Set **Visit Type** to **All** to include repeat events. When the report finishes, use **Event Date** to count the rows for each day. Any events listed on days the alert shows zero reached Extole.
